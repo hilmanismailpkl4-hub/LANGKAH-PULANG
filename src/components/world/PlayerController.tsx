@@ -8,11 +8,10 @@ import { CHARACTERS } from '../../data/characters';
 import { DAMAR_OUTFIT_BY_ID } from '../../data/damarOutfits';
 import { ROOFTOP_TELESCOPE_TARGETS } from '../../data/rooftopAndRtData';
 import {
-  GROUND_COLLIDERS,
+  CAMERA_WALL_COLLIDERS,
   ROOFTOP_COLLIDERS,
   getLocationAtPosition,
   getSurfaceAtPosition,
-  isCameraWallCollider,
   isPositionIndoors,
   isPositionSheltered,
   resolvePlayerMovement,
@@ -37,8 +36,10 @@ export const PlayerController: React.FC = () => {
   const lastMouseRef = useRef({ x: 0, y: 0 });
   const touchCamIdRef = useRef<number | null>(null);
   const lastTouchRef = useRef({ x: 0, y: 0 });
+  const lastTouchTapMsRef = useRef(0);
   const pinchDistRef = useRef<number | null>(null);
   const zoomRef = useRef(5.2);
+  const smoothCamDistRef = useRef(5.2);
   const velocityRef = useRef({ x: 0, z: 0 });
   const jumpYRef = useRef(0);
   const jumpVelRef = useRef(0);
@@ -613,6 +614,14 @@ export const PlayerController: React.FC = () => {
       }
       if (touchCamIdRef.current === null && e.changedTouches.length > 0) {
         const t = e.changedTouches[0];
+        const nowTap = performance.now();
+        if (nowTap - lastTouchTapMsRef.current < 270 && t.clientX > window.innerWidth * 0.36) {
+          playerRuntime.cameraYaw = playerRuntime.rotationY + Math.PI;
+          playerRuntime.cameraPitch = 0.28;
+          lastTouchTapMsRef.current = 0;
+        } else {
+          lastTouchTapMsRef.current = nowTap;
+        }
         touchCamIdRef.current = t.identifier;
         lastTouchRef.current = { x: t.clientX, y: t.clientY };
       }
@@ -1286,6 +1295,13 @@ export const PlayerController: React.FC = () => {
       const maxSpd = isRunning ? 8.0 : 4.5;
       desiredVx = (forwardX * -nz + rightX * nx) * maxSpd;
       desiredVz = (forwardZ * -nz + rightZ * nx) * maxSpd;
+
+      // Auto-follow kamera lembut saat belok dengan satu tangan (nonaktif otomatis bila pemain sedang memutar kamera)
+      const userRotatingWalkCam =
+        isDraggingRef.current || touchCamIdRef.current !== null || document.pointerLockElement === gl.domElement;
+      if (store.settings.cameraAutoFollow && !userRotatingWalkCam && Math.abs(nx) > 0.22 && nz <= 0.15) {
+        playerRuntime.cameraYaw -= nx * dt * 1.15;
+      }
     }
 
     const blend = Math.min(1, dt * (hasInput ? 11 : 14));
@@ -1474,17 +1490,18 @@ export const PlayerController: React.FC = () => {
       if (py < 14) {
         const dirX = Math.sin(yaw) * Math.cos(pitch);
         const dirZ = Math.cos(yaw) * Math.cos(pitch);
-        for (let step = 1.6; step <= desiredDist; step += 0.45) {
+        const wallCount = CAMERA_WALL_COLLIDERS.length;
+        for (let step = 1.6; step <= desiredDist; step += 0.42) {
           const tx = px + dirX * step;
           const tz = pz + dirZ * step;
-          const insideWall = GROUND_COLLIDERS.some(
-            (b) =>
-              isCameraWallCollider(b.id) &&
-              tx > b.minX - 0.15 &&
-              tx < b.maxX + 0.15 &&
-              tz > b.minZ - 0.15 &&
-              tz < b.maxZ + 0.15,
-          );
+          let insideWall = false;
+          for (let wi = 0; wi < wallCount; wi++) {
+            const b = CAMERA_WALL_COLLIDERS[wi];
+            if (tx > b.minX - 0.16 && tx < b.maxX + 0.16 && tz > b.minZ - 0.16 && tz < b.maxZ + 0.16) {
+              insideWall = true;
+              break;
+            }
+          }
           if (insideWall) {
             desiredDist = Math.max(1.65, step - 0.35);
             break;
@@ -1496,16 +1513,22 @@ export const PlayerController: React.FC = () => {
         for (let step = 1.4; step <= desiredDist; step += 0.4) {
           const tx = px + dirX * step;
           const tz = pz + dirZ * step;
-          const hitsCabin = ROOFTOP_COLLIDERS.some(
-            (b) =>
+          let hitsCabin = false;
+          for (let ri = 0; ri < ROOFTOP_COLLIDERS.length; ri++) {
+            const b = ROOFTOP_COLLIDERS[ri];
+            if (
               (b.id === 'rooftop_elevator_cabin' ||
                 b.id === 'rooftop_hvac_unit' ||
                 b.id === 'rooftop_vending_machine') &&
               tx > b.minX - 0.2 &&
               tx < b.maxX + 0.2 &&
               tz > b.minZ - 0.2 &&
-              tz < b.maxZ + 0.2,
-          );
+              tz < b.maxZ + 0.2
+            ) {
+              hitsCabin = true;
+              break;
+            }
+          }
           if (hitsCabin) {
             desiredDist = Math.max(1.55, step - 0.35);
             break;
@@ -1513,9 +1536,18 @@ export const PlayerController: React.FC = () => {
         }
       }
 
-      const camOffsetX = Math.sin(yaw) * Math.cos(pitch) * desiredDist;
-      const camOffsetY = Math.sin(pitch) * desiredDist + 1.75;
-      const camOffsetZ = Math.cos(yaw) * Math.cos(pitch) * desiredDist;
+      // Interpolasi mulus jarak kamera (cepat saat mendekat ke tembok, lembut saat kembali terbuka — bebas kaget!)
+      const distRate = desiredDist < smoothCamDistRef.current ? 16.0 : 5.5;
+      smoothCamDistRef.current = THREE.MathUtils.lerp(
+        smoothCamDistRef.current,
+        desiredDist,
+        Math.min(1, dt * distRate),
+      );
+      const finalDist = smoothCamDistRef.current;
+
+      const camOffsetX = Math.sin(yaw) * Math.cos(pitch) * finalDist;
+      const camOffsetY = Math.sin(pitch) * finalDist + 1.75;
+      const camOffsetZ = Math.cos(yaw) * Math.cos(pitch) * finalDist;
 
       camDesiredVec.current.set(px + camOffsetX, py + jumpYRef.current * 0.45 + camOffsetY, pz + camOffsetZ);
       camera.position.lerp(camDesiredVec.current, Math.min(1, dt * 10));

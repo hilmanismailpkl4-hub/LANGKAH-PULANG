@@ -359,6 +359,15 @@ export const PauseSettingsModal: React.FC = () => {
                       />
                     </label>
                     <label className={`flex items-center justify-between rounded-xl border border-warm-100/10 bg-dusk-950/50 ${compact ? 'px-3 py-1.5' : 'px-3.5 py-2.5'}`}>
+                      <span>Kamera Ikut Arah Belok Halus</span>
+                      <input
+                        type="checkbox"
+                        checked={settings.cameraAutoFollow}
+                        onChange={(e) => updateSettings({ cameraAutoFollow: e.target.checked })}
+                        className="h-4 w-4 accent-warm-400"
+                      />
+                    </label>
+                    <label className={`flex items-center justify-between rounded-xl border border-warm-100/10 bg-dusk-950/50 ${compact ? 'px-3 py-1.5' : 'px-3.5 py-2.5'}`}>
                       <span>Ukuran Teks Dialog Lebih Besar</span>
                       <input
                         type="checkbox"

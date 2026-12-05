@@ -14,6 +14,7 @@ interface PerformanceOptimizerProps {
 interface TrackedPointLight {
   light: THREE.PointLight;
   worldPos: THREE.Vector3;
+  dSq: number;
 }
 
 interface TrackedDistrictGroup {
@@ -46,10 +47,10 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
   const screen = useGameStore((s) => s.screen);
 
   const lightsRef = useRef<TrackedPointLight[]>([]);
-  const scoredLightsRef = useRef<{ item: TrackedPointLight; dSq: number }[]>([]);
+  const scoredLightsRef = useRef<TrackedPointLight[]>([]);
   const districtGroupsRef = useRef<TrackedDistrictGroup[]>([]);
   const lastCullRef = useRef(0);
-  const lastScanRef = useRef(0);
+  const deferredLightRescanAtRef = useRef(0);
   const needsDistrictRescanRef = useRef(true);
 
   // Pelacakan FPS mulus per jendela 450ms (nol alokasi objek di dalam useFrame)
@@ -155,20 +156,30 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
     }
   }, [camera, settings.drawDistance, settings.graphicsQuality, isMobile]);
 
-  // Pindai ulang daftar PointLight & tandai rescan grup detail distrik saat waktu berubah
-  useEffect(() => {
+  // Pindai daftar PointLight hanya saat waktu/adegan berubah (+1x verifikasi tunda 1.4d setelah Suspense selesai),
+  // menghapus total micro-stutter scene.traverse berkala setiap 4.5 detik saat bermain!
+  const scanPointLights = () => {
+    const prevPool = lightsRef.current;
+    let poolIdx = 0;
     const found: TrackedPointLight[] = [];
     scene.traverse((obj) => {
       if ((obj as THREE.PointLight).isPointLight) {
+        const reusedVec = prevPool[poolIdx]?.worldPos ?? new THREE.Vector3();
+        poolIdx += 1;
         found.push({
           light: obj as THREE.PointLight,
-          worldPos: new THREE.Vector3(),
+          worldPos: reusedVec,
+          dSq: 0,
         });
       }
     });
     lightsRef.current = found;
     playerRuntime.perf.totalLights = found.length;
-    lastScanRef.current = performance.now();
+  };
+
+  useEffect(() => {
+    scanPointLights();
+    deferredLightRescanAtRef.current = performance.now() + 1400;
     lastCullRef.current = 0;
     needsDistrictRescanRef.current = true;
   }, [scene, timeOfDay]);
@@ -216,20 +227,10 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
     if (t - lastCullRef.current < 0.25) return;
     lastCullRef.current = t;
 
-    // Rescan berkala setiap 4.5 detik untuk menangkap lampu dinamis yang baru muncul
-    if (nowMs - lastScanRef.current > 4500) {
-      lastScanRef.current = nowMs;
-      const found: TrackedPointLight[] = [];
-      scene.traverse((obj) => {
-        if ((obj as THREE.PointLight).isPointLight) {
-          found.push({
-            light: obj as THREE.PointLight,
-            worldPos: new THREE.Vector3(),
-          });
-        }
-      });
-      lightsRef.current = found;
-      perf.totalLights = found.length;
+    // Satu kali verifikasi lampu tunda setelah pergantian cuaca/Suspense (nol scene.traverse berulang!)
+    if (deferredLightRescanAtRef.current > 0 && nowMs >= deferredLightRescanAtRef.current) {
+      deferredLightRescanAtRef.current = 0;
+      scanPointLights();
     }
 
     if (needsDistrictRescanRef.current) {
@@ -267,15 +268,16 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
         const dx = item.worldPos.x - px;
         const dy = item.worldPos.y - (py + 1.5);
         const dz = item.worldPos.z - pz;
-        scored.push({ item, dSq: dx * dx + dy * dy + dz * dz });
+        item.dSq = dx * dx + dy * dy + dz * dz;
+        scored.push(item);
       }
 
       scored.sort((a, b) => a.dSq - b.dSq);
 
       let activeCount = 0;
       for (let i = 0; i < scored.length; i++) {
-        const { item, dSq } = scored[i];
-        const on = i < maxLights && dSq <= maxDistSq;
+        const item = scored[i];
+        const on = i < maxLights && item.dSq <= maxDistSq;
         item.light.visible = on;
         if (on) activeCount += 1;
       }

@@ -93,6 +93,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showMinimap: true,
   hapticsEnabled: true,
   largeText: false,
+  cameraAutoFollow: true,
 };
 
 export function loadLocalSettings(): GameSettings {

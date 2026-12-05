@@ -325,6 +325,7 @@ export interface GameSettings {
   showMinimap: boolean;
   hapticsEnabled: boolean;
   largeText: boolean;
+  cameraAutoFollow: boolean;
 }
 
 export interface CustomWaypoint {

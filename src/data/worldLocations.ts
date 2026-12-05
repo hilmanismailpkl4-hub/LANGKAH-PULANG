@@ -706,6 +706,14 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
 ];
 
 /**
+ * Daftar kotak kolisi tembok tinggi yang sudah dipra-saring satu kali saat startup
+ * agar raycast kamera 60 FPS tidak perlu memindai ratusan bangku/gerobak rendah setiap frame.
+ */
+export const CAMERA_WALL_COLLIDERS: ColliderBox[] = GROUND_COLLIDERS.filter((b) =>
+  CAMERA_WALL_COLLIDER_IDS.has(b.id),
+);
+
+/**
  * Kolisi silinder/lingkaran solid untuk seluruh batang pohon, pohon palem, tiang lampu jalan,
  * tiang lampu lalu lintas, tiang stasiun, semak bunga, dan kucing "Sore".
  */
