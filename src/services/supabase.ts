@@ -97,18 +97,26 @@ export async function fetchCloudSaves(): Promise<SaveSlotData[]> {
   const sb = getSupabaseClient();
   if (!sb) return [];
   try {
-    const { data: userData } = await sb.auth.getUser();
-    if (!userData.user) return [];
+    // getSession() membaca sesi lokal (tanpa round-trip jaringan tambahan seperti getUser()); RLS server tetap menjaga keamanan data
+    const { data: sessionData } = await sb.auth.getSession();
+    const sessionUser = sessionData.session?.user;
+    if (!sessionUser) return [];
 
-    const { data, error } = await sb
+    const query = sb
       .from(SAVE_TABLE)
       .select('save_payload')
-      .eq('user_id', userData.user.id)
+      .eq('user_id', sessionUser.id)
       .order('updated_at', { ascending: false });
+
+    // Batas waktu 8 detik agar sinyal lemah tidak pernah menggantung sinkronisasi
+    const timeout = new Promise<{ data: null; error: Error }>((resolve) =>
+      window.setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 8000),
+    );
+    const { data, error } = await Promise.race([query, timeout]);
 
     if (error || !data) return [];
     return data
-      .map((row) => row.save_payload as SaveSlotData)
+      .map((row) => (row as { save_payload: SaveSlotData }).save_payload)
       .filter((s) => Boolean(s && s.slotId));
   } catch {
     return [];

@@ -166,7 +166,7 @@ export const LoadingScreenOverlay: React.FC = () => {
       if (forceDoneByCap) {
         cur = 100;
       } else if (readyToFinish) {
-        const steadyFinishSpeed = 36;
+        const steadyFinishSpeed = Math.max(110, (100 - cur) * 6);
         cur = Math.min(100, cur + steadyFinishSpeed * dtSec);
       } else {
         const stepSpeed = cur < 72 ? 25 : cur < 88 ? 15 : Math.max(2.5, (96 - cur) * 0.65);
@@ -184,7 +184,7 @@ export const LoadingScreenOverlay: React.FC = () => {
       if ((!wantVisible || forceDoneByCap) && rounded >= 100) {
         if (reached100At === null) {
           reached100At = now;
-        } else if (now - reached100At >= 200 || forceDoneByCap) {
+        } else if (now - reached100At >= 90 || forceDoneByCap) {
           setFadingOut(true);
           if (hideTimerRef.current === null) {
             hideTimerRef.current = window.setTimeout(() => {

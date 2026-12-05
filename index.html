@@ -21,8 +21,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
     <style>
       #lp-boot-loader {
@@ -358,8 +365,8 @@
           return 'Selamat datang di Langkah Pulang!';
         }
 
-        // Pengaman keras: layar loading dijamin selesai <= 15 detik meskipun tab lambat / jaringan padat
-        window.setTimeout(closeLoaderNow, 14400);
+        // Pengaman keras: layar loading dijamin selesai <= 10 detik meskipun tab lambat / jaringan padat
+        window.setTimeout(closeLoaderNow, 10000);
 
         function frame(now) {
           if (finished || !loaderEl) return;
@@ -367,13 +374,14 @@
           lastTime = now;
           var elapsedMs = now - startedAt;
 
-          // Batas lembut 11.2 detik agar transisi 100% tetap mulus sebelum batas maksimal 15 detik
-          if (!appReady && elapsedMs >= 11200) {
+          // Batas lembut 8 detik agar transisi 100% tetap mulus sebelum batas maksimal 10 detik
+          if (!appReady && elapsedMs >= 8000) {
             appReady = true;
           }
 
           if (appReady) {
-            cur = Math.min(100, cur + 38 * dtSec);
+            // Begitu dunia 3D siap, langsung meluncur cepat ke 100% (tanpa menunggu animasi lambat)
+            cur = Math.min(100, cur + Math.max(120, (100 - cur) * 6) * dtSec);
           } else {
             var speed = cur < 72 ? 24 : cur < 90 ? 14 : Math.max(2.2, (96 - cur) * 0.65);
             cur = Math.min(96, cur + speed * dtSec);
@@ -396,7 +404,7 @@
           if (appReady && rounded >= 100) {
             if (reached100At === null) {
               reached100At = now;
-            } else if (now - reached100At >= 200) {
+            } else if (now - reached100At >= 90) {
               closeLoaderNow();
               return;
             }

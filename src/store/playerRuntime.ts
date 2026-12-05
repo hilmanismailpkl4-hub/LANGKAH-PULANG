@@ -266,6 +266,7 @@ export const playerRuntime = {
     isPotato: false,
     isLowPerf: false,
     sceneReady: false,
+    worldDetailEpoch: 0,
   },
 
   // Posisi real-time Nadia & Kira (tetap akurat baik di rumah maupun saat jalan sore bersama!)

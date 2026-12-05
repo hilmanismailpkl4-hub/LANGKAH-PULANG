@@ -44,14 +44,24 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    // Network-First dengan batas tunggu 3.5 detik: sinyal lemah tidak lagi menahan pembukaan game,
+    // versi tersimpan langsung dipakai sementara versi terbaru tetap diperbarui di latar belakang.
     event.respondWith(
-      fetch(req, { cache: 'no-store' })
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(RUNTIME_CACHE).then((c) => c.put('/index.html', copy)).catch(() => {});
+      (async () => {
+        const network = fetch(req, { cache: 'no-store' }).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(RUNTIME_CACHE).then((c) => c.put('/index.html', copy)).catch(() => {});
+          }
           return res;
-        })
-        .catch(() => caches.match('/index.html')),
+        });
+        const cached = await caches.match('/index.html');
+        if (!cached) {
+          return network;
+        }
+        const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), 3500));
+        return Promise.race([network.catch(() => cached), timeout]);
+      })(),
     );
     return;
   }

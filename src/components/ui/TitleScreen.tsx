@@ -136,7 +136,7 @@ export const TitleScreen: React.FC = () => {
       userEmail: cleanEmail,
     });
 
-    const minDelay = wait(520);
+    const minDelay = wait(240);
 
     if (authMode === 'login') {
       const [res] = await Promise.all([signInCloud(cleanEmail, password), minDelay]);
@@ -149,7 +149,7 @@ export const TitleScreen: React.FC = () => {
           progress: 68,
         });
         setCloudUserEmail(res.user.email);
-        await Promise.all([refreshSlotsFromCloud(), wait(420)]);
+        await refreshSlotsFromCloud();
 
         sfxEngine.play('chime');
         updateLoadingOverlay({
@@ -160,7 +160,7 @@ export const TitleScreen: React.FC = () => {
         setShowAuthModal(false);
         setEmail('');
         setPassword('');
-        await wait(520);
+        await wait(260);
         hideLoadingOverlay();
         showToast(`Akun tersambung: ${res.user.email}`);
       } else {
@@ -180,7 +180,7 @@ export const TitleScreen: React.FC = () => {
           progress: 72,
         });
         setCloudUserEmail(res.user.email);
-        await Promise.all([refreshSlotsFromCloud(), wait(420)]);
+        await refreshSlotsFromCloud();
 
         sfxEngine.play('chime');
         updateLoadingOverlay({
@@ -191,7 +191,7 @@ export const TitleScreen: React.FC = () => {
         setShowAuthModal(false);
         setEmail('');
         setPassword('');
-        await wait(520);
+        await wait(260);
         hideLoadingOverlay();
         showToast(`Akun terdaftar & tersambung: ${res.user.email}`);
       } else {

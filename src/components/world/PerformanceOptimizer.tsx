@@ -52,6 +52,7 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
   const lastCullRef = useRef(0);
   const deferredLightRescanAtRef = useRef(0);
   const needsDistrictRescanRef = useRef(true);
+  const lastDetailEpochRef = useRef(0);
 
   // Pelacakan FPS mulus per jendela 450ms (nol alokasi objek di dalam useFrame)
   const fpsAccumFramesRef = useRef(0);
@@ -226,6 +227,13 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
     const t = clock.getElapsedTime();
     if (t - lastCullRef.current < 0.25) return;
     lastCullRef.current = t;
+
+    // Streaming detail distrik selesai -> pindai ulang grup culling & lampu sekali saja
+    if (perf.worldDetailEpoch !== lastDetailEpochRef.current) {
+      lastDetailEpochRef.current = perf.worldDetailEpoch;
+      needsDistrictRescanRef.current = true;
+      deferredLightRescanAtRef.current = nowMs + 350;
+    }
 
     // Satu kali verifikasi lampu tunda setelah pergantian cuaca/Suspense (nol scene.traverse berulang!)
     if (deferredLightRescanAtRef.current > 0 && nowMs >= deferredLightRescanAtRef.current) {

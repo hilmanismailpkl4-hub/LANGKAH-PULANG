@@ -30,12 +30,7 @@ import {
   FamilyBanterLine,
 } from '../data/familyWalkBanter';
 import { RADIO_STATIONS } from '../data/phoneContent';
-import {
-  getLocationAtPosition,
-  isPositionIndoors,
-  OJEK_HUB_DROPOFFS,
-  resolvePlayerMovement,
-} from '../data/worldLocations';
+import { getLocationAtPosition } from '../data/worldLocations';
 import {
   createFreshSaveSlot,
   deleteSlotData,
@@ -314,8 +309,6 @@ interface GameStoreState {
   // UI Toggles
   toggleMapJournal: (tab?: 'map' | 'quests' | 'journal') => void;
   closeMapJournal: () => void;
-  rideOjekToLocation: (locId: LocationId) => void;
-  summonScooterNearby: () => void;
   setPauseOpen: (open: boolean) => void;
   dismissPhoneMessage: () => void;
   showToast: (text: string) => void;
@@ -480,16 +473,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     initApp: async () => {
       const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-      const merged = await syncAndLoadAllSlots();
+      // 1. Muat arsip lokal secara instan (tanpa menunggu jaringan!) agar layar judul langsung siap dimainkan
       set({
-        slots: merged,
+        slots: loadLocalSlots(),
         unlockedEndings: loadGlobalUnlockedEndings(),
       });
 
-      // Tunggu frame pertama WebGL 3D selesai dirender (maks 2.0 detik agar tidak pernah macet)
+      // 2. Tunggu frame pertama WebGL 3D selesai dirender (maks 1.6 detik agar tidak pernah macet)
       const waitSceneStart = Date.now();
-      while (!playerRuntime.perf.sceneReady && Date.now() - waitSceneStart < 2000) {
-        await wait(80);
+      while (!playerRuntime.perf.sceneReady && Date.now() - waitSceneStart < 1600) {
+        await wait(50);
       }
 
       // Beri sinyal ke SATU-SATUNYA layar loading tunggal di index.html agar mengalir mulus sampai 100% lalu menutup!
@@ -497,6 +490,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const w = window as unknown as { __lpMarkBootReady?: () => void };
         w.__lpMarkBootReady?.();
       }
+
+      // 3. Sinkronisasi awan berjalan senyap di latar belakang (tidak pernah menahan layar loading di sinyal lemah)
+      void syncAndLoadAllSlots()
+        .then((merged) => {
+          set({
+            slots: merged,
+            unlockedEndings: loadGlobalUnlockedEndings(),
+          });
+        })
+        .catch(() => {});
     },
 
     showLoadingOverlay: (partial) =>
@@ -660,9 +663,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           caught.isFunnyJunk
             ? [{ speaker: 'kira', text: 'Hahaha!! Ayah malah mancing sandal jepit tua!! Lucu bangeeet!!' }]
             : [
-                { speaker: 'kira', text: `WAAAH dapat ${caught.name}, Ayah!! Cantik banget sisiknya!!` },
-                { speaker: 'nadia', text: 'Dilepas lagi ke danau ya, Sayang, biar ikannya pulang ke keluarganya.' },
-              ],
+              { speaker: 'kira', text: `WAAAH dapat ${caught.name}, Ayah!! Cantik banget sisiknya!!` },
+              { speaker: 'nadia', text: 'Dilepas lagi ke danau ya, Sayang, biar ikannya pulang ke keluarganya.' },
+            ],
           `fw_fish_${caught.id}`,
         );
       }
@@ -1246,11 +1249,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           journalEntry:
             recipe.journalTitle && recipe.journalBody
               ? {
-                  id: `je_${flagKey}`,
-                  title: recipe.journalTitle,
-                  body: recipe.journalBody,
-                  chapter: s.chapter,
-                }
+                id: `je_${flagKey}`,
+                title: recipe.journalTitle,
+                body: recipe.journalBody,
+                chapter: s.chapter,
+              }
               : undefined,
         });
       }
@@ -1587,11 +1590,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           journalEntry:
             item.journalTitle && item.journalBody
               ? {
-                  id: `je_${flagKey}`,
-                  title: item.journalTitle,
-                  body: item.journalBody,
-                  chapter: s.chapter,
-                }
+                id: `je_${flagKey}`,
+                title: item.journalTitle,
+                body: item.journalBody,
+                chapter: s.chapter,
+              }
               : undefined,
         });
       }
@@ -2536,66 +2539,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return true;
       }
       return true;
-    },
-
-    rideOjekToLocation: (locId) => {
-      const s = get();
-      if (s.screen !== 'playing' || s.activeDialogue) return;
-      const hub = OJEK_HUB_DROPOFFS[locId];
-      if (!hub) return;
-
-      if (s.isRidingScooter) {
-        sfxEngine.setScooterEngine(false, 0);
-      }
-      setRuntimePosition(hub.pos, hub.rot);
-
-      const locInfo = getLocationAtPosition(hub.pos);
-      musicEngine.setContext(locInfo.musicMood, s.timeOfDay);
-      sfxEngine.playScooterHorn();
-      triggerHaptic([14, 30, 14], s.settings.hapticsEnabled);
-
-      set({
-        currentLocation: locInfo.id,
-        isSitting: false,
-        isFishing: false,
-        fishingBiteReady: false,
-        isFlyingKite: false,
-        isRidingScooter: false,
-        isRidingBicycle: false,
-        isMapJournalOpen: false,
-        isPhoneOpen: false,
-        isPauseOpen: false,
-        customWaypoint: null,
-      });
-      s.showToast(hub.driverNote);
-    },
-
-    summonScooterNearby: () => {
-      const s = get();
-      if (s.screen !== 'playing' || s.activeDialogue) return;
-      if (s.isRidingScooter) {
-        s.showToast('Kamu sedang mengendarai skuter sekarang.');
-        return;
-      }
-      const [px, py, pz] = playerRuntime.position;
-      if (py > 2 || isPositionIndoors(px, py, pz)) {
-        sfxEngine.play('switch');
-        s.showToast('Keluar ke halaman atau trotoar dulu agar skuter bisa diparkirkan di dekatmu.');
-        return;
-      }
-      const yaw = playerRuntime.rotationY;
-      const targetX = px + Math.cos(yaw) * 1.85 - Math.sin(yaw) * 1.1;
-      const targetZ = pz - Math.sin(yaw) * 1.85 - Math.cos(yaw) * 1.1;
-      const safe = resolvePlayerMovement(px, 0.04, pz, targetX, targetZ, true);
-      playerRuntime.scooter.pos = [safe[0], 0.04, safe[2]];
-      playerRuntime.scooter.yaw = yaw;
-      playerRuntime.scooter.speed = 0;
-      playerRuntime.scooter.isRiding = false;
-
-      sfxEngine.play('chime');
-      triggerHaptic(16, s.settings.hapticsEnabled);
-      set({ isMapJournalOpen: false, isPhoneOpen: false });
-      s.showToast('Skuter Damar sudah diparkir rapi tepat di dekatmu — tekan [E] untuk mengendarai!');
     },
 
     setPauseOpen: (open) => {

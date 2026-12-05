@@ -1,8 +1,10 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PHOTO_FILTER_BY_ID } from '../../data/photoFilters';
+import { playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
+import { GameSettings, TimeOfDay } from '../../types/game';
 import { detectIsMobileDevice } from '../../utils/mobileUtils';
 import { AfternoonAndCreativeLife } from './AfternoonAndCreativeLife';
 import { ArchitecturalAndRooftopUpgrade } from './ArchitecturalAndRooftopUpgrade';
@@ -66,6 +68,115 @@ import { WaypointBeacon } from './WaypointBeacon';
 import { WestBoardwalkAndNorthPlaza } from './WestBoardwalkAndNorthPlaza';
 import { WorldInteractables } from './WorldInteractables';
 
+interface DistrictDetailProps {
+  timeOfDay: TimeOfDay;
+  settings: GameSettings;
+}
+
+/**
+ * Urutan streaming detail distrik: area rumah Jl. Melati (titik awal pemain) dipasang LANGSUNG di frame pertama,
+ * sisanya dialirkan bertahap beberapa komponen per jeda singkat di balik Layar Judul.
+ * Hasilnya: layar loading menutup jauh lebih cepat & animasi loading tidak membeku di HP.
+ */
+const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
+  HomeKitchenAndParkNature,
+  NeighborhoodMorningAndFridge,
+  HomeLivingAndBusStop,
+  HomeWarmthAndButterflies,
+  HomeYardLife,
+  InteriorArchitecturalLife,
+  MelatiBackyardAndCommunityLife,
+  NightNeighborhoodAndClock,
+  CafeAndNightStreetLife,
+  MusicAndKiosLife,
+  NeighborhoodIceCreamFruitAndPortal,
+  StreetRealismAndSate,
+  RiversideNightMarket,
+  RiverAndParkLife,
+  RooftopLakeAndRtBoard,
+  OfficeLobbyLife,
+  ParkPlaygroundAndKoi,
+  ParkFountainPicnicAndJoggers,
+  MorningParkAndBadminton,
+  StationAndBuskerLife,
+  TropicalLandmarkAndDawet,
+  AfternoonAndCreativeLife,
+  ArtisticAndStationDetails,
+  CraftAndPingPongLife,
+  NightDiningAtmAndOpang,
+  RetroStreetAndParkSwing,
+  DogerChessAndKrlBoard,
+  KetoprakLotusAndWeatherPlaza,
+  StationWarkopBirdsAndMusicBench,
+  ParkJasukeWaterAndWayfinder,
+  BarberNurseryAndGallonDepot,
+  MorningDucksFlowersAndBubur,
+  MusholaTehPociAndAngkotBoard,
+  PutuWorkshopAndLaundry,
+  CilokBikeShareAndWatchmaker,
+  LakeBoatsBandrekAndParkLights,
+  VeggieTailorAndRailCrossing,
+  PharmacyEsTelerAndToyBox,
+  KonterJamuAndLakeBirdScope,
+  PempekBakeryAndRiverGauge,
+  SerabiHistoryAndButterflyGarden,
+  FishingAndFlowerLibrary,
+  LivingValleyAndStreetscape,
+  TabebuyaAndBambooSanctuary,
+  NorthwestRiverPocketPark,
+  SoutheastHeritageSquareAndRuko,
+  WestBoardwalkAndNorthPlaza,
+];
+
+const INITIAL_DETAIL_COUNT = 8;
+const TOTAL_DETAIL_COUNT = DISTRICT_DETAIL_COMPONENTS.length;
+
+type IdleWindow = Window & {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  cancelIdleCallback?: (id: number) => void;
+};
+
+/** Mengalirkan komponen detail distrik bertahap setelah frame 3D pertama selesai dirender. */
+function useProgressiveDetailCount(isMobile: boolean): number {
+  const [count, setCount] = useState(INITIAL_DETAIL_COUNT);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    if (count >= TOTAL_DETAIL_COUNT) {
+      // Minta Performance Optimizer memindai ulang grup distrik & lampu sekali saja di akhir streaming
+      playerRuntime.perf.worldDetailEpoch += 1;
+      return;
+    }
+    const w = window as IdleWindow;
+    const batch = isMobile ? 3 : 5;
+    let idleId: number | null = null;
+    const timerId = window.setTimeout(() => {
+      const advance = () => {
+        if (!playerRuntime.perf.sceneReady) {
+          // Frame 3D pertama belum tampil: coba lagi sebentar lagi tanpa menambah beban
+          setRetryTick((r) => r + 1);
+          return;
+        }
+        setCount((c) => Math.min(TOTAL_DETAIL_COUNT, c + batch));
+      };
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(advance, { timeout: 220 });
+      } else {
+        advance();
+      }
+    }, isMobile ? 90 : 50);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (idleId !== null && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleId);
+      }
+    };
+  }, [count, retryTick, isMobile]);
+
+  return count;
+}
+
 export const GameCanvas: React.FC = () => {
   const timeOfDay = useGameStore((s) => s.timeOfDay);
   const titlePreviewTime = useGameStore((s) => s.titlePreviewTime);
@@ -90,6 +201,7 @@ export const GameCanvas: React.FC = () => {
   const pierLampFixed = flags.includes('pier_lamp_fixed');
 
   const activeFilter = isPhotoMode ? PHOTO_FILTER_BY_ID[photoFilter] : null;
+  const detailCount = useProgressiveDetailCount(isMobile);
 
   return (
     <div className="fixed inset-0 w-full h-full select-none">
@@ -123,53 +235,11 @@ export const GameCanvas: React.FC = () => {
 
             {/* Grup Detail Distrik yang dikelola otomatis oleh Distance Culler pada mode Hemat HP / HP Kentang */}
             <group name="__district_detail_root__">
-              <RiversideNightMarket timeOfDay={effectiveTime} settings={settings} />
-              <RiverAndParkLife timeOfDay={effectiveTime} settings={settings} />
-              <RooftopLakeAndRtBoard timeOfDay={effectiveTime} settings={settings} />
-              <HomeKitchenAndParkNature timeOfDay={effectiveTime} settings={settings} />
-              <NeighborhoodMorningAndFridge timeOfDay={effectiveTime} settings={settings} />
-              <NightNeighborhoodAndClock timeOfDay={effectiveTime} settings={settings} />
-              <OfficeLobbyLife timeOfDay={effectiveTime} settings={settings} />
-              <MusicAndKiosLife timeOfDay={effectiveTime} settings={settings} />
-              <CafeAndNightStreetLife timeOfDay={effectiveTime} settings={settings} />
-              <HomeLivingAndBusStop timeOfDay={effectiveTime} settings={settings} />
-              <HomeWarmthAndButterflies timeOfDay={effectiveTime} settings={settings} />
-              <HomeYardLife timeOfDay={effectiveTime} settings={settings} />
-              <ParkPlaygroundAndKoi timeOfDay={effectiveTime} settings={settings} />
-              <ParkFountainPicnicAndJoggers timeOfDay={effectiveTime} settings={settings} />
-              <MorningParkAndBadminton timeOfDay={effectiveTime} settings={settings} />
-              <StationAndBuskerLife timeOfDay={effectiveTime} settings={settings} />
-              <StreetRealismAndSate timeOfDay={effectiveTime} settings={settings} />
-              <TropicalLandmarkAndDawet timeOfDay={effectiveTime} settings={settings} />
-              <AfternoonAndCreativeLife timeOfDay={effectiveTime} settings={settings} />
-              <ArtisticAndStationDetails timeOfDay={effectiveTime} settings={settings} />
-              <CraftAndPingPongLife timeOfDay={effectiveTime} settings={settings} />
-              <NightDiningAtmAndOpang timeOfDay={effectiveTime} settings={settings} />
-              <RetroStreetAndParkSwing timeOfDay={effectiveTime} settings={settings} />
-              <DogerChessAndKrlBoard timeOfDay={effectiveTime} settings={settings} />
-              <KetoprakLotusAndWeatherPlaza timeOfDay={effectiveTime} settings={settings} />
-              <StationWarkopBirdsAndMusicBench timeOfDay={effectiveTime} settings={settings} />
-              <ParkJasukeWaterAndWayfinder timeOfDay={effectiveTime} settings={settings} />
-              <NeighborhoodIceCreamFruitAndPortal timeOfDay={effectiveTime} settings={settings} />
-              <BarberNurseryAndGallonDepot timeOfDay={effectiveTime} settings={settings} />
-              <MorningDucksFlowersAndBubur timeOfDay={effectiveTime} settings={settings} />
-              <MusholaTehPociAndAngkotBoard timeOfDay={effectiveTime} settings={settings} />
-              <PutuWorkshopAndLaundry timeOfDay={effectiveTime} settings={settings} />
-              <CilokBikeShareAndWatchmaker timeOfDay={effectiveTime} settings={settings} />
-              <LakeBoatsBandrekAndParkLights timeOfDay={effectiveTime} settings={settings} />
-              <VeggieTailorAndRailCrossing timeOfDay={effectiveTime} settings={settings} />
-              <PharmacyEsTelerAndToyBox timeOfDay={effectiveTime} settings={settings} />
-              <KonterJamuAndLakeBirdScope timeOfDay={effectiveTime} settings={settings} />
-              <PempekBakeryAndRiverGauge timeOfDay={effectiveTime} settings={settings} />
-              <SerabiHistoryAndButterflyGarden timeOfDay={effectiveTime} settings={settings} />
-              <FishingAndFlowerLibrary timeOfDay={effectiveTime} settings={settings} />
-              <LivingValleyAndStreetscape timeOfDay={effectiveTime} settings={settings} />
-              <TabebuyaAndBambooSanctuary timeOfDay={effectiveTime} settings={settings} />
-              <InteriorArchitecturalLife timeOfDay={effectiveTime} settings={settings} />
-              <NorthwestRiverPocketPark timeOfDay={effectiveTime} settings={settings} />
-              <MelatiBackyardAndCommunityLife timeOfDay={effectiveTime} settings={settings} />
-              <SoutheastHeritageSquareAndRuko timeOfDay={effectiveTime} settings={settings} />
-              <WestBoardwalkAndNorthPlaza timeOfDay={effectiveTime} settings={settings} />
+              <Suspense fallback={null}>
+                {DISTRICT_DETAIL_COMPONENTS.slice(0, detailCount).map((DetailComp, idx) => (
+                  <DetailComp key={`district-${idx}`} timeOfDay={effectiveTime} settings={settings} />
+                ))}
+              </Suspense>
             </group>
 
             <CityLife timeOfDay={effectiveTime} settings={settings} />

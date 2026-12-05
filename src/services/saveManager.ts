@@ -224,8 +224,9 @@ export async function deleteSlotData(slotId: string): Promise<void> {
  * Menggabungkan save lokal dan cloud dengan memilih timestamp terbaru per slot.
  */
 export async function syncAndLoadAllSlots(): Promise<Record<string, SaveSlotData>> {
-  const local = loadLocalSlots();
   const cloudList = await fetchCloudSaves();
+  // Baca arsip lokal SETELAH respons awan tiba agar save yang terjadi selama menunggu jaringan tidak tertimpa
+  const local = loadLocalSlots();
 
   if (cloudList.length === 0) return local;
 
