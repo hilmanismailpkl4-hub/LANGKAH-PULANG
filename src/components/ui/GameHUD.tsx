@@ -3,6 +3,7 @@ import {
   Backpack,
   BookOpen,
   Camera,
+  ChevronDown,
   Compass,
   Heart,
   Map as MapIcon,
@@ -10,6 +11,7 @@ import {
   Menu,
   MessageSquareHeart,
   Minimize2,
+  MoreHorizontal,
   Navigation,
   RefreshCw,
   Sliders,
@@ -17,6 +19,7 @@ import {
   Sparkles,
   Sunrise,
   Umbrella,
+  X,
 } from 'lucide-react';
 import { CHARACTERS } from '../../data/characters';
 import { MAIN_STEP_BY_ID } from '../../data/dialogues';
@@ -106,12 +109,17 @@ export const GameHUD: React.FC = () => {
   const interactPrompt = useGameStore((s) => s.interactPrompt);
   const toast = useGameStore((s) => s.toast);
   const customWaypoint = useGameStore((s) => s.customWaypoint);
+  const setCustomWaypoint = useGameStore((s) => s.setCustomWaypoint);
+  const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
   const showWaypoint = useGameStore((s) => s.settings.showWaypoint);
   const showMinimap = useGameStore((s) => s.settings.showMinimap);
   const toggleMapJournal = useGameStore((s) => s.toggleMapJournal);
   const setPauseOpen = useGameStore((s) => s.setPauseOpen);
   const setQuickGraphicsOpen = useGameStore((s) => s.setQuickGraphicsOpen);
   const setPhotoMode = useGameStore((s) => s.setPhotoMode);
+
+  const [missionExpanded, setMissionExpanded] = useState(false);
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
 
   const [compassState, setCompassState] = useState({
     offsetPercent: 50,
@@ -390,11 +398,11 @@ export const GameHUD: React.FC = () => {
               </div>
             ) : (
               <div
-                className={`rounded-2xl border border-warm-100/15 bg-dusk-950/65 backdrop-blur-md ${
-                  compact ? 'max-w-[195px] px-3 py-1.5' : 'max-w-xs px-4 py-3'
+                className={`pointer-events-auto rounded-2xl border border-warm-100/15 bg-dusk-950/70 backdrop-blur-md transition ${
+                  compact ? 'max-w-[235px] px-3 py-1.5' : 'max-w-xs px-4 py-3'
                 }`}
               >
-                <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-warm-300/90">
+                <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-warm-300/90">
                   <span>Bab {chapter}</span>
                   <span className="text-warm-200/40">•</span>
                   <button
@@ -418,16 +426,59 @@ export const GameHUD: React.FC = () => {
                     <RefreshCw className={`h-2.5 w-2.5 ${autoTimeCycle ? 'animate-spin' : ''}`} />
                     {!compact && <span>Auto</span>}
                   </button>
+                  {compact && showWaypoint && step && (
+                    <span className="rounded-full bg-warm-400/90 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-normal text-dusk-950">
+                      {compassState.distance}m
+                    </span>
+                  )}
                 </div>
                 {step && (
-                  <>
-                    <p className={`mt-0.5 font-serif text-warm-50 ${compact ? 'text-xs leading-tight' : 'text-sm'}`}>
-                      {step.title}
-                    </p>
-                    {!compact && (
-                      <p className="mt-0.5 text-[11px] leading-snug text-warm-200/70">{step.hint}</p>
+                  <div
+                    onClick={() => setMissionExpanded((v) => !v)}
+                    className="mt-0.5 cursor-pointer select-none"
+                    title="Ketuk untuk membuka petunjuk misi & pintasan Ojek Cepat"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <p className={`font-serif text-warm-50 ${compact ? 'text-xs leading-tight' : 'text-sm'}`}>
+                        {step.title}
+                      </p>
+                      <ChevronDown
+                        className={`h-3 w-3 shrink-0 text-warm-300/75 transition-transform ${
+                          missionExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </div>
+                    {(!compact || missionExpanded) && (
+                      <p className="mt-0.5 text-[11px] leading-snug text-warm-200/75">{step.hint}</p>
                     )}
-                  </>
+                  </div>
+                )}
+                {missionExpanded && step && compassState.distance > 42 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMissionExpanded(false);
+                      rideOjekToLocation(step.targetLocation);
+                    }}
+                    className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-xl border border-amber-300/45 bg-amber-400/20 py-1 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/30"
+                  >
+                    <span>🛵 Ojek Cepat ke Lokasi Misi ({compassState.distance}m)</span>
+                  </button>
+                )}
+                {compact && customWaypoint && (
+                  <div className="mt-1 flex items-center justify-between gap-1 rounded-lg border border-cyan-300/35 bg-cyan-500/15 px-2 py-0.5 text-[9.5px] text-cyan-100">
+                    <span className="truncate">
+                      GPS: {customWaypoint.label} ({compassState.customDistance}m)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCustomWaypoint(null)}
+                      className="text-cyan-200 hover:text-white"
+                      aria-label="Hapus GPS"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -564,38 +615,6 @@ export const GameHUD: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => toggleMapJournal('map')}
-                className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
-                  compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
-                }`}
-                title="Peta Kota"
-              >
-                <MapIcon className="h-3.5 w-3.5 text-warm-300" />
-                {!compact && <span>Peta [M]</span>}
-              </button>
-              {!compact && (
-                <button
-                  type="button"
-                  onClick={() => toggleMapJournal('journal')}
-                  className="flex items-center gap-1.5 rounded-xl border border-warm-100/15 bg-dusk-950/70 px-3 py-1.5 text-[11px] text-warm-100 backdrop-blur-md transition hover:border-warm-300/45"
-                >
-                  <BookOpen className="h-3.5 w-3.5 text-warm-300" />
-                  <span>Catatan [Tab]</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setZenMode(true)}
-                className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
-                  compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
-                }`}
-                title="Mode Renungan Sinematik [Z] (Sembunyikan HUD)"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                {!compact && <span>[Z]</span>}
-              </button>
-              <button
-                type="button"
                 onClick={() => setPhotoMode(true)}
                 className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                   compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
@@ -605,32 +624,92 @@ export const GameHUD: React.FC = () => {
                 <Camera className="h-3.5 w-3.5 text-warm-300" />
                 {!compact && <span>[P]</span>}
               </button>
-              <button
-                type="button"
-                onClick={() => setQuickGraphicsOpen(true)}
-                className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
-                  compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
-                }`}
-                title="Pengaturan Grafis & Anti-Lag"
-              >
-                <Sliders className="h-3.5 w-3.5 text-warm-300" />
-                {!compact && <span>Grafis</span>}
-              </button>
-              {isMobile && (
+              {compact && (
                 <button
                   type="button"
-                  onClick={() => {
-                    void toggleFullscreenLandscape();
-                  }}
-                  className="flex items-center justify-center rounded-xl border border-warm-100/15 bg-dusk-950/70 p-1.5 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45"
-                  title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh Landscape'}
+                  onClick={() => setMoreToolsOpen((v) => !v)}
+                  className={`flex items-center justify-center rounded-xl border p-1.5 backdrop-blur-md transition ${
+                    moreToolsOpen
+                      ? 'border-warm-300/65 bg-warm-400/25 text-warm-100'
+                      : 'border-warm-100/15 bg-dusk-950/70 text-warm-100'
+                  }`}
+                  title="Alat Tambahan (Peta, Sinema, Grafis, Layar Penuh)"
                 >
-                  {isFullscreen ? (
-                    <Minimize2 className="h-3.5 w-3.5 text-warm-300" />
-                  ) : (
-                    <Maximize2 className="h-3.5 w-3.5 text-warm-300" />
-                  )}
+                  <MoreHorizontal className="h-3.5 w-3.5 text-warm-300" />
                 </button>
+              )}
+              {(!compact || moreToolsOpen) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreToolsOpen(false);
+                      toggleMapJournal('map');
+                    }}
+                    className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
+                      compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
+                    }`}
+                    title="Peta Kota"
+                  >
+                    <MapIcon className="h-3.5 w-3.5 text-warm-300" />
+                    {!compact && <span>Peta [M]</span>}
+                  </button>
+                  {!compact && (
+                    <button
+                      type="button"
+                      onClick={() => toggleMapJournal('journal')}
+                      className="flex items-center gap-1.5 rounded-xl border border-warm-100/15 bg-dusk-950/70 px-3 py-1.5 text-[11px] text-warm-100 backdrop-blur-md transition hover:border-warm-300/45"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-warm-300" />
+                      <span>Catatan [Tab]</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreToolsOpen(false);
+                      setZenMode(true);
+                    }}
+                    className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
+                      compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
+                    }`}
+                    title="Mode Renungan Sinematik [Z] (Sembunyikan HUD)"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                    {!compact && <span>[Z]</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreToolsOpen(false);
+                      setQuickGraphicsOpen(true);
+                    }}
+                    className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
+                      compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
+                    }`}
+                    title="Pengaturan Grafis & Anti-Lag"
+                  >
+                    <Sliders className="h-3.5 w-3.5 text-warm-300" />
+                    {!compact && <span>Grafis</span>}
+                  </button>
+                  {isMobile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreToolsOpen(false);
+                        void toggleFullscreenLandscape();
+                      }}
+                      className="flex items-center justify-center rounded-xl border border-warm-100/15 bg-dusk-950/70 p-1.5 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45"
+                      title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh Landscape'}
+                    >
+                      {isFullscreen ? (
+                        <Minimize2 className="h-3.5 w-3.5 text-warm-300" />
+                      ) : (
+                        <Maximize2 className="h-3.5 w-3.5 text-warm-300" />
+                      )}
+                    </button>
+                  )}
+                </>
               )}
               <button
                 type="button"

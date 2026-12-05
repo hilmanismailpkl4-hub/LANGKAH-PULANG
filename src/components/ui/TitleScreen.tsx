@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { BookOpen, Cloud, CloudOff, Maximize2, Minimize2, Play, Sliders, Sparkles, Trash2, User as UserIcon, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Award, BookOpen, CheckCircle2, Cloud, CloudOff, Maximize2, Minimize2, Play, Sliders, Sparkles, Trash2, User as UserIcon, X } from 'lucide-react';
 import { unlockAudio } from '../../audio/audioContext';
 import { musicEngine } from '../../audio/musicEngine';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { EASTER_EGGS } from '../../data/easterEggs';
 import { ENDINGS } from '../../data/endings';
+import { evaluateJourneyMilestones } from '../../data/journeyMilestones';
 import {
   getCurrentCloudUser,
   isCloudEnabled,
@@ -49,6 +50,7 @@ export const TitleScreen: React.FC = () => {
   const [creatingSlotId, setCreatingSlotId] = useState<string | null>(null);
   const [journalInput, setJournalInput] = useState('');
   const [showEndingsModal, setShowEndingsModal] = useState(false);
+  const [showcaseTab, setShowcaseTab] = useState<'endings' | 'milestones'>('endings');
   const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Auth form state
@@ -76,6 +78,25 @@ export const TitleScreen: React.FC = () => {
   const latestSlot = existingSlots.sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
   )[0];
+
+  const titleMilestones = useMemo(() => {
+    const mergedFlags = Array.from(new Set(existingSlots.flatMap((s) => s.flags || [])));
+    const mergedEggs = Array.from(new Set(existingSlots.flatMap((s) => s.discoveredEasterEggs || [])));
+    const maxChap = existingSlots.reduce((m, s) => (s.chapter > m ? s.chapter : m), 1 as 1 | 2 | 3);
+    const maxSteps = existingSlots.reduce((m, s) => Math.max(m, s.stepCount ?? 0), 0);
+    return evaluateJourneyMilestones({
+      chapter: maxChap,
+      flags: mergedFlags,
+      sideQuests: latestSlot?.sideQuests ?? {},
+      discoveredEasterEggs: mergedEggs,
+      unlockedEndings,
+      playerPhotos: [],
+      stepCount: maxSteps,
+      paperBoatsLaunched: mergedFlags.includes('launched_paper_boat') ? 1 : 0,
+      homeStoveLit: false,
+    });
+  }, [existingSlots, latestSlot, unlockedEndings]);
+  const unlockedTitleMilestones = titleMilestones.filter((m) => m.unlocked).length;
 
   const handleStartInteraction = () => {
     unlockAudio();
@@ -257,7 +278,9 @@ export const TitleScreen: React.FC = () => {
               className="flex items-center gap-2 rounded-full border border-warm-200/20 bg-dusk-900/70 px-4 py-2 text-xs text-warm-100 backdrop-blur-md transition hover:border-warm-300/50 hover:bg-dusk-800/80"
             >
               <Sparkles className="h-3.5 w-3.5 text-warm-300" />
-              <span>Akhir Cerita ({unlockedEndings.length}/4)</span>
+              <span>
+                Akhir ({unlockedEndings.length}/4) · Jejak ({unlockedTitleMilestones}/12)
+              </span>
             </button>
 
             {cloudReady ? (
@@ -532,16 +555,35 @@ export const TitleScreen: React.FC = () => {
           </div>
         )}
 
-        {/* MODAL GALERI ENDING */}
+        {/* MODAL GALERI ENDING & PENCAPAIAN JEJAK LANGKAH (Aman Scroll di HP Landscape!) */}
         {showEndingsModal && (
-          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-4 backdrop-blur-md">
-            <div className="w-full max-w-2xl rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-6 shadow-2xl animate-fadeIn">
-              <div className="flex items-center justify-between border-b border-warm-100/10 pb-4">
-                <div>
-                  <h2 className="font-serif text-xl text-warm-50">4 Akhir Perjalanan</h2>
-                  <p className="mt-0.5 text-xs text-warm-200/70">
-                    Setiap pilihan kejujuran, kepedulian pada warga kota, dan kenangan yang kamu temukan membentuk akhir kisah Damar.
-                  </p>
+          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md">
+            <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 shadow-2xl animate-fadeIn">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warm-100/10 pb-3.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseTab('endings')}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                      showcaseTab === 'endings'
+                        ? 'bg-warm-400 text-dusk-950'
+                        : 'bg-dusk-950/60 text-warm-200 hover:text-warm-50'
+                    }`}
+                  >
+                    4 Akhir Cerita ({unlockedEndings.length}/4)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowcaseTab('milestones')}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                      showcaseTab === 'milestones'
+                        ? 'bg-amber-400 text-dusk-950'
+                        : 'bg-dusk-950/60 text-warm-200 hover:text-warm-50'
+                    }`}
+                  >
+                    <Award className="h-3.5 w-3.5" />
+                    <span>Jejak Langkah ({unlockedTitleMilestones}/12)</span>
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -551,34 +593,61 @@ export const TitleScreen: React.FC = () => {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {(['good', 'true', 'bad', 'secret'] as EndingId[]).map((eid) => {
-                  const def = ENDINGS[eid];
-                  const unlocked = unlockedEndings.includes(eid);
-                  return (
-                    <div
-                      key={eid}
-                      className={`rounded-xl border p-4 ${
-                        unlocked
-                          ? 'border-warm-300/35 bg-dusk-950/70'
-                          : 'border-warm-100/10 bg-dusk-950/40 opacity-75'
-                      }`}
-                    >
-                      <span
-                        className="text-[11px] font-semibold uppercase tracking-wider"
-                        style={{ color: unlocked ? def.accentColor : '#8892a4' }}
+
+              <div className="mt-4 min-h-0 flex-1 overflow-y-auto subtle-scroll pr-1">
+                {showcaseTab === 'endings' ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {(['good', 'true', 'bad', 'secret'] as EndingId[]).map((eid) => {
+                      const def = ENDINGS[eid];
+                      const unlocked = unlockedEndings.includes(eid);
+                      return (
+                        <div
+                          key={eid}
+                          className={`rounded-xl border p-4 ${
+                            unlocked
+                              ? 'border-warm-300/35 bg-dusk-950/70'
+                              : 'border-warm-100/10 bg-dusk-950/40 opacity-75'
+                          }`}
+                        >
+                          <span
+                            className="text-[11px] font-semibold uppercase tracking-wider"
+                            style={{ color: unlocked ? def.accentColor : '#8892a4' }}
+                          >
+                            {def.label}
+                          </span>
+                          <h3 className="mt-1 font-serif text-base text-warm-50">
+                            {unlocked ? def.title : '??? (Belum Terbuka)'}
+                          </h3>
+                          <p className="mt-1.5 text-xs leading-relaxed text-warm-200/65">
+                            {unlocked ? def.subtitle : def.unlockHint}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {titleMilestones.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`rounded-xl border p-3 ${
+                          m.unlocked
+                            ? 'border-amber-300/40 bg-amber-500/12 text-warm-50'
+                            : 'border-warm-100/10 bg-dusk-950/50 text-warm-200/55'
+                        }`}
                       >
-                        {def.label}
-                      </span>
-                      <h3 className="mt-1 font-serif text-base text-warm-50">
-                        {unlocked ? def.title : '??? (Belum Terbuka)'}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-warm-200/65">
-                        {unlocked ? def.subtitle : def.unlockHint}
-                      </p>
-                    </div>
-                  );
-                })}
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9.5px] font-semibold uppercase tracking-wider text-amber-300/85">
+                            {m.category}
+                          </span>
+                          {m.unlocked && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />}
+                        </div>
+                        <p className="mt-0.5 text-xs font-semibold text-warm-50">{m.title}</p>
+                        <p className="mt-0.5 text-[11px] leading-snug text-warm-200/80">{m.description}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
