@@ -141,6 +141,8 @@ export const MapJournalModal: React.FC = () => {
   const currentLocation = useGameStore((s) => s.currentLocation);
   const customWaypoint = useGameStore((s) => s.customWaypoint);
   const setCustomWaypoint = useGameStore((s) => s.setCustomWaypoint);
+  const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
+  const summonScooterNearby = useGameStore((s) => s.summonScooterNearby);
   const startDialogue = useGameStore((s) => s.startDialogue);
   const openChapterCardPreview = useGameStore((s) => s.openChapterCardPreview);
 
@@ -1076,6 +1078,26 @@ export const MapJournalModal: React.FC = () => {
                         {isCustomAtSelected ? 'Hapus Penanda GPS' : 'Pasang Penanda Arah GPS'}
                       </span>
                     </button>
+
+                    {/* Tombol Kenyamanan Mobilitas Cepat: Ojek Senja & Panggil Skuter */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => rideOjekToLocation(selectedLoc.id)}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-300/45 bg-amber-400/20 px-2.5 py-2 text-[11px] font-semibold text-amber-100 transition hover:bg-amber-400/30 active:scale-95"
+                        title="Diantar langsung ke pintu masuk zona ini dengan Ojek Senja"
+                      >
+                        <span>🛵 Ojek Cepat</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={summonScooterNearby}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-500/15 px-2.5 py-2 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-95"
+                        title="Parkirkan skuter milikmu tepat di trotoar dekat posisi Damar saat ini"
+                      >
+                        <span>🔑 Panggil Skuter</span>
+                      </button>
+                    </div>
 
                     <div className="rounded-xl border border-warm-100/10 bg-dusk-900/75 p-3.5">
                       <div className="flex items-center justify-between text-xs">

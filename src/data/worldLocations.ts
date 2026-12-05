@@ -111,6 +111,59 @@ export const WORLD_LOCATIONS: LocationInfo[] = [
   },
 ];
 
+export const OJEK_HUB_DROPOFFS: Record<LocationId, { pos: [number, number, number]; rot: number; driverNote: string }> = {
+  rumah_damar: {
+    pos: [-20.0, 0, 56.5],
+    rot: 0,
+    driverNote: 'Bang Hendra Ojek: "Sudah sampai depan pagar Jl. Melati No. 14 ya, Mas Damar! Salam hangat buat keluarga."',
+  },
+  perumahan: {
+    pos: [16.0, 0, 54.0],
+    rot: 0,
+    driverNote: 'Bang Hendra Ojek: "Turun di mulut gang RT 04 Melati ya, Mas. Adem banget sore ini!"',
+  },
+  kedai_bima: {
+    pos: [-20.0, 0, 12.2],
+    rot: 0,
+    driverNote: 'Bang Hendra Ojek: "Sampai di depan Kedai Kopi Sudut! Wangi kopi sangrainya kecium sampai jalan."',
+  },
+  minimarket: {
+    pos: [24.5, 0, 15.6],
+    rot: 0,
+    driverNote: 'Bang Hendra Ojek: "Sudah di pelataran Kios 24 Jam Harmoni ya, Mas!"',
+  },
+  toko_musik: {
+    pos: [-22.0, 0, -17.6],
+    rot: Math.PI,
+    driverNote: 'Bang Hendra Ojek: "Sampai depan Toko Musik Nada Lama, Mas Damar!"',
+  },
+  perkantoran: {
+    pos: [29.0, 0, -16.8],
+    rot: Math.PI,
+    driverNote: 'Bang Hendra Ojek: "Tiba di plaza depan Lobi Menara Nusantara. Jangan lembur kemalaman ya, Mas!"',
+  },
+  rooftop: {
+    pos: [19.8, 22.02, -22.7],
+    rot: Math.PI,
+    driverNote: 'Diantar Ojek ke Menara Nusantara lalu naik Lift Ekspres menuju Sky Deck Rooftop!',
+  },
+  stasiun_tua: {
+    pos: [72.8, 0, 2.0],
+    rot: -Math.PI / 2,
+    driverNote: 'Bang Hendra Ojek: "Sampai di pelataran Stasiun Kereta Tua Senja ya, Mas!"',
+  },
+  jembatan_sungai: {
+    pos: [-41.5, 0.16, 0.0],
+    rot: Math.PI / 2,
+    driverNote: 'Bang Hendra Ojek: "Turun pas di ujung timur Jembatan Sungai Lampion, Mas!"',
+  },
+  taman_danau: {
+    pos: [-69.5, 0, -21.5],
+    rot: Math.PI / 2,
+    driverNote: 'Bang Hendra Ojek: "Sampai di jalur teduh Taman Kota & Danau Senja. Selamat bersantai, Mas!"',
+  },
+};
+
 export const LOCATION_BY_ID: Record<LocationId, LocationInfo> = WORLD_LOCATIONS.reduce(
   (acc, loc) => {
     acc[loc.id] = loc;

@@ -2952,35 +2952,31 @@ export const WorldInteractables: React.FC = () => {
 
       consider(
         {
-          id: 'activity_station_opang',
-          kind: 'story_object',
-          label: 'Sapa Bang Hendra di Pangkalan Ojek Stasiun',
-          sublabel: 'Pintu Selatan Stasiun Senja · Opang Ramah',
-          position: [76.5, 0, 17.85],
-          onInteract: () => {
-            sfxEngine.play('interact');
-            const lines = [
-              'Bang Hendra: "Sore, Mas Damar! Pulang jalan santai hari ini? Helm cadangan selalu siap kalau butuh antar ke Jl. Melati!"',
-              'Bang Hendra: "Tadi kereta sore baru lewat, penumpang ramai banget. Alhamdulillah rezeki lancar hari ini, Mas."',
-              'Bang Hendra: "Salam buat Mbak Nadia sama si kecil Kira di rumah ya, Mas! Hati-hati di jalan."',
-            ];
-            if (!store.flags.includes('met_station_opang')) {
-              store.applyEffect({
-                kejujuranDiri: 1,
-                setFlags: ['met_station_opang'],
-                journalEntry: {
-                  id: 'je_station_opang',
-                  title: 'Sapaan Ramah Pangkalan Ojek Stasiun Senja',
-                  body: 'Di sudut selatan Stasiun Senja, Bang Hendra dan rekan-rekan ojek pangkalan selalu menyapa hangat siapa pun yang melintas. Ternyata banyak sekali wajah ramah di kota ini yang dulu terlewat karena langkahku terlalu tergesa.',
-                  chapter: store.chapter,
-                },
-              });
-            }
-            if (store.isFamilyWalkActive) {
-              store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_station_opang, 'fw_station_opang');
-            }
-            store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
-          },
+        id: 'activity_station_opang',
+        kind: 'story_object',
+        label: 'Naik Ojek Cepat / Sapa Bang Hendra di Pangkalan Ojek',
+        sublabel: 'Pintu Selatan Stasiun Senja · Antar Cepat ke Seluruh Distrik',
+        position: [76.5, 0, 17.85],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          if (!store.flags.includes('met_station_opang')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              setFlags: ['met_station_opang'],
+              journalEntry: {
+                id: 'je_station_opang',
+                title: 'Sapaan Ramah Pangkalan Ojek Stasiun Senja',
+                body: 'Di sudut selatan Stasiun Senja, Bang Hendra dan rekan-rekan ojek pangkalan selalu menyapa hangat siapa pun yang melintas. Ternyata banyak sekali wajah ramah di kota ini yang dulu terlewat karena langkahku terlalu tergesa.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_station_opang, 'fw_station_opang');
+          }
+          store.toggleMapJournal('map');
+          store.showToast('Bang Hendra: "Mau diantar ke mana sore ini, Mas Damar? Pilih tujuan terus klik [Ojek Cepat] ya!"');
+        },
         },
         2.6,
       );

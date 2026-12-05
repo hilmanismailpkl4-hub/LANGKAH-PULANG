@@ -480,6 +480,33 @@ export const PlayerController: React.FC = () => {
       } else if (code === 'KeyJ' && !state.activeDialogue && !state.isPauseOpen && !state.isQuickGraphicsOpen) {
         e.preventDefault();
         state.toggleMapJournal('journal');
+      } else if (
+        code === 'KeyQ' &&
+        !state.activeDialogue &&
+        !state.isMapJournalOpen &&
+        !state.isPauseOpen &&
+        !state.isQuickGraphicsOpen
+      ) {
+        e.preventDefault();
+        const next = !playerRuntime.touchInput.autoWalk;
+        playerRuntime.touchInput.autoWalk = next;
+        sfxEngine.play('switch');
+        state.showToast(
+          next
+            ? 'Jalan Otomatis AKTIF [Q] — arahkan kamera untuk melangkah santai (tekan S/Q untuk berhenti).'
+            : 'Jalan Otomatis dimatikan.',
+        );
+      } else if (
+        code === 'KeyC' &&
+        !state.activeDialogue &&
+        !state.isMapJournalOpen &&
+        !state.isPauseOpen &&
+        !state.isQuickGraphicsOpen
+      ) {
+        e.preventDefault();
+        playerRuntime.cameraYaw = playerRuntime.rotationY + Math.PI;
+        playerRuntime.cameraPitch = 0.28;
+        sfxEngine.play('switch');
       }
     };
 
@@ -1219,12 +1246,22 @@ export const PlayerController: React.FC = () => {
     const touch = playerRuntime.touchInput;
 
     if (canControl) {
+      if (keys['KeyS'] || keys['ArrowDown'] || keys['KeyW'] || keys['ArrowUp']) {
+        if (keys['KeyS'] || keys['ArrowDown']) {
+          touch.autoWalk = false;
+        }
+      }
       if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
       if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
       if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
       moveX += touch.moveX;
       moveZ += touch.moveZ;
+      if (touch.autoWalk && Math.abs(moveZ) < 0.15) {
+        moveZ -= 0.92;
+      }
+    } else if (touch.autoWalk) {
+      touch.autoWalk = false;
     }
 
     const inputMag = Math.hypot(moveX, moveZ);

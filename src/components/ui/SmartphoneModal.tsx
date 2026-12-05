@@ -314,6 +314,8 @@ export const SmartphoneModal: React.FC = () => {
   const toggleAutoTimeCycle = useGameStore((s) => s.toggleAutoTimeCycle);
   const setZenMode = useGameStore((s) => s.setZenMode);
   const setCustomWaypoint = useGameStore((s) => s.setCustomWaypoint);
+  const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
+  const summonScooterNearby = useGameStore((s) => s.summonScooterNearby);
   const rainbowActiveUntil = useGameStore((s) => s.rainbowActiveUntil);
   const umbrellaForcedOff = useGameStore((s) => s.umbrellaForcedOff);
   const toggleUmbrella = useGameStore((s) => s.toggleUmbrella);
@@ -1510,6 +1512,43 @@ export const SmartphoneModal: React.FC = () => {
                     <p className="mt-0.5 text-[11px] text-warm-200/70">
                       Estimasi jarak tempuh: ~{Math.round(stepCount * 0.65)} meter menyusuri kota.
                     </p>
+                  </div>
+
+                  {/* Layanan Mobilitas Nyaman: Panggil Skuter & Ojek Senja Cepat */}
+                  <div className="rounded-2xl border border-emerald-300/25 bg-black/35 p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                        Mobilitas Cepat · Ojek Senja &amp; Skuter
+                      </p>
+                      <button
+                        type="button"
+                        onClick={summonScooterNearby}
+                        className="rounded-lg bg-emerald-400 px-2.5 py-1 text-[10px] font-bold text-dusk-950 hover:bg-emerald-300"
+                      >
+                        🔑 Panggil Skuter
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                      {(
+                        [
+                          { id: 'rumah_damar', label: '🏠 Rumah Melati' },
+                          { id: 'kedai_bima', label: '☕ Kedai Bima' },
+                          { id: 'perkantoran', label: '🏢 Lobi Kantor' },
+                          { id: 'rooftop', label: '🌃 Sky Rooftop' },
+                          { id: 'taman_danau', label: '🌿 Taman Danau' },
+                          { id: 'stasiun_tua', label: '🚉 Stasiun Tua' },
+                        ] as const
+                      ).map((hub) => (
+                        <button
+                          key={hub.id}
+                          type="button"
+                          onClick={() => rideOjekToLocation(hub.id)}
+                          className="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-left font-medium text-warm-100 hover:border-amber-300/50 hover:bg-amber-500/15"
+                        >
+                          {hub.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Kompas Cepat Sudut Teduh & Baru Kota Senja */}

@@ -74,6 +74,7 @@ export const MobileTouchControls: React.FC = () => {
 
   const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
   const [sprintLocked, setSprintLocked] = useState(false);
+  const [autoWalkOn, setAutoWalkOn] = useState(false);
 
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const activeTouchIdRef = useRef<number | null>(null);
@@ -110,8 +111,10 @@ export const MobileTouchControls: React.FC = () => {
     if (isBlocked) {
       activeTouchIdRef.current = null;
       setKnobOffset({ x: 0, y: 0 });
+      setAutoWalkOn(false);
       playerRuntime.touchInput.moveX = 0;
       playerRuntime.touchInput.moveZ = 0;
+      playerRuntime.touchInput.autoWalk = false;
     }
   }, [isBlocked]);
 
@@ -137,6 +140,11 @@ export const MobileTouchControls: React.FC = () => {
     setKnobOffset({ x: dx, y: dy });
     playerRuntime.touchInput.moveX = dx / maxRadius;
     playerRuntime.touchInput.moveZ = dy / maxRadius;
+
+    if (dy > maxRadius * 0.4 && autoWalkOn) {
+      setAutoWalkOn(false);
+      playerRuntime.touchInput.autoWalk = false;
+    }
 
     // Jika sedang duduk/memancing/layangan lalu menggeser joystick jauh, otomatis berdiri seperti WASD
     if ((isSitting || isFishing || isFlyingKite) && dist > maxRadius * 0.55) {
@@ -198,19 +206,43 @@ export const MobileTouchControls: React.FC = () => {
           }}
         >
           {!inVehicle && !inActivity && (
-            <button
-              type="button"
-              onTouchStart={(e) => e.stopPropagation()}
-              onClick={() => setSprintLocked((prev) => !prev)}
-              className={`flex items-center gap-1 rounded-full border px-3 py-1 text-[10px] font-semibold backdrop-blur-md transition active:scale-95 ${
-                sprintLocked
-                  ? 'border-warm-300 bg-warm-400 text-dusk-950 shadow-lg'
-                  : 'border-warm-100/20 bg-dusk-950/65 text-warm-100/85'
-              }`}
-            >
-              <Footprints className="h-3 w-3" />
-              <span>{sprintLocked ? 'Lari Aktif' : 'Lari'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onTouchStart={(e) => e.stopPropagation()}
+                onClick={() => {
+                  triggerHaptic(10, hapticsEnabled);
+                  setSprintLocked((prev) => !prev);
+                }}
+                className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition active:scale-95 ${
+                  sprintLocked
+                    ? 'border-warm-300 bg-warm-400 text-dusk-950 shadow-lg'
+                    : 'border-warm-100/20 bg-dusk-950/65 text-warm-100/85'
+                }`}
+              >
+                <Footprints className="h-3 w-3" />
+                <span>{sprintLocked ? 'Lari' : 'Jalan'}</span>
+              </button>
+              <button
+                type="button"
+                onTouchStart={(e) => e.stopPropagation()}
+                onClick={() => {
+                  triggerHaptic(12, hapticsEnabled);
+                  setAutoWalkOn((prev) => {
+                    const next = !prev;
+                    playerRuntime.touchInput.autoWalk = next;
+                    return next;
+                  });
+                }}
+                className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition active:scale-95 ${
+                  autoWalkOn
+                    ? 'border-emerald-300 bg-emerald-400 text-dusk-950 shadow-lg'
+                    : 'border-warm-100/20 bg-dusk-950/65 text-warm-100/85'
+                }`}
+              >
+                {autoWalkOn ? 'Auto ON' : 'Auto'}
+              </button>
+            </div>
           )}
 
           {/* Basis Joystick 112px (touch-none agar multi-touch kamera kanan bebas digeser bersamaan!) */}
