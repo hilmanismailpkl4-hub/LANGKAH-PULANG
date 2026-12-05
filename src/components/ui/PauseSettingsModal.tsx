@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Home, Keyboard, Play, Save, Sliders, Smartphone, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Award, CheckCircle2, Home, Keyboard, Play, Save, Sliders, Smartphone, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
+import { evaluateJourneyMilestones } from '../../data/journeyMilestones';
 import { useGameStore } from '../../store/useGameStore';
 import { GraphicsQuality } from '../../types/game';
 import { useMobileViewport } from '../../utils/mobileUtils';
@@ -46,10 +47,46 @@ export const PauseSettingsModal: React.FC = () => {
   const saveCurrentGame = useGameStore((s) => s.saveCurrentGame);
   const returnToTitle = useGameStore((s) => s.returnToTitle);
   const lastSaveStatus = useGameStore((s) => s.lastSaveStatus);
+  const chapter = useGameStore((s) => s.chapter);
+  const flags = useGameStore((s) => s.flags);
+  const sideQuests = useGameStore((s) => s.sideQuests);
+  const discoveredEasterEggs = useGameStore((s) => s.discoveredEasterEggs);
+  const unlockedEndings = useGameStore((s) => s.unlockedEndings);
+  const playerPhotos = useGameStore((s) => s.playerPhotos);
+  const stepCount = useGameStore((s) => s.stepCount);
+  const paperBoatsLaunched = useGameStore((s) => s.paperBoatsLaunched);
+  const homeStoveLit = useGameStore((s) => s.homeStoveLit);
   const { isMobile, isCompactLandscape } = useMobileViewport();
 
-  const [section, setSection] = useState<'main' | 'settings' | 'controls'>('main');
+  const [section, setSection] = useState<'main' | 'settings' | 'controls' | 'milestones'>('main');
   const [saving, setSaving] = useState(false);
+
+  const milestones = useMemo(
+    () =>
+      evaluateJourneyMilestones({
+        chapter,
+        flags,
+        sideQuests,
+        discoveredEasterEggs,
+        unlockedEndings,
+        playerPhotos,
+        stepCount,
+        paperBoatsLaunched,
+        homeStoveLit,
+      }),
+    [
+      chapter,
+      flags,
+      sideQuests,
+      discoveredEasterEggs,
+      unlockedEndings,
+      playerPhotos,
+      stepCount,
+      paperBoatsLaunched,
+      homeStoveLit,
+    ],
+  );
+  const unlockedMilestoneCount = milestones.filter((m) => m.unlocked).length;
 
   if (!isOpen) return null;
 
@@ -90,9 +127,11 @@ export const PauseSettingsModal: React.FC = () => {
                   ? 'LANGKAH PULANG · Menu Jeda'
                   : section === 'settings'
                     ? 'Pengaturan Audio & Grafis'
-                    : isMobile
-                      ? 'Panduan Kontrol Layar HP'
-                      : 'Panduan Kontrol Laptop'}
+                    : section === 'milestones'
+                      ? `Pencapaian Langkah (${unlockedMilestoneCount}/12)`
+                      : isMobile
+                        ? 'Panduan Kontrol Layar HP'
+                        : 'Panduan Kontrol Laptop'}
               </h2>
             </div>
             <div className="flex items-center gap-1.5">
@@ -163,6 +202,22 @@ export const PauseSettingsModal: React.FC = () => {
 
                 {/* Kolom Kanan (atau Bawah di Desktop): Pengaturan, Kontrol & Keluar */}
                 <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setSection('milestones')}
+                    className={`flex w-full items-center justify-between rounded-xl border border-amber-300/30 bg-amber-500/10 text-amber-100 transition hover:border-amber-300/60 ${
+                      compact ? 'px-3.5 py-2.5 text-xs' : 'px-4 py-3 text-sm'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Award className="h-4 w-4 shrink-0 text-amber-300" />
+                      <span>Pencapaian Jejak Langkah</span>
+                    </span>
+                    <span className="rounded-full bg-amber-400/20 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-amber-200">
+                      {unlockedMilestoneCount}/12
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => setSection('settings')}
@@ -406,6 +461,45 @@ export const PauseSettingsModal: React.FC = () => {
                     </button>
                   )}
                 </div>
+              </div>
+            )}
+
+            {section === 'milestones' && (
+              <div className={compact ? 'mt-3 space-y-2' : 'mt-5 space-y-3'}>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {milestones.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`rounded-xl border p-3 transition ${
+                        m.unlocked
+                          ? 'border-amber-300/40 bg-amber-500/12 text-warm-50'
+                          : 'border-warm-100/10 bg-dusk-950/55 text-warm-200/55'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-amber-300/85">
+                          {m.category}
+                        </span>
+                        {m.unlocked ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                        ) : (
+                          <span className="text-[9.5px] italic text-warm-300/45">Belum terbuka</span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs font-semibold text-warm-50">{m.title}</p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-warm-200/80">{m.description}</p>
+                    </div>
+                  ))}
+                </div>
+                {!compact && (
+                  <button
+                    type="button"
+                    onClick={() => setSection('main')}
+                    className="mt-2 w-full rounded-xl border border-warm-200/25 py-2.5 text-xs text-warm-100 hover:bg-warm-100/10"
+                  >
+                    Kembali ke Menu Jeda
+                  </button>
+                )}
               </div>
             )}
 

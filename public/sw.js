@@ -1,13 +1,19 @@
 /**
- * Service Worker Otomatis Senyap (Network-First) untuk LANGKAH PULANG.
- * Tujuan: Saat pengguna memasang versi aplikasi di browser/HP (PWA), setiap update baru
- * di Vercel langsung termuat otomatis setiap kali aplikasi dibuka—tanpa pernah menyuruh
- * pengguna install ulang atau menampilkan popup paksaan update di browser!
+ * Service Worker Otomatis Senyap (Network-First + Offline Asset Cache Terukur) untuk LANGKAH PULANG.
+ * Siap untuk instalasi PWA & Google Play Store TWA:
+ * - index.html selalu Network-First agar update terbaru langsung aktif otomatis, namun tetap bisa dibuka offline.
+ * - Aset ter-hash (/assets/*) & ikon manifest disimpan cepat dengan batas otomatis (maks 42 entri) agar hemat memori HP.
  */
-const RUNTIME_CACHE = 'langkah-pulang-live-v1';
+const RUNTIME_CACHE = 'langkah-pulang-live-v2';
+const STATIC_SHELL = ['/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
-self.addEventListener('install', () => {
-  // Langsung aktifkan versi terbaru tanpa menunggu tab lama ditutup
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(RUNTIME_CACHE)
+      .then((cache) => cache.addAll(STATIC_SHELL))
+      .catch(() => {}),
+  );
   self.skipWaiting();
 });
 
@@ -15,13 +21,20 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(
-        keys.filter((k) => k !== RUNTIME_CACHE).map((k) => caches.delete(k)),
-      );
+      await Promise.all(keys.filter((k) => k !== RUNTIME_CACHE).map((k) => caches.delete(k)));
       await self.clients.claim();
     })(),
   );
 });
+
+async function trimCache(cache, maxItems) {
+  const reqs = await cache.keys();
+  if (reqs.length <= maxItems) return;
+  const excess = reqs.length - maxItems;
+  for (let i = 0; i < excess; i++) {
+    await cache.delete(reqs[i]);
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -30,7 +43,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigasi halaman (index.html): SELALU Network-First tanpa cache basi agar update langsung aktif!
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(
       fetch(req, { cache: 'no-store' })
@@ -44,15 +56,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Aset ter-hash Vite (/assets/*): aman & super cepat karena nama berkas berubah tiap update
-  if (url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/assets/') || STATIC_SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(RUNTIME_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+            caches
+              .open(RUNTIME_CACHE)
+              .then(async (c) => {
+                await c.put(req, copy);
+                await trimCache(c, 42);
+              })
+              .catch(() => {});
           }
           return res;
         });

@@ -61,7 +61,7 @@ function langkahPulangBuildMetaPlugin(): Plugin {
       const indexHtmlPath = path.join(outDir, 'index.html');
       if (!fs.existsSync(indexHtmlPath)) return;
 
-      const totalBytes = getDirBytes(outDir, new Set(['voices', 'sw.js']));
+      const totalBytes = getDirBytes(outDir, new Set(['voices', 'sw.js', 'icon-192.png', 'icon-512.png']));
       const label = formatBytesLabel(totalBytes);
 
       const rawHtml = fs.readFileSync(indexHtmlPath, 'utf8');
