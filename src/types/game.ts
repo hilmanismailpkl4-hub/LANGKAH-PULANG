@@ -323,6 +323,8 @@ export interface GameSettings {
   showWaypoint: boolean;
   showSubtitles: boolean;
   showMinimap: boolean;
+  hapticsEnabled: boolean;
+  largeText: boolean;
 }
 
 export interface CustomWaypoint {

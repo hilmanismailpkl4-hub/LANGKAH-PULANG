@@ -21,8 +21,8 @@ const DESKTOP_CONTROLS: [string, string][] = [
   ['U', 'Buka / lipat Payung Hujan Bening saat sedang hujan di luar ruangan'],
   ['P', 'Mode Foto Sinematik (kamera bebas & simpan tangkapan layar PNG)'],
   ['M / Tab / J', 'Membuka Peta Kota, Daftar Misi, & Catatan Harian'],
-  ['Spasi / Enter / Klik', 'Melanjutkan baris dialog'],
-  ['Esc', 'Membuka atau menutup Menu Jeda'],
+  ['Spasi / Enter / 1–4', 'Lanjutkan dialog atau pilih opsi 1–4; tekan [L] untuk Riwayat Dialog'],
+  ['Esc / Tombol Back HP', 'Tutup jendela aktif atau buka Menu Jeda tanpa keluar aplikasi'],
 ];
 
 const MOBILE_CONTROLS: [string, string][] = [
@@ -355,6 +355,24 @@ export const PauseSettingsModal: React.FC = () => {
                         type="checkbox"
                         checked={settings.showMinimap}
                         onChange={(e) => updateSettings({ showMinimap: e.target.checked })}
+                        className="h-4 w-4 accent-warm-400"
+                      />
+                    </label>
+                    <label className={`flex items-center justify-between rounded-xl border border-warm-100/10 bg-dusk-950/50 ${compact ? 'px-3 py-1.5' : 'px-3.5 py-2.5'}`}>
+                      <span>Ukuran Teks Dialog Lebih Besar</span>
+                      <input
+                        type="checkbox"
+                        checked={settings.largeText}
+                        onChange={(e) => updateSettings({ largeText: e.target.checked })}
+                        className="h-4 w-4 accent-warm-400"
+                      />
+                    </label>
+                    <label className={`flex items-center justify-between rounded-xl border border-warm-100/10 bg-dusk-950/50 ${compact ? 'px-3 py-1.5' : 'px-3.5 py-2.5'}`}>
+                      <span>Getaran Sentuh Halus (Haptic HP)</span>
+                      <input
+                        type="checkbox"
+                        checked={settings.hapticsEnabled}
+                        onChange={(e) => updateSettings({ hapticsEnabled: e.target.checked })}
                         className="h-4 w-4 accent-warm-400"
                       />
                     </label>

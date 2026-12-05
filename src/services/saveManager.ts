@@ -91,6 +91,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showWaypoint: true,
   showSubtitles: true,
   showMinimap: true,
+  hapticsEnabled: true,
+  largeText: false,
 };
 
 export function loadLocalSettings(): GameSettings {

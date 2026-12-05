@@ -20,3 +20,15 @@ export function unlockAudio(): void {
     ctx.resume().catch(() => {});
   }
 }
+
+export function suspendAudioForBackground(): void {
+  if (sharedCtx && sharedCtx.state === 'running') {
+    sharedCtx.suspend().catch(() => {});
+  }
+}
+
+export function resumeAudioFromBackground(): void {
+  if (sharedCtx && sharedCtx.state === 'suspended') {
+    sharedCtx.resume().catch(() => {});
+  }
+}

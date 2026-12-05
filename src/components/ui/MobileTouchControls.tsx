@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
-import { useMobileViewport } from '../../utils/mobileUtils';
+import { triggerHaptic, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 function dispatchVirtualKey(code: string) {
@@ -70,6 +70,7 @@ export const MobileTouchControls: React.FC = () => {
   const toggleUmbrella = useGameStore((s) => s.toggleUmbrella);
   const umbrellaForcedOff = useGameStore((s) => s.umbrellaForcedOff);
   const interactPrompt = useGameStore((s) => s.interactPrompt);
+  const hapticsEnabled = useGameStore((s) => s.settings.hapticsEnabled);
 
   const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
   const [sprintLocked, setSprintLocked] = useState(false);
@@ -377,7 +378,10 @@ export const MobileTouchControls: React.FC = () => {
             <button
               type="button"
               disabled={!interactPrompt}
-              onClick={() => playerRuntime.nearestInteractable?.onInteract()}
+              onClick={() => {
+                triggerHaptic(14, hapticsEnabled);
+                playerRuntime.nearestInteractable?.onInteract();
+              }}
               className={`flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 shadow-2xl backdrop-blur-md transition active:scale-95 ${
                 interactPrompt
                   ? 'border-warm-200 bg-warm-400/95 text-dusk-950 ring-4 ring-warm-300/30'

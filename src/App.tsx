@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { resumeAudioFromBackground, suspendAudioForBackground } from './audio/audioContext';
 import { BookStallModal } from './components/ui/BookStallModal';
 import { ChapterTransition } from './components/ui/ChapterTransition';
 import { CongklakMinigameModal } from './components/ui/CongklakMinigameModal';
@@ -37,12 +38,13 @@ export function App() {
   const initApp = useGameStore((s) => s.initApp);
   const tickPlayTime = useGameStore((s) => s.tickPlayTime);
   const saveCurrentGame = useGameStore((s) => s.saveCurrentGame);
+  const screen = useGameStore((s) => s.screen);
 
   useEffect(() => {
     void initApp();
   }, [initApp]);
 
-  // Penghitung durasi bermain & auto-save senyap berkala setiap 60 detik
+  // 1. Penghitung durasi bermain & auto-save senyap berkala setiap 45 detik
   useEffect(() => {
     const playTimer = window.setInterval(() => {
       tickPlayTime();
@@ -53,13 +55,89 @@ export function App() {
       if (state.screen === 'playing' && state.activeSlotId) {
         void saveCurrentGame(true);
       }
-    }, 60000);
+    }, 45000);
 
     return () => {
       window.clearInterval(playTimer);
       window.clearInterval(autoSaveTimer);
     };
   }, [tickPlayTime, saveCurrentGame]);
+
+  // 2. Siklus Hidup Aplikasi Play Store / Mobile: Auto-save instan & jeda audio bersih saat pindah aplikasi / layar mati
+  useEffect(() => {
+    const handleVisibility = () => {
+      const st = useGameStore.getState();
+      if (document.visibilityState === 'hidden') {
+        suspendAudioForBackground();
+        if (st.screen === 'playing' && st.activeSlotId) {
+          void st.saveCurrentGame(true);
+        }
+      } else if (document.visibilityState === 'visible') {
+        resumeAudioFromBackground();
+      }
+    };
+    const handlePageHide = () => {
+      const st = useGameStore.getState();
+      if (st.screen === 'playing' && st.activeSlotId) {
+        void st.saveCurrentGame(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, []);
+
+  // 3. Penjaga Tombol Back Android (Hardware / Swipe Back): tutup modal aktif atau buka Menu Jeda tanpa keluar paksa!
+  useEffect(() => {
+    if (screen !== 'playing') return;
+    window.history.pushState({ lpBackGuard: true }, '');
+
+    const onPopState = () => {
+      const st = useGameStore.getState();
+      if (st.screen === 'playing') {
+        st.closeTopOverlayOrPause();
+        window.history.pushState({ lpBackGuard: true }, '');
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [screen]);
+
+  // 4. Screen WakeLock: cegah layar HP meredup/terkunci di tengah adegan cerita emosional
+  useEffect(() => {
+    if (screen === 'title') return;
+    let sentinel: { release?: () => Promise<void> } | null = null;
+    let cancelled = false;
+
+    const acquireWakeLock = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: 'screen') => Promise<{ release?: () => Promise<void> }> };
+        };
+        if (nav.wakeLock && document.visibilityState === 'visible' && !cancelled) {
+          sentinel = await nav.wakeLock.request('screen');
+        }
+      } catch {
+        // WakeLock opsional bila dibatasi hemat baterai sistem
+      }
+    };
+
+    void acquireWakeLock();
+    const onReacquire = () => {
+      if (document.visibilityState === 'visible') void acquireWakeLock();
+    };
+    document.addEventListener('visibilitychange', onReacquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onReacquire);
+      sentinel?.release?.().catch(() => {});
+    };
+  }, [screen]);
 
   return (
     <main className="relative h-[100dvh] w-[100dvw] overflow-hidden bg-dusk-950">

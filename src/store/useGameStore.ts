@@ -67,6 +67,15 @@ import {
   TimeOfDay,
 } from '../types/game';
 import { playerRuntime, resetCompanionsToHome, resetScooterToHome, setRuntimePosition } from './playerRuntime';
+import { triggerHaptic } from '../utils/mobileUtils';
+
+export interface DialogueLogEntry {
+  id: string;
+  speakerName: string;
+  accentColor: string;
+  text: string;
+  isChoice?: boolean;
+}
 
 interface ToastNotice {
   id: number;
@@ -116,6 +125,8 @@ interface GameStoreState {
   // Dialogue & UI Overlays
   activeDialogue: DialogueScript | null;
   activeNodeId: string | null;
+  dialogueHistory: DialogueLogEntry[];
+  closeTopOverlayOrPause: () => boolean;
   isMapJournalOpen: boolean;
   mapJournalTab: 'map' | 'quests' | 'journal';
   isPauseOpen: boolean;
@@ -368,6 +379,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     activeDialogue: null,
     activeNodeId: null,
+    dialogueHistory: [],
     isMapJournalOpen: false,
     mapJournalTab: 'map',
     isPauseOpen: false,
@@ -596,7 +608,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setFishingBiteReady: (ready) => {
       if (get().fishingBiteReady === ready) return;
-      if (ready) sfxEngine.play('chime');
+      if (ready) {
+        sfxEngine.play('chime');
+        triggerHaptic([18, 40, 24], get().settings.hapticsEnabled);
+      }
       set({ fishingBiteReady: ready });
     },
 
@@ -2097,15 +2112,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         }
       }
 
-      set({
+      set((s) => ({
         activeDialogue: script,
         activeNodeId: startNode.id,
+        dialogueHistory: [
+          ...s.dialogueHistory.slice(-38),
+          {
+            id: `${startNode.id}_${Date.now()}`,
+            speakerName: startNode.speaker,
+            accentColor: '#f5c26b',
+            text: startNode.text,
+          },
+        ],
         isMapJournalOpen: false,
         isPauseOpen: false,
         isPhoneOpen: false,
         isPhotoAlbumOpen: false,
         familyBanter: null,
-      });
+      }));
 
       if (startNode.onEnter) {
         get().applyEffect(startNode.onEnter);
@@ -2166,7 +2190,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (resolvedNextId && activeDialogue.nodes[resolvedNextId]) {
         const nextNode = activeDialogue.nodes[resolvedNextId];
-        set({ activeNodeId: nextNode.id });
+        set((s) => ({
+          activeNodeId: nextNode.id,
+          dialogueHistory: [
+            ...s.dialogueHistory.slice(-38),
+            {
+              id: `${nextNode.id}_${Date.now()}`,
+              speakerName: nextNode.speaker,
+              accentColor: '#f5c26b',
+              text: nextNode.text,
+            },
+          ],
+        }));
         if (nextNode.onEnter) {
           get().applyEffect(nextNode.onEnter);
         }
@@ -2188,6 +2223,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const wasFlashback = Boolean(activeDialogue.flashback);
       voiceManager.stop();
       sfxEngine.play('interact');
+      triggerHaptic(14, get().settings.hapticsEnabled);
+      set((s) => ({
+        dialogueHistory: [
+          ...s.dialogueHistory.slice(-38),
+          {
+            id: `choice_${choice.id}_${Date.now()}`,
+            speakerName: 'damar',
+            accentColor: '#fbbf24',
+            text: `▸ ${choice.text}`,
+            isChoice: true,
+          },
+        ],
+      }));
 
       if (currentNode?.onEnd) {
         get().applyEffect(currentNode.onEnd);
@@ -2449,6 +2497,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     closeMapJournal: () => set({ isMapJournalOpen: false }),
+
+    closeTopOverlayOrPause: () => {
+      const state = get();
+      if (state.screen !== 'playing') return false;
+      if (state.isCongklakOpen) { state.setCongklakOpen(false); return true; }
+      if (state.isTelescopeOpen) { state.setTelescopeOpen(false); return true; }
+      if (state.isRtBoardOpen) { state.setRtBoardOpen(false); return true; }
+      if (state.isMailboxOpen) { state.setMailboxOpen(false); return true; }
+      if (state.isNewsstandOpen) { state.setNewsstandOpen(false); return true; }
+      if (state.isFridgeNotesOpen) { state.setFridgeNotesOpen(false); return true; }
+      if (state.isPhotoAlbumOpen) { state.setPhotoAlbumOpen(false); return true; }
+      if (state.isKitchenOpen) { state.setKitchenOpen(false); return true; }
+      if (state.isBookStallOpen) { state.setBookStallOpen(false); return true; }
+      if (state.isLittleLibraryOpen) { state.setLittleLibraryOpen(false); return true; }
+      if (state.isWardrobeOpen) { state.setWardrobeOpen(false); return true; }
+      if (state.activeCulinarySpot) { state.openCulinarySpot(null); return true; }
+      if (state.isBagOpen) { state.setBagOpen(false); return true; }
+      if (state.isNadiaLetterOpen) { state.setNadiaLetterOpen(false); return true; }
+      if (state.isGuitarOpen) { state.setGuitarOpen(false); return true; }
+      if (state.isPhoneOpen) { state.closePhone(); return true; }
+      if (state.isPhotoMode) { state.setPhotoMode(false); return true; }
+      if (state.isZenMode) { state.setZenMode(false); return true; }
+      if (state.isQuickGraphicsOpen) { state.setQuickGraphicsOpen(false); return true; }
+      if (state.isMapJournalOpen) { state.closeMapJournal(); return true; }
+      if (state.isFishing) { state.setFishing(false); return true; }
+      if (state.isFlyingKite) { state.setFlyingKite(false); return true; }
+      if (state.isPauseOpen) { state.setPauseOpen(false); return true; }
+      if (!state.activeDialogue) {
+        state.setPauseOpen(true);
+        return true;
+      }
+      return true;
+    },
 
     setPauseOpen: (open) => {
       if (open && document.pointerLockElement) {

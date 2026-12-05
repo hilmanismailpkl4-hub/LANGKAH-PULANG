@@ -109,3 +109,18 @@ export async function toggleFullscreenLandscape(): Promise<void> {
     // Abaikan jika browser membatasi fullscreen
   }
 }
+
+/**
+ * Getaran sentuh halus (Haptic Feedback) untuk perangkat Android / Play Store TWA.
+ * Otomatis nonaktif dengan aman di iOS / Desktop atau bila dimatikan pemain di Pengaturan.
+ */
+export function triggerHaptic(pattern: number | number[] = 12, enabled = true): void {
+  if (!enabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+    return;
+  }
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Abaikan jika perangkat membatasi vibrasi
+  }
+}

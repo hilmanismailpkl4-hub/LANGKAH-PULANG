@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, Film, RotateCcw, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronRight, Film, History, RotateCcw, Sparkles, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { voiceManager } from '../../audio/voiceManager';
 import { CHARACTERS } from '../../data/characters';
 import { useGameStore } from '../../store/useGameStore';
-import { useMobileViewport } from '../../utils/mobileUtils';
+import { triggerHaptic, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 export const DialogueOverlay: React.FC = () => {
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const activeNodeId = useGameStore((s) => s.activeNodeId);
+  const dialogueHistory = useGameStore((s) => s.dialogueHistory);
   const flags = useGameStore((s) => s.flags);
   const settings = useGameStore((s) => s.settings);
   const advanceDialogue = useGameStore((s) => s.advanceDialogue);
@@ -17,6 +18,7 @@ export const DialogueOverlay: React.FC = () => {
   const updateSettings = useGameStore((s) => s.updateSettings);
 
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
 
@@ -26,11 +28,38 @@ export const DialogueOverlay: React.FC = () => {
 
   const node = activeDialogue && activeNodeId ? activeDialogue.nodes[activeNodeId] : null;
   const flashback = activeDialogue?.flashback ?? null;
+  const visibleChoices = node
+    ? (node.choices || []).filter((c) => !c.requiredFlag || flags.includes(c.requiredFlag))
+    : [];
+
+  useEffect(() => {
+    if (!activeDialogue) setShowLog(false);
+  }, [activeDialogue]);
 
   useEffect(() => {
     if (!node) return;
     const onKey = (e: KeyboardEvent) => {
-      if (node.choices && node.choices.length > 0) return;
+      if (e.code === 'KeyL') {
+        e.preventDefault();
+        setShowLog((v) => !v);
+        return;
+      }
+      if (showLog) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          setShowLog(false);
+        }
+        return;
+      }
+      if (visibleChoices.length > 0) {
+        const num =
+          e.code === 'Digit1' ? 0 : e.code === 'Digit2' ? 1 : e.code === 'Digit3' ? 2 : e.code === 'Digit4' ? 3 : -1;
+        if (num >= 0 && num < visibleChoices.length) {
+          e.preventDefault();
+          chooseDialogueOption(visibleChoices[num]);
+        }
+        return;
+      }
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
         e.preventDefault();
         advanceDialogue();
@@ -38,15 +67,12 @@ export const DialogueOverlay: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [node, advanceDialogue]);
+  }, [node, visibleChoices, showLog, advanceDialogue, chooseDialogueOption]);
 
   if (!node) return null;
 
   const speaker = CHARACTERS[node.speaker] ?? CHARACTERS.damar;
   const isThought = node.speaker === 'damar_batin' || node.speaker === 'narator';
-  const visibleChoices = (node.choices || []).filter(
-    (c) => !c.requiredFlag || flags.includes(c.requiredFlag),
-  );
 
   const isDreamPrologue = flashback?.mood === 'pre_dawn_dream';
   const isInitialPrologue =
@@ -189,7 +215,15 @@ export const DialogueOverlay: React.FC = () => {
                     <p
                       className={`font-medium ${
                         flashback ? 'text-amber-50 group-hover:text-amber-200' : 'text-warm-50 group-hover:text-warm-200'
-                      } ${compact ? 'text-xs' : 'text-sm'}`}
+                      } ${
+                        settings.largeText
+                          ? compact
+                            ? 'text-sm'
+                            : 'text-base'
+                          : compact
+                            ? 'text-xs'
+                            : 'text-sm'
+                      }`}
                     >
                       <span className="mr-2 text-xs text-warm-300/80">{idx + 1}.</span>
                       {choice.text}
@@ -204,10 +238,61 @@ export const DialogueOverlay: React.FC = () => {
             </div>
           )}
 
+          {/* Panel Riwayat Percakapan (Anti Terlewat Saat Ketuk Cepat!) */}
+          {showLog && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[46dvh] overflow-y-auto rounded-2xl border border-warm-200/25 bg-dusk-950/96 p-4 shadow-2xl subtle-scroll animate-fadeIn"
+            >
+              <div className="mb-2.5 flex items-center justify-between border-b border-warm-100/10 pb-2">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-warm-200">
+                  <History className="h-3.5 w-3.5 text-warm-300" />
+                  Riwayat Percakapan ({dialogueHistory.length} baris terakhir)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowLog(false)}
+                  className="rounded-lg px-2 py-0.5 text-[11px] text-warm-300 hover:bg-warm-100/10"
+                >
+                  Tutup
+                </button>
+              </div>
+              <div className="space-y-2 text-xs">
+                {dialogueHistory.map((item) => {
+                  const charInfo = CHARACTERS[item.speakerName as keyof typeof CHARACTERS];
+                  const label = item.isChoice
+                    ? 'Pilihan Damar'
+                    : charInfo?.name || (item.speakerName === 'damar_batin' ? 'Suara Hati Damar' : 'Narator');
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-xl px-3 py-2 ${
+                        item.isChoice ? 'border border-amber-300/25 bg-amber-500/10' : 'bg-white/[0.03]'
+                      }`}
+                    >
+                      <p
+                        className="text-[10.5px] font-semibold"
+                        style={{ color: charInfo?.accentColor || item.accentColor }}
+                      >
+                        {label}
+                      </p>
+                      <p className={`mt-0.5 leading-relaxed text-warm-100/90 ${settings.largeText ? 'text-sm' : 'text-xs'}`}>
+                        {item.text}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Kotak Subtitle Sinematik */}
           <div
             onClick={() => {
-              if (visibleChoices.length === 0) advanceDialogue();
+              if (visibleChoices.length === 0) {
+                triggerHaptic(8, settings.hapticsEnabled);
+                advanceDialogue();
+              }
             }}
             className={`rounded-2xl border shadow-2xl backdrop-blur-xl ${
               flashback
@@ -248,7 +333,32 @@ export const DialogueOverlay: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  title="Riwayat percakapan (cek kalimat yang terlewat) [L]"
+                  onClick={() => setShowLog((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-medium transition ${
+                    showLog
+                      ? 'bg-warm-400 text-dusk-950'
+                      : 'text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-100'
+                  }`}
+                >
+                  <History className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Riwayat</span>
+                </button>
+                <button
+                  type="button"
+                  title={settings.largeText ? 'Ukuran teks normal' : 'Perbesar teks dialog (nyaman di HP)'}
+                  onClick={() => updateSettings({ largeText: !settings.largeText })}
+                  className={`rounded-lg px-1.5 py-1 text-[10.5px] font-bold transition ${
+                    settings.largeText
+                      ? 'bg-amber-400/25 text-amber-200'
+                      : 'text-warm-200/60 hover:bg-warm-100/10 hover:text-warm-100'
+                  }`}
+                >
+                  <Type className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   title="Putar ulang suara baris ini"
@@ -276,7 +386,13 @@ export const DialogueOverlay: React.FC = () => {
             {settings.showSubtitles && (
               <p
                 className={`leading-relaxed ${
-                  compact ? 'mt-1.5 text-sm' : 'mt-2.5 text-base md:text-[17px]'
+                  settings.largeText
+                    ? compact
+                      ? 'mt-1.5 text-base'
+                      : 'mt-2.5 text-lg md:text-[19px]'
+                    : compact
+                      ? 'mt-1.5 text-sm'
+                      : 'mt-2.5 text-base md:text-[17px]'
                 } ${
                   isThought
                     ? flashback
