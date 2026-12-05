@@ -63,6 +63,7 @@ import { TabebuyaAndBambooSanctuary } from './TabebuyaAndBambooSanctuary';
 import { TropicalLandmarkAndDawet } from './TropicalLandmarkAndDawet';
 import { VeggieTailorAndRailCrossing } from './VeggieTailorAndRailCrossing';
 import { WaypointBeacon } from './WaypointBeacon';
+import { WestBoardwalkAndNorthPlaza } from './WestBoardwalkAndNorthPlaza';
 import { WorldInteractables } from './WorldInteractables';
 
 export const GameCanvas: React.FC = () => {
@@ -168,6 +169,7 @@ export const GameCanvas: React.FC = () => {
               <NorthwestRiverPocketPark timeOfDay={effectiveTime} settings={settings} />
               <MelatiBackyardAndCommunityLife timeOfDay={effectiveTime} settings={settings} />
               <SoutheastHeritageSquareAndRuko timeOfDay={effectiveTime} settings={settings} />
+              <WestBoardwalkAndNorthPlaza timeOfDay={effectiveTime} settings={settings} />
             </group>
 
             <CityLife timeOfDay={effectiveTime} settings={settings} />

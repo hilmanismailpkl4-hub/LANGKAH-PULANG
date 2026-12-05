@@ -666,4 +666,12 @@ export const EVENT_FAMILY_BANTERS: Record<string, FamilyBanterLine[]> = {
     { speaker: 'kira', text: 'Ayah!! Tabung oranye depan Kantor Pos ini tempat masukin surat buat dikirim jauh ya?!' },
     { speaker: 'nadia', text: 'Klasik banget ya bis surat oranye sama etalase prangko filateli di Kantor Pos Selatan ini, Mas.' },
   ],
+  activity_west_hammock: [
+    { speaker: 'kira', text: 'WAAAH!! Ayunan kain gantung di tepi barat danau ini empuk banget goyang-goyang lihat air senja, Ayah!!' },
+    { speaker: 'nadia', text: 'Sudut barat Danau Senja ini tenang luar biasa ya, Mas... anginnya sejuk tanpa suara kendaraan sama sekali.' },
+  ],
+  activity_north_clock: [
+    { speaker: 'nadia', text: 'Bundaran Tugu Jam Utara sama etalase buku Pustaka Senja di seberang ini rapi banget suasananya ya, Mas.' },
+    { speaker: 'kira', text: 'Ayah! Di bawah jam tingginya ada kolam air biru kecilnya!!' },
+  ],
 };

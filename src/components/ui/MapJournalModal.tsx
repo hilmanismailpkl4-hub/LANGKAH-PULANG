@@ -491,6 +491,45 @@ export const MapJournalModal: React.FC = () => {
                         );
                       })()}
 
+                      {/* Selasar Kayu & Hammock Tepi Barat Danau (Klik untuk Pasang GPS!) */}
+                      {(() => {
+                        const wb = toSvg(-100.2, -27.5);
+                        return (
+                          <g
+                            className="cursor-pointer"
+                            onClick={() => {
+                              sfxEngine.play('interact');
+                              setCustomWaypoint({
+                                label: 'Selasar & Hammock Barat Danau Senja',
+                                position: [-99.5, 0.14, -24.0],
+                              });
+                            }}
+                          >
+                            <rect
+                              x={wb.sx - 6}
+                              y={wb.sy - 24}
+                              width="10"
+                              height="48"
+                              rx="3"
+                              fill="#8c5e3c"
+                              stroke="#fde68a"
+                              strokeOpacity="0.65"
+                              strokeWidth="1"
+                            />
+                            <text
+                              x={wb.sx + 2}
+                              y={wb.sy - 28}
+                              fill="rgba(253,230,138,0.88)"
+                              fontSize="6.2"
+                              fontWeight="600"
+                              textAnchor="middle"
+                            >
+                              HAMMOCK BARAT
+                            </text>
+                          </g>
+                        );
+                      })()}
+
                       {/* Zona Lembah Sawah Senja & Saung Bambu Barat Daya (Klik untuk Pasang GPS!) */}
                       {(() => {
                         const sw1 = toSvg(-93, 49);

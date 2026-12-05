@@ -703,6 +703,10 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'heritage_loco_monument', minX: 78.15, maxX: 80.85, minZ: 34.65, maxZ: 36.35 },
   { id: 'heritage_west_bench', minX: 75.45, maxX: 76.15, minZ: 34.4, maxZ: 36.6 },
   { id: 'heritage_east_bench', minX: 82.85, maxX: 83.55, minZ: 34.4, maxZ: 36.6 },
+  // === 53. Selasar Barat Danau Senja & Tugu Jam Bundaran Utara ===
+  { id: 'west_lake_sunset_bench', minX: -100.15, maxX: -99.45, minZ: -33.05, maxZ: -30.95 },
+  { id: 'north_clock_plaza_fountain', minX: 8.2, maxX: 11.0, minZ: -50.9, maxZ: -48.1 },
+  { id: 'north_clock_plaza_bench', minX: 8.55, maxX: 10.65, minZ: -47.35, maxZ: -46.65 },
 ];
 
 /**

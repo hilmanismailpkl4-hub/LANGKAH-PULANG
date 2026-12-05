@@ -5741,6 +5741,98 @@ export const WorldInteractables: React.FC = () => {
       2.4,
     );
 
+    // === ZONA BARAT JAUH DANAU SENJA & BUNDARAN TUGU JAM UTARA ===
+    consider(
+      {
+        id: 'sit_west_lake_hammock',
+        kind: 'story_object',
+        label: 'Rebahan Santai di Hammock Gantung Tepi Barat Danau',
+        sublabel: 'Selasar Kayu Barat · Panorama Utuh Danau Senja',
+        position: [-99.9, 0.14, -24.0],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Hammock Tepi Barat Danau Senja',
+            seatPos: [-100.8, 0.24, -24.0],
+            lookAt: [-84.0, 1.2, -26.5],
+            standPos: [-99.5, 0.14, -24.0],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          if (!store.flags.includes('relaxed_west_lake_hammock')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['relaxed_west_lake_hammock'],
+              journalEntry: {
+                id: 'je_west_lake_hammock',
+                title: 'Berayun Pelan di Selasar Barat Danau Senja',
+                body: 'Di ujung paling barat Danau Senja, sebuah hammock kain tenun bergoyang pelan menghadap pantulan air dan dermaga kayu di kejauhan. Sesekali berhenti tanpa target apa pun ternyata adalah obat paling mujarab.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_west_hammock, 'fw_west_hammock');
+          }
+          store.showToast('Berayun santai di hammock tepi barat Danau Senja... (WASD/E berdiri)');
+        },
+      },
+      2.5,
+    );
+
+    consider(
+      {
+        id: 'sit_west_sunset_boardwalk',
+        kind: 'story_object',
+        label: 'Duduk Menikmati Angin Air di Selasar Barat Danau',
+        sublabel: 'Selasar Kayu Barat Danau Senja',
+        position: [-99.2, 0.14, -32.0],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bangku Selasar Barat Danau Senja',
+            seatPos: [-99.8, 0.22, -32.0],
+            lookAt: [-84.0, 1.2, -29.0],
+            standPos: [-99.0, 0.14, -32.0],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk tenang menghadap bentangan air Danau Senja dari sisi barat... (WASD/E berdiri)');
+        },
+      },
+      2.4,
+    );
+
+    consider(
+      {
+        id: 'sit_north_clock_plaza',
+        kind: 'story_object',
+        label: 'Duduk Istirahat di Bundaran Tugu Jam Utara',
+        sublabel: 'Ujung Utara Jl. Cempaka · Depan Pustaka Senja',
+        position: [9.6, 0, -46.1],
+        onInteract: () => {
+          sfxEngine.play('chime');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bangku Tugu Jam Bundaran Utara',
+            seatPos: [9.6, 0.14, -47.0],
+            lookAt: [0.0, 1.8, -32.0],
+            standPos: [9.6, 0, -45.8],
+            seatYaw: 0,
+          };
+          store.setSitting(true);
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_north_clock, 'fw_north_clock');
+          }
+          store.showToast('Beristirahat di bangku Tugu Jam Bundaran Utara... (WASD/E berdiri)');
+        },
+      },
+      2.4,
+    );
+
     // === CERITA SASTRA LEMBAH SAWAH & TERAS RUMAH: BESEK GABAH PANDANWANGI IBU (2015) ===
     consider(
       {
