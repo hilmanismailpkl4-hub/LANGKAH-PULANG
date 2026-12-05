@@ -1,5 +1,6 @@
 import { CHARACTERS } from '../data/characters';
 import { CharacterId } from '../types/game';
+import { musicEngine } from './musicEngine';
 
 class VoiceDialogueManager {
   private availableFiles = new Set<string>();
@@ -61,6 +62,7 @@ class VoiceDialogueManager {
   }
 
   private notifySpeaking(state: boolean) {
+    musicEngine.setVoiceDucking(state);
     this.speakingListeners.forEach((cb) => cb(state));
   }
 

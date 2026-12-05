@@ -1,6 +1,8 @@
 import { HeldDrinkVisual } from '../data/culinaryMenu';
 import { InteractableTarget } from '../types/game';
 
+export type DamarPhotoPose = 'natural' | 'face_cam' | 'wave' | 'sky_gaze';
+
 export interface DynamicCarBox {
   id: number;
   x: number;
@@ -128,6 +130,7 @@ export const playerRuntime = {
   isRunning: false,
   moveSpeed: 0,
   damarWaveTimer: 0,
+  photoPose: 'natural' as DamarPhotoPose,
   teleportPending: null as { pos: [number, number, number]; rot?: number } | null,
   nearestInteractable: null as InteractableTarget | null,
   activeSpeakerPos: null as [number, number, number] | null,
@@ -387,4 +390,5 @@ export function resetScooterToHome() {
   playerRuntime.fishingWaitTimer = 0;
   playerRuntime.fishingBiteTimer = 0;
   playerRuntime.fishingTugAnim = 0;
+  playerRuntime.photoPose = 'natural';
 }

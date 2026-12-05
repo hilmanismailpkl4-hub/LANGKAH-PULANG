@@ -72,9 +72,12 @@ class AmbientMusicEngine {
 
   private masterGain: GainNode | null = null;
   private rainGain: GainNode | null = null;
+  private rainFilter: BiquadFilterNode | null = null;
   private rainSource: AudioBufferSourceNode | null = null;
   private breezeGain: GainNode | null = null;
   private breezeSource: AudioBufferSourceNode | null = null;
+  private isSheltered = false;
+  private isVoiceSpeaking = false;
 
   public start() {
     if (this.isRunning) return;
@@ -104,15 +107,33 @@ class AmbientMusicEngine {
       // Abaikan jika sudah berhenti
     }
     this.rainSource = null;
+    this.rainFilter = null;
     this.breezeSource = null;
+  }
+
+  private applyMasterTarget(timeConstant = 0.25) {
+    const ctx = getAudioContext();
+    if (ctx && this.masterGain) {
+      const duckFactor = this.isVoiceSpeaking ? 0.54 : 1.0;
+      this.masterGain.gain.setTargetAtTime(this.volume * 0.65 * duckFactor, ctx.currentTime, timeConstant);
+    }
   }
 
   public setVolume(v: number) {
     this.volume = Math.max(0, Math.min(1, v));
-    const ctx = getAudioContext();
-    if (ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(this.volume * 0.65, ctx.currentTime, 0.25);
-    }
+    this.applyMasterTarget(0.25);
+  }
+
+  public setVoiceDucking(speaking: boolean) {
+    if (this.isVoiceSpeaking === speaking) return;
+    this.isVoiceSpeaking = speaking;
+    this.applyMasterTarget(speaking ? 0.16 : 0.38);
+  }
+
+  public setSheltered(sheltered: boolean) {
+    if (this.isSheltered === sheltered) return;
+    this.isSheltered = sheltered;
+    this.updateAmbientLayers();
   }
 
   public setContext(mood: MusicMood, timeOfDay: TimeOfDay) {
@@ -157,6 +178,7 @@ class AmbientMusicEngine {
     rainSrc.connect(rainFilter).connect(rGain).connect(this.masterGain);
     rainSrc.start();
     this.rainSource = rainSrc;
+    this.rainFilter = rainFilter;
     this.rainGain = rGain;
 
     // Lapisan angin/kota tenang
@@ -180,13 +202,19 @@ class AmbientMusicEngine {
     const ctx = getAudioContext();
     if (!ctx) return;
     if (this.rainGain) {
-      const targetRain = this.timeOfDay === 'rain_dusk' ? 0.34 : 0.0001;
-      this.rainGain.gain.setTargetAtTime(targetRain, ctx.currentTime, 1.4);
+      const targetRain =
+        this.timeOfDay === 'rain_dusk' ? (this.isSheltered ? 0.135 : 0.34) : 0.0001;
+      this.rainGain.gain.setTargetAtTime(targetRain, ctx.currentTime, 0.9);
+    }
+    if (this.rainFilter) {
+      const targetFreq = this.isSheltered ? 430 : 1350;
+      this.rainFilter.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.85);
     }
     if (this.breezeGain) {
-      const targetBreeze =
+      const baseBreeze =
         this.mood === 'rooftop' ? 0.14 : this.mood === 'park' ? 0.09 : this.mood === 'home' ? 0.025 : 0.06;
-      this.breezeGain.gain.setTargetAtTime(targetBreeze, ctx.currentTime, 1.2);
+      const targetBreeze = this.isSheltered ? baseBreeze * 0.45 : baseBreeze;
+      this.breezeGain.gain.setTargetAtTime(targetBreeze, ctx.currentTime, 1.0);
     }
   }
 

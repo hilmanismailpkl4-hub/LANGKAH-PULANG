@@ -893,6 +893,7 @@ export const PlayerController: React.FC = () => {
       locCheckTimerRef.current += dt;
       if (locCheckTimerRef.current > 0.25) {
         locCheckTimerRef.current = 0;
+        musicEngine.setSheltered(false);
         const loc = getLocationAtPosition(playerRuntime.position);
         if (loc.id !== store.currentLocation) {
           store.setCurrentLocation(loc.id);
@@ -1046,6 +1047,7 @@ export const PlayerController: React.FC = () => {
       locCheckTimerRef.current += dt;
       if (locCheckTimerRef.current > 0.25) {
         locCheckTimerRef.current = 0;
+        musicEngine.setSheltered(false);
         const loc = getLocationAtPosition(playerRuntime.position);
         if (loc.id !== store.currentLocation) {
           store.setCurrentLocation(loc.id);
@@ -1110,6 +1112,7 @@ export const PlayerController: React.FC = () => {
         locCheckTimerRef.current = 0;
         const shelteredSit = isPositionSheltered(sit.seatPos[0], sit.seatPos[1], sit.seatPos[2]);
         setIsIndoorsState((prev) => (prev === shelteredSit ? prev : shelteredSit));
+        musicEngine.setSheltered(shelteredSit);
         spatialAmbientEngine.updateSpatialMix(
           sit.seatPos,
           playerRuntime.trainZ,
@@ -1367,7 +1370,13 @@ export const PlayerController: React.FC = () => {
       }
     } else {
       strideTimerRef.current = 0;
-      if (store.activeDialogue && playerRuntime.activeSpeakerPos) {
+      if (store.isPhotoMode && (playerRuntime.photoPose === 'face_cam' || playerRuntime.photoPose === 'wave')) {
+        const faceCamYaw = Math.atan2(camera.position.x - rx, camera.position.z - rz);
+        let diff = faceCamYaw - playerRuntime.rotationY;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        playerRuntime.rotationY += diff * Math.min(1, dt * 8);
+      } else if (store.activeDialogue && playerRuntime.activeSpeakerPos) {
         const sp = playerRuntime.activeSpeakerPos;
         const faceYaw = Math.atan2(sp[0] - rx, sp[2] - rz);
         let diff = faceYaw - playerRuntime.rotationY;
@@ -1406,9 +1415,10 @@ export const PlayerController: React.FC = () => {
 
         const holdingUmb = umbrellaActiveRef.current;
         const holdingDrk = hasDrinkRef.current;
-        if (playerRuntime.damarWaveTimer > 0) {
-          rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, -2.4, dt * 10);
-          rightArmRef.current.rotation.z = Math.sin(t * 11) * 0.3 + 0.35;
+        const isPhotoWave = store.isPhotoMode && playerRuntime.photoPose === 'wave';
+        if (playerRuntime.damarWaveTimer > 0 || isPhotoWave) {
+          rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, -2.38, dt * 10);
+          rightArmRef.current.rotation.z = Math.sin(t * (isPhotoWave ? 7.5 : 11)) * 0.28 + 0.34;
           leftArmRef.current.rotation.x = THREE.MathUtils.lerp(
             leftArmRef.current.rotation.x,
             holdingUmb ? -1.28 : -swing * 0.6,
@@ -1437,11 +1447,14 @@ export const PlayerController: React.FC = () => {
       }
 
       if (headRef.current) {
-        headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, 0, dt * 7);
+        const photoSkyPitch = store.isPhotoMode && playerRuntime.photoPose === 'sky_gaze' ? -0.28 : 0;
+        headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, photoSkyPitch, dt * 7);
         const focusPos =
-          store.activeDialogue && playerRuntime.activeSpeakerPos
-            ? playerRuntime.activeSpeakerPos
-            : playerRuntime.nearestInteractable?.position ?? null;
+          store.isPhotoMode && (playerRuntime.photoPose === 'face_cam' || playerRuntime.photoPose === 'wave')
+            ? ([camera.position.x, camera.position.y, camera.position.z] as [number, number, number])
+            : store.activeDialogue && playerRuntime.activeSpeakerPos
+              ? playerRuntime.activeSpeakerPos
+              : playerRuntime.nearestInteractable?.position ?? null;
         if (focusPos) {
           const ang = Math.atan2(focusPos[0] - px, focusPos[2] - pz);
           let rel = ang - playerRuntime.rotationY;
@@ -1561,6 +1574,7 @@ export const PlayerController: React.FC = () => {
       locCheckTimerRef.current = 0;
       const nowSheltered = isPositionSheltered(px, py, pz);
       setIsIndoorsState((prev) => (prev === nowSheltered ? prev : nowSheltered));
+      musicEngine.setSheltered(nowSheltered);
 
       const loc = getLocationAtPosition(playerRuntime.position);
       if (loc.id !== store.currentLocation) {

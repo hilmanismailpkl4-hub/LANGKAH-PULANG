@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Camera, Download, Frame, Grid3X3, Palette, Smartphone, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Camera, Download, Eye, EyeOff, Frame, Grid3X3, Palette, Smartphone, User, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { EVENT_FAMILY_BANTERS } from '../../data/familyWalkBanter';
 import {
@@ -10,8 +10,17 @@ import {
   PhotoFrameId,
 } from '../../data/photoFilters';
 import { LOCATION_BY_ID } from '../../data/worldLocations';
+import { DamarPhotoPose, playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
+import { detectIsMobileDevice, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
+
+const PHOTO_POSE_OPTIONS: { id: DamarPhotoPose; label: string }[] = [
+  { id: 'natural', label: 'Alami' },
+  { id: 'face_cam', label: 'Hadap Kamera' },
+  { id: 'wave', label: 'Sapa Hangat' },
+  { id: 'sky_gaze', label: 'Tatap Langit' },
+];
 
 const TIME_LABELS = {
   morning: 'Pagi Cerah',
@@ -209,8 +218,26 @@ export const PhotoModeOverlay: React.FC = () => {
   const playFamilyBanter = useGameStore((s) => s.playFamilyBanter);
 
   const [showGrid, setShowGrid] = useState(false);
+  const [hideControls, setHideControls] = useState(false);
+  const [pose, setPose] = useState<DamarPhotoPose>(() => playerRuntime.photoPose);
+  const { isCompactLandscape: isCompact } = useMobileViewport();
+  const isMobile = detectIsMobileDevice();
+
+  useEffect(() => {
+    if (!isPhotoMode) {
+      playerRuntime.photoPose = 'natural';
+      setPose('natural');
+      setHideControls(false);
+    }
+  }, [isPhotoMode]);
 
   if (!isPhotoMode) return null;
+
+  const selectPose = (nextPose: DamarPhotoPose) => {
+    sfxEngine.play('switch');
+    playerRuntime.photoPose = nextPose;
+    setPose(nextPose);
+  };
 
   const activeFilter = PHOTO_FILTER_BY_ID[photoFilter];
   const loc = LOCATION_BY_ID[currentLocation];
@@ -291,10 +318,22 @@ export const PhotoModeOverlay: React.FC = () => {
 
       {/* Pratinjau Bingkai Foto Opsional Live (pointer-events-none agar drag & zoom tetap 100% mulus!) */}
       {photoFrame === 'polaroid' && (
-        <div className="pointer-events-none fixed inset-x-6 top-16 bottom-32 z-[9992] flex items-center justify-center">
-          <div className="relative h-full w-full max-w-5xl rounded-md border-[14px] border-b-[72px] border-[#f6f0e4]/95 shadow-[0_0_0_9999px_rgba(8,10,16,0.42),inset_0_0_0_1px_rgba(40,32,24,0.18)]">
-            <div className="absolute -bottom-[62px] left-0 right-0 flex flex-col items-center justify-center text-center">
-              <p className="font-serif text-sm italic text-[#2d2621]">
+        <div
+          className={`pointer-events-none fixed z-[9992] flex items-center justify-center ${
+            isCompact ? 'inset-x-4 top-10 bottom-20' : 'inset-x-6 top-16 bottom-32'
+          }`}
+        >
+          <div
+            className={`relative h-full w-full max-w-5xl rounded-md border-[#f6f0e4]/95 shadow-[0_0_0_9999px_rgba(8,10,16,0.42),inset_0_0_0_1px_rgba(40,32,24,0.18)] ${
+              isCompact ? 'border-[10px] border-b-[46px]' : 'border-[14px] border-b-[72px]'
+            }`}
+          >
+            <div
+              className={`absolute left-0 right-0 flex flex-col items-center justify-center text-center ${
+                isCompact ? '-bottom-[40px]' : '-bottom-[62px]'
+              }`}
+            >
+              <p className={`font-serif italic text-[#2d2621] ${isCompact ? 'text-xs' : 'text-sm'}`}>
                 {loc.name} · {timeLabel}
               </p>
               <p className="text-[10px] tracking-wide text-[#756657]">
@@ -334,134 +373,212 @@ export const PhotoModeOverlay: React.FC = () => {
       )}
 
       {/* Kontrol Kamera Mode Foto */}
-      <div className="pointer-events-none fixed inset-0 z-[9993] flex flex-col justify-between p-5 text-warm-50">
+      <div
+        className={`pointer-events-none fixed inset-0 z-[9993] flex flex-col justify-between text-warm-50 ${
+          isCompact ? 'p-2.5' : 'p-5'
+        }`}
+      >
         {/* Bar Atas */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-full border border-warm-200/25 bg-dusk-950/75 px-4 py-1.5 text-xs backdrop-blur-md">
-              <Camera className="h-3.5 w-3.5 text-warm-300" />
-              <span>Mode Foto · Geser Mouse Putar · Scroll Zoom</span>
-            </div>
-            {isFamilyWalkActive && (
-              <div className="rounded-full border border-rose-300/40 bg-rose-950/80 px-3.5 py-1.5 text-xs text-rose-100 backdrop-blur-md">
-                Nadia & Kira sedang berpose ceria ke arah kamera!
+        <div className="flex items-start justify-between gap-2">
+          {!hideControls ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 rounded-full border border-warm-200/25 bg-dusk-950/75 px-3 py-1 text-[11px] backdrop-blur-md">
+                <Camera className="h-3.5 w-3.5 text-warm-300" />
+                <span>
+                  {isMobile
+                    ? 'Mode Foto · Geser Layar Putar · Cubit 2 Jari Zoom'
+                    : 'Mode Foto · Geser Mouse Putar · Scroll Zoom'}
+                </span>
               </div>
-            )}
-          </div>
+              {isFamilyWalkActive && !isCompact && (
+                <div className="rounded-full border border-rose-300/40 bg-rose-950/80 px-3 py-1 text-[11px] text-rose-100 backdrop-blur-md">
+                  Nadia & Kira berpose ke arah kamera!
+                </div>
+              )}
+            </div>
+          ) : (
+            <div />
+          )}
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
                 sfxEngine.play('switch');
-                setShowGrid((v) => !v);
+                setHideControls((v) => !v);
               }}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs backdrop-blur-md transition ${
-                showGrid
-                  ? 'border-warm-300 bg-warm-400/25 text-warm-100'
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs backdrop-blur-md transition ${
+                hideControls
+                  ? 'border-amber-300/70 bg-dusk-950/85 text-amber-200 shadow-lg'
                   : 'border-warm-200/25 bg-dusk-950/80 text-warm-200 hover:border-warm-300/60'
               }`}
-              title="Garis Bantu Komposisi 3x3"
+              title={hideControls ? 'Tampilkan Kontrol Foto' : 'Sembunyikan UI untuk Pratinjau Bersih'}
             >
-              <Grid3X3 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Grid 3×3</span>
+              {hideControls ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              <span className={hideControls ? 'inline' : 'hidden sm:inline'}>
+                {hideControls ? 'Tampilkan UI' : 'Pratinjau Bersih'}
+              </span>
             </button>
+            {!hideControls && (
+              <button
+                type="button"
+                onClick={() => {
+                  sfxEngine.play('switch');
+                  setShowGrid((v) => !v);
+                }}
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs backdrop-blur-md transition ${
+                  showGrid
+                    ? 'border-warm-300 bg-warm-400/25 text-warm-100'
+                    : 'border-warm-200/25 bg-dusk-950/80 text-warm-200 hover:border-warm-300/60'
+                }`}
+                title="Garis Bantu Komposisi 3x3"
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Grid 3×3</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPhotoMode(false)}
-              className="flex items-center gap-1.5 rounded-full border border-warm-200/25 bg-dusk-950/85 px-3.5 py-1.5 text-xs text-warm-100 backdrop-blur-md hover:border-warm-300/60"
+              className="flex items-center gap-1.5 rounded-full border border-warm-200/25 bg-dusk-950/85 px-3 py-1.5 text-xs text-warm-100 backdrop-blur-md hover:border-warm-300/60"
             >
               <X className="h-3.5 w-3.5" />
-              <span>Keluar [P / Esc]</span>
+              <span>{isMobile ? 'Tutup' : 'Keluar [P / Esc]'}</span>
             </button>
           </div>
         </div>
 
-        {/* Panel Bawah: Pilihan Filter Film, Bingkai Foto & Tombol Jepret */}
-        <div className="flex flex-col items-center gap-2.5">
-          {/* Bar Pilihan Filter & Bingkai */}
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-warm-200/20 bg-dusk-950/82 px-3.5 py-2 backdrop-blur-md shadow-xl">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warm-300/80">
-                <Palette className="h-3 w-3" /> Filter:
-              </span>
-              {PHOTO_FILTER_PRESETS.map((preset) => {
-                const active = photoFilter === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => setPhotoFilter(preset.id)}
-                    className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                      active
-                        ? 'bg-warm-400 text-dusk-950 shadow'
-                        : 'bg-dusk-900/80 text-warm-200/80 hover:bg-dusk-800 hover:text-warm-50'
-                    }`}
-                  >
-                    <span className={`h-2.5 w-2.5 rounded-full bg-gradient-to-br ${preset.swatchClass}`} />
-                    <span>{preset.label}</span>
-                  </button>
-                );
-              })}
+        {/* Panel Bawah: Pilihan Pose, Filter Film, Bingkai Foto & Tombol Jepret */}
+        {!hideControls ? (
+          <div className={`flex flex-col items-center ${isCompact ? 'gap-1.5' : 'gap-2.5'}`}>
+            {/* Bar Pilihan Pose, Filter & Bingkai (bisa geser horizontal di layar HP kompak) */}
+            <div className="pointer-events-auto max-w-[96vw] overflow-x-auto rounded-2xl border border-warm-200/20 bg-dusk-950/84 px-3 py-1.5 backdrop-blur-md shadow-xl">
+              <div className="flex w-max items-center gap-2 sm:w-auto sm:flex-wrap sm:justify-center">
+                <div className="flex items-center gap-1">
+                  <span className="mr-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warm-300/80">
+                    <User className="h-3 w-3" /> Pose:
+                  </span>
+                  {PHOTO_POSE_OPTIONS.map((opt) => {
+                    const active = pose === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => selectPose(opt.id)}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                          active
+                            ? 'bg-emerald-300 text-dusk-950 shadow'
+                            : 'bg-dusk-900/80 text-warm-200/80 hover:bg-dusk-800 hover:text-warm-50'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="h-3.5 w-px bg-warm-100/15" />
+
+                <div className="flex items-center gap-1">
+                  <span className="mr-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warm-300/80">
+                    <Palette className="h-3 w-3" /> Filter:
+                  </span>
+                  {PHOTO_FILTER_PRESETS.map((preset) => {
+                    const active = photoFilter === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setPhotoFilter(preset.id)}
+                        className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                          active
+                            ? 'bg-warm-400 text-dusk-950 shadow'
+                            : 'bg-dusk-900/80 text-warm-200/80 hover:bg-dusk-800 hover:text-warm-50'
+                        }`}
+                      >
+                        <span className={`h-2.5 w-2.5 rounded-full bg-gradient-to-br ${preset.swatchClass}`} />
+                        <span>{preset.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="h-3.5 w-px bg-warm-100/15" />
+
+                <div className="flex items-center gap-1">
+                  <span className="mr-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warm-300/80">
+                    <Frame className="h-3 w-3" /> Bingkai:
+                  </span>
+                  {PHOTO_FRAME_PRESETS.map((fr) => {
+                    const active = photoFrame === fr.id;
+                    return (
+                      <button
+                        key={fr.id}
+                        type="button"
+                        onClick={() => setPhotoFrame(fr.id)}
+                        title={fr.description}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                          active
+                            ? 'bg-amber-300 text-dusk-950 shadow'
+                            : 'bg-dusk-900/80 text-warm-200/80 hover:bg-dusk-800 hover:text-warm-50'
+                        }`}
+                      >
+                        {fr.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
-            <span className="hidden h-4 w-px bg-warm-100/15 md:inline-block" />
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warm-300/80">
-                <Frame className="h-3 w-3" /> Bingkai:
-              </span>
-              {PHOTO_FRAME_PRESETS.map((fr) => {
-                const active = photoFrame === fr.id;
-                return (
-                  <button
-                    key={fr.id}
-                    type="button"
-                    onClick={() => setPhotoFrame(fr.id)}
-                    title={fr.description}
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                      active
-                        ? 'bg-amber-300 text-dusk-950 shadow'
-                        : 'bg-dusk-900/80 text-warm-200/80 hover:bg-dusk-800 hover:text-warm-50'
-                    }`}
-                  >
-                    {fr.label}
-                  </button>
-                );
-              })}
+            {/* Tombol Simpan & Unduh */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => captureDataUrl(false)}
+                className={`pointer-events-auto flex items-center gap-1.5 rounded-full border border-warm-200/35 bg-dusk-950/88 font-medium text-warm-50 backdrop-blur-md transition hover:border-warm-300 ${
+                  isCompact ? 'px-3.5 py-1.5 text-[11px]' : 'px-5 py-2.5 text-xs'
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5 text-warm-300" />
+                <span>Simpan Galeri HP</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => captureDataUrl(true)}
+                className={`pointer-events-auto flex items-center gap-2 rounded-full bg-warm-400 font-semibold text-dusk-950 shadow-2xl transition hover:bg-warm-300 ${
+                  isCompact ? 'px-4 py-1.5 text-xs' : 'px-6 py-2.5 text-sm'
+                }`}
+              >
+                <Download className="h-4 w-4" />
+                <span>{isCompact ? 'Jepret & Unduh PNG' : 'Simpan ke Galeri & Unduh (.PNG)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhotoMode(false);
+                  openPhone('gallery');
+                }}
+                className={`pointer-events-auto rounded-full border border-warm-100/20 bg-dusk-950/80 text-warm-200 hover:text-warm-50 ${
+                  isCompact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2.5 text-xs'
+                }`}
+              >
+                Galeri HP
+              </button>
             </div>
           </div>
-
-          {/* Tombol Simpan & Unduh */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
+        ) : (
+          <div className="flex justify-center">
             <button
               type="button"
               onClick={() => captureDataUrl(false)}
-              className="pointer-events-auto flex items-center gap-2 rounded-full border border-warm-200/35 bg-dusk-950/88 px-5 py-2.5 text-xs font-medium text-warm-50 backdrop-blur-md transition hover:border-warm-300"
+              className="pointer-events-auto flex items-center gap-2 rounded-full border border-warm-300/60 bg-dusk-950/75 px-4 py-2 text-xs font-semibold text-warm-100 backdrop-blur-md shadow-xl hover:bg-dusk-900"
             >
-              <Smartphone className="h-4 w-4 text-warm-300" />
-              <span>Simpan ke Galeri HP</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => captureDataUrl(true)}
-              className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-warm-400 px-6 py-2.5 text-sm font-semibold text-dusk-950 shadow-2xl transition hover:bg-warm-300"
-            >
-              <Download className="h-4 w-4" />
-              <span>Simpan ke Galeri & Unduh (.PNG)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPhotoMode(false);
-                openPhone('gallery');
-              }}
-              className="pointer-events-auto rounded-full border border-warm-100/20 bg-dusk-950/80 px-4 py-2.5 text-xs text-warm-200 hover:text-warm-50"
-            >
-              Lihat Galeri HP
+              <Camera className="h-4 w-4 text-warm-300" />
+              <span>Jepret Foto</span>
             </button>
           </div>
-        </div>
+        )}
       </div>
     </Portal>
   );
