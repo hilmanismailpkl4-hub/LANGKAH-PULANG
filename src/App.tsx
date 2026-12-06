@@ -26,6 +26,7 @@ import { PauseSettingsModal } from './components/ui/PauseSettingsModal';
 import { PhoneNotification } from './components/ui/PhoneNotification';
 import { PhotoModeOverlay } from './components/ui/PhotoModeOverlay';
 import { RtBoardModal } from './components/ui/RtBoardModal';
+import { SafeBoundary } from './components/ui/SafeBoundary';
 import { SmartphoneModal } from './components/ui/SmartphoneModal';
 import { TelescopeOverlay } from './components/ui/TelescopeOverlay';
 import { TitleScreen } from './components/ui/TitleScreen';
@@ -141,41 +142,53 @@ export function App() {
 
   return (
     <main className="relative h-[100dvh] w-[100dvw] overflow-hidden bg-dusk-950">
-      {/* Dunia Kota 3D Modern */}
-      <GameCanvas />
+      {/* Dunia Kota 3D Modern (dilindungi SafeBoundary anti-layar-hitam) */}
+      <SafeBoundary label="GameCanvas" mode="world">
+        <GameCanvas />
+      </SafeBoundary>
 
-      {/* Seluruh UI dirender lewat React Portal dengan z-index tertinggi */}
-      <TitleScreen />
-      <GameHUD />
-      <FpsOverlay />
-      <MobileTouchControls />
-      <MobileLandscapeOverlay />
-      <ZenCinemaOverlay />
-      <PhotoModeOverlay />
-      <SmartphoneModal />
-      <GuitarMinigameModal />
-      <CongklakMinigameModal />
-      <NadiaLetterModal />
-      <CulinaryModal />
-      <HomeKitchenModal />
-      <FamilyPhotoAlbumModal />
-      <FridgeNotesModal />
-      <WardrobeModal />
-      <LittleLibraryModal />
-      <BookStallModal />
-      <NewsstandModal />
-      <MailboxModal />
-      <RtBoardModal />
-      <TelescopeOverlay />
-      <InventoryBagModal />
-      <PhoneNotification />
-      <DialogueOverlay />
-      <MapJournalModal />
-      <PauseSettingsModal />
-      <GraphicsSettingsModal />
-      <ChapterTransition />
-      <EndingScreen />
-      <LoadingScreenOverlay />
+      {/* Seluruh UI dirender lewat React Portal dengan pengaman terisolasi agar satu modal tidak pernah menjatuhkan layar */}
+      <SafeBoundary label="TitleScreen" mode="silent">
+        <TitleScreen />
+      </SafeBoundary>
+      <SafeBoundary label="GameHUD" mode="silent">
+        <GameHUD />
+      </SafeBoundary>
+      <SafeBoundary label="FpsAndTouch" mode="silent">
+        <FpsOverlay />
+        <MobileTouchControls />
+        <MobileLandscapeOverlay />
+      </SafeBoundary>
+      <SafeBoundary label="SecondaryModals" mode="silent">
+        <ZenCinemaOverlay />
+        <PhotoModeOverlay />
+        <SmartphoneModal />
+        <GuitarMinigameModal />
+        <CongklakMinigameModal />
+        <NadiaLetterModal />
+        <CulinaryModal />
+        <HomeKitchenModal />
+        <FamilyPhotoAlbumModal />
+        <FridgeNotesModal />
+        <WardrobeModal />
+        <LittleLibraryModal />
+        <BookStallModal />
+        <NewsstandModal />
+        <MailboxModal />
+        <RtBoardModal />
+        <TelescopeOverlay />
+        <InventoryBagModal />
+        <PhoneNotification />
+      </SafeBoundary>
+      <SafeBoundary label="StoryAndMenus" mode="silent">
+        <DialogueOverlay />
+        <MapJournalModal />
+        <PauseSettingsModal />
+        <GraphicsSettingsModal />
+        <ChapterTransition />
+        <EndingScreen />
+        <LoadingScreenOverlay />
+      </SafeBoundary>
     </main>
   );
 }

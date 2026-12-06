@@ -30,7 +30,12 @@ import {
   FamilyBanterLine,
 } from '../data/familyWalkBanter';
 import { RADIO_STATIONS } from '../data/phoneContent';
-import { getLocationAtPosition } from '../data/worldLocations';
+import {
+  getLocationAtPosition,
+  isPositionIndoors,
+  OJEK_HUB_DROPOFFS,
+  resolvePlayerMovement,
+} from '../data/worldLocations';
 import {
   createFreshSaveSlot,
   deleteSlotData,
@@ -309,6 +314,8 @@ interface GameStoreState {
   // UI Toggles
   toggleMapJournal: (tab?: 'map' | 'quests' | 'journal') => void;
   closeMapJournal: () => void;
+  rideOjekToLocation: (locId: LocationId) => void;
+  summonScooterNearby: () => void;
   setPauseOpen: (open: boolean) => void;
   dismissPhoneMessage: () => void;
   showToast: (text: string) => void;
@@ -499,7 +506,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             unlockedEndings: loadGlobalUnlockedEndings(),
           });
         })
-        .catch(() => {});
+        .catch(() => { });
     },
 
     showLoadingOverlay: (partial) =>
@@ -1928,66 +1935,117 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     loadSlot: (slotId) => {
       const slot = get().slots[slotId];
       if (!slot) return;
-      const loc = getLocationAtPosition(slot.playerPosition);
+
+      const rawPos = Array.isArray(slot.playerPosition) ? slot.playerPosition : [-19.5, 0.08, 67.5];
+      const safePos: [number, number, number] = [
+        Number.isFinite(rawPos[0]) ? Math.max(-108, Math.min(98, rawPos[0])) : -19.5,
+        Number.isFinite(rawPos[1]) ? Math.max(0, Math.min(25, rawPos[1])) : 0.08,
+        Number.isFinite(rawPos[2]) ? Math.max(-66, Math.min(88, rawPos[2])) : 67.5,
+      ];
+      const safeRot = Number.isFinite(slot.playerRotation) ? slot.playerRotation : Math.PI;
+      const validTimes: TimeOfDay[] = ['morning', 'sunset', 'rain_dusk', 'night'];
+      const safeTime: TimeOfDay = validTimes.includes(slot.timeOfDay) ? slot.timeOfDay : 'morning';
+      const safeChapter: ChapterNumber =
+        slot.chapter === 2 || slot.chapter === 3 ? slot.chapter : 1;
+      const safeFlags = Array.isArray(slot.flags) ? [...slot.flags] : [];
+      const safeEggs = Array.isArray(slot.discoveredEasterEggs) ? [...slot.discoveredEasterEggs] : [];
+      const safeJournal = Array.isArray(slot.journalEntries) ? [...slot.journalEntries] : [];
+      const safeSideQuests =
+        slot.sideQuests && typeof slot.sideQuests === 'object' ? { ...slot.sideQuests } : {};
+      const safeEmotions: EmotionMetrics = {
+        kejujuranDiri: Number(slot.emotions?.kejujuranDiri) || 0,
+        kehadiranKeluarga: Number(slot.emotions?.kehadiranKeluarga) || 0,
+        ambisiPelarian: Number(slot.emotions?.ambisiPelarian) || 0,
+      };
+      const loc = getLocationAtPosition(safePos);
 
       clearBanterTimers();
       resetScooterToHome();
       resetCompanionsToHome();
-      setRuntimePosition(slot.playerPosition, slot.playerRotation);
+      setRuntimePosition(safePos, safeRot);
       musicEngine.start();
-      musicEngine.setContext(loc.musicMood, slot.timeOfDay);
+      musicEngine.setContext(loc.musicMood, safeTime);
 
-      // Langsung masuk ke dunia 3D tanpa menampilkan layar loading kedua!
-      set((s) => ({
+      // Langsung masuk ke dunia 3D dengan mereset seluruh status modal/kendaraan agar 100% bersih
+      set({
         activeSlotId: slot.slotId,
-        journalName: slot.journalName,
-        playTimeSeconds: slot.playTimeSeconds || 0,
-        chapter: slot.chapter,
-        timeOfDay: slot.timeOfDay,
-        mainStepId: slot.mainStepId,
+        journalName: slot.journalName || 'Catatan Langkahku',
+        playTimeSeconds: Number(slot.playTimeSeconds) || 0,
+        chapter: safeChapter,
+        timeOfDay: safeTime,
+        mainStepId: slot.mainStepId || 'ch1_1_sarapan',
         currentLocation: loc.id,
-        emotions: { ...slot.emotions },
-        flags: [...slot.flags],
-        sideQuests: { ...slot.sideQuests },
-        discoveredEasterEggs: [...slot.discoveredEasterEggs],
-        journalEntries: [...slot.journalEntries],
+        emotions: safeEmotions,
+        flags: safeFlags,
+        sideQuests: safeSideQuests,
+        discoveredEasterEggs: safeEggs,
+        journalEntries: safeJournal,
         unlockedEndings: Array.from(new Set([...get().unlockedEndings, ...(slot.unlockedEndings || [])])),
         activeEnding: null,
         isEpilogueMode: false,
         epilogueCompleted: false,
         activeDialogue: null,
         activeNodeId: null,
+        dialogueHistory: [],
         isMapJournalOpen: false,
         isPauseOpen: false,
+        isQuickGraphicsOpen: false,
+        isPhotoMode: false,
+        isZenMode: false,
+        isSitting: false,
+        isFlyingKite: false,
+        isFishing: false,
+        fishingBiteReady: false,
+        isRidingScooter: false,
+        isRidingBicycle: false,
+        heldDrink: null,
+        activeCulinarySpot: null,
+        isBagOpen: false,
+        isGuitarOpen: false,
+        isNadiaLetterOpen: false,
+        isWardrobeOpen: false,
+        isLittleLibraryOpen: false,
+        isBookStallOpen: false,
+        isKitchenOpen: false,
+        isPhotoAlbumOpen: false,
+        isFridgeNotesOpen: false,
+        isNewsstandOpen: false,
+        isCongklakOpen: false,
         isPhoneOpen: false,
         isFamilyWalkActive: false,
         familyBanter: null,
         repliedPhonePrompts: slot.repliedPhonePrompts ?? {},
-        readPhoneThreads: slot.readPhoneThreads ?? [],
-        playerNotes: slot.playerNotes ?? [
-          {
-            id: 'note_init_1',
-            text: 'Jangan lupa beli cat air warna biru untuk Kira sebelum pulang.',
-            createdAt: '07:30',
-          },
-        ],
-        fridgeNotes: slot.fridgeNotes && slot.fridgeNotes.length > 0 ? [...slot.fridgeNotes] : [...INITIAL_FRIDGE_NOTES],
+        readPhoneThreads: Array.isArray(slot.readPhoneThreads) ? [...slot.readPhoneThreads] : [],
+        playerNotes: Array.isArray(slot.playerNotes)
+          ? [...slot.playerNotes]
+          : [
+              {
+                id: 'note_init_1',
+                text: 'Jangan lupa beli cat air warna biru untuk Kira sebelum pulang.',
+                createdAt: '07:30',
+              },
+            ],
+        fridgeNotes:
+          Array.isArray(slot.fridgeNotes) && slot.fridgeNotes.length > 0
+            ? [...slot.fridgeNotes]
+            : [...INITIAL_FRIDGE_NOTES],
         isMailboxOpen: false,
         isTelescopeOpen: false,
         telescopeTargetIdx: 0,
         isRtBoardOpen: false,
         melatiProjectorReel: 1,
         melatiProjectorManualOn: false,
-        kiraBalloonColor: slot.flags.includes('bought_balloon_kira') ? '#f43f5e' : null,
-        readMailIds: slot.flags.includes('checked_home_mailbox') ? ['mail_ibu_bandung'] : [],
-        gardenWatered: slot.flags.includes('watered_nadia_garden'),
+        kiraBalloonColor: safeFlags.includes('bought_balloon_kira') ? '#f43f5e' : null,
+        readMailIds: safeFlags.includes('checked_home_mailbox') ? ['mail_ibu_bandung'] : [],
+        gardenWatered: safeFlags.includes('watered_nadia_garden'),
         vinylPlaying: false,
         vinylTrackIdx: 0,
         kiraToyTrainOn: false,
-        workLaptopClosed: slot.flags.includes('closed_work_laptop_home'),
-        stepCount: slot.stepCount ?? 0,
+        workLaptopClosed: safeFlags.includes('closed_work_laptop_home'),
+        stepCount: Number(slot.stepCount) || 0,
         screen: 'playing',
-      }));
+      });
+      get().showToast(`Melanjutkan perjalanan: ${slot.journalName || 'Catatan Langkahku'} (Bab ${safeChapter})`);
     },
 
     deleteSlot: async (slotId) => {
@@ -2507,6 +2565,66 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     closeMapJournal: () => set({ isMapJournalOpen: false }),
+
+    rideOjekToLocation: (locId) => {
+      const s = get();
+      if (s.screen !== 'playing' || s.activeDialogue) return;
+      const hub = OJEK_HUB_DROPOFFS[locId];
+      if (!hub) return;
+
+      if (s.isRidingScooter) {
+        sfxEngine.setScooterEngine(false, 0);
+      }
+      setRuntimePosition(hub.pos, hub.rot);
+
+      const locInfo = getLocationAtPosition(hub.pos);
+      musicEngine.setContext(locInfo.musicMood, s.timeOfDay);
+      sfxEngine.playScooterHorn();
+      triggerHaptic([14, 30, 14], s.settings.hapticsEnabled);
+
+      set({
+        currentLocation: locInfo.id,
+        isSitting: false,
+        isFishing: false,
+        fishingBiteReady: false,
+        isFlyingKite: false,
+        isRidingScooter: false,
+        isRidingBicycle: false,
+        isMapJournalOpen: false,
+        isPhoneOpen: false,
+        isPauseOpen: false,
+        customWaypoint: null,
+      });
+      s.showToast(hub.driverNote);
+    },
+
+    summonScooterNearby: () => {
+      const s = get();
+      if (s.screen !== 'playing' || s.activeDialogue) return;
+      if (s.isRidingScooter) {
+        s.showToast('Kamu sedang mengendarai skuter sekarang.');
+        return;
+      }
+      const [px, py, pz] = playerRuntime.position;
+      if (py > 2 || isPositionIndoors(px, py, pz)) {
+        sfxEngine.play('switch');
+        s.showToast('Keluar ke halaman atau trotoar dulu agar skuter bisa diparkirkan di dekatmu.');
+        return;
+      }
+      const yaw = playerRuntime.rotationY;
+      const targetX = px + Math.cos(yaw) * 1.85 - Math.sin(yaw) * 1.1;
+      const targetZ = pz - Math.sin(yaw) * 1.85 - Math.cos(yaw) * 1.1;
+      const safe = resolvePlayerMovement(px, 0.04, pz, targetX, targetZ, true);
+      playerRuntime.scooter.pos = [safe[0], 0.04, safe[2]];
+      playerRuntime.scooter.yaw = yaw;
+      playerRuntime.scooter.speed = 0;
+      playerRuntime.scooter.isRiding = false;
+
+      sfxEngine.play('chime');
+      triggerHaptic(16, s.settings.hapticsEnabled);
+      set({ isMapJournalOpen: false, isPhoneOpen: false });
+      s.showToast('Skuter Damar sudah diparkir rapi tepat di dekatmu — tekan [E] untuk mengendarai!');
+    },
 
     closeTopOverlayOrPause: () => {
       const state = get();

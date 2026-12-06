@@ -274,6 +274,8 @@ export const playerRuntime = {
     nadia: { pos: [-16.2, 0.08, 66.2] as [number, number, number], yaw: -0.9 },
     kira: { pos: [-18.7, 0.08, 65.0] as [number, number, number], yaw: 0.4 },
     snapPending: false,
+    // Jejak langkah Damar (breadcrumb) agar Nadia & Kira bisa menyusul lewat pintu/gang yang sama, bukan menabrak tembok
+    trail: [] as [number, number][],
   },
 };
 
@@ -293,6 +295,7 @@ export function setRuntimePosition(pos: [number, number, number], rot?: number) 
   playerRuntime.touchInput.autoWalk = false;
   playerRuntime.teleportPending = { pos: [pos[0], pos[1], pos[2]], rot };
   playerRuntime.companions.snapPending = true;
+  playerRuntime.companions.trail.length = 0;
 }
 
 export function resetCompanionsToHome() {

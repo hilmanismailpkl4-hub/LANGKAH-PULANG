@@ -72,22 +72,21 @@ export const TitleScreen: React.FC = () => {
     });
   }, [cloudReady, setCloudUserEmail, refreshSlotsFromCloud]);
 
-  if (screen !== 'title') return null;
-
   const existingSlots = SLOT_IDS.map((id) => slots[id]).filter(Boolean);
-  const latestSlot = existingSlots.sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  const latestSlot = [...existingSlots].sort(
+    (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime(),
   )[0];
 
   const titleMilestones = useMemo(() => {
-    const mergedFlags = Array.from(new Set(existingSlots.flatMap((s) => s.flags || [])));
-    const mergedEggs = Array.from(new Set(existingSlots.flatMap((s) => s.discoveredEasterEggs || [])));
-    const maxChap = existingSlots.reduce((m, s) => (s.chapter > m ? s.chapter : m), 1 as 1 | 2 | 3);
-    const maxSteps = existingSlots.reduce((m, s) => Math.max(m, s.stepCount ?? 0), 0);
+    const slotsArr = SLOT_IDS.map((id) => slots[id]).filter(Boolean);
+    const mergedFlags = Array.from(new Set(slotsArr.flatMap((s) => s.flags || [])));
+    const mergedEggs = Array.from(new Set(slotsArr.flatMap((s) => s.discoveredEasterEggs || [])));
+    const maxChap = slotsArr.reduce((m, s) => (s.chapter > m ? s.chapter : m), 1 as 1 | 2 | 3);
+    const maxSteps = slotsArr.reduce((m, s) => Math.max(m, s.stepCount ?? 0), 0);
     return evaluateJourneyMilestones({
       chapter: maxChap,
       flags: mergedFlags,
-      sideQuests: latestSlot?.sideQuests ?? {},
+      sideQuests: slotsArr[0]?.sideQuests ?? {},
       discoveredEasterEggs: mergedEggs,
       unlockedEndings,
       playerPhotos: [],
@@ -95,8 +94,10 @@ export const TitleScreen: React.FC = () => {
       paperBoatsLaunched: mergedFlags.includes('launched_paper_boat') ? 1 : 0,
       homeStoveLit: false,
     });
-  }, [existingSlots, latestSlot, unlockedEndings]);
+  }, [slots, unlockedEndings]);
   const unlockedTitleMilestones = titleMilestones.filter((m) => m.unlocked).length;
+
+  if (screen !== 'title') return null;
 
   const handleStartInteraction = () => {
     unlockAudio();
@@ -501,8 +502,8 @@ export const TitleScreen: React.FC = () => {
                           </div>
                           {data ? (
                             <p className="mt-1 text-xs text-warm-200/65">
-                              Bab {data.chapter} · {formatPlayTime(data.playTimeSeconds)} ·{' '}
-                              {data.discoveredEasterEggs.length}/{EASTER_EGGS.length} Fragmen Memori
+                              Bab {data.chapter || 1} · {formatPlayTime(data.playTimeSeconds || 0)} ·{' '}
+                              {(data.discoveredEasterEggs || []).length}/{EASTER_EGGS.length} Fragmen Memori
                             </p>
                           ) : (
                             <p className="mt-1 text-xs text-warm-200/45">

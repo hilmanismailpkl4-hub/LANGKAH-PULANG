@@ -220,6 +220,16 @@ export const GameCanvas: React.FC = () => {
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: settings.exposure,
           }}
+          onCreated={({ gl }) => {
+            // Pulihkan otomatis konteks WebGL jika memori GPU HP padat agar tidak pernah layar hitam permanen
+            gl.domElement.addEventListener(
+              'webglcontextlost',
+              (ev) => {
+                ev.preventDefault();
+              },
+              false,
+            );
+          }}
         >
           <Suspense fallback={null}>
             <PerformanceOptimizer settings={settings} timeOfDay={effectiveTime} />
@@ -249,8 +259,8 @@ export const GameCanvas: React.FC = () => {
             <PlayerController />
             <WorldInteractables />
             <WaypointBeacon />
-            <PostEffects settings={settings} timeOfDay={effectiveTime} />
           </Suspense>
+          <PostEffects settings={settings} timeOfDay={effectiveTime} />
         </Canvas>
       </div>
 

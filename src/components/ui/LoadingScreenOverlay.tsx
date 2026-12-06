@@ -235,15 +235,9 @@ export const LoadingScreenOverlay: React.FC = () => {
     }
   }, [loadingOverlay.mode]);
 
-  if (!rendered) return null;
-
   const compact = isMobile || isCompactLandscape;
   const isAuthMode = loadingOverlay.mode === 'login' || loadingOverlay.mode === 'register';
   const clampedProgress = Math.max(0, Math.min(100, displayProgress));
-  const footerNote = isAuthMode
-    ? LOGIN_QUOTES[tipIndex % LOGIN_QUOTES.length]
-    : CITY_TIPS[tipIndex % CITY_TIPS.length];
-  const BadgeIcon = modeBadge.Icon;
 
   const dynamicStageLabel = useMemo(() => {
     if (isAuthMode) return loadingOverlay.stageLabel;
@@ -253,6 +247,13 @@ export const LoadingScreenOverlay: React.FC = () => {
     if (clampedProgress < 100) return 'Menyempurnakan pencahayaan & detail 3D...';
     return 'Selamat datang di Langkah Pulang!';
   }, [isAuthMode, loadingOverlay.stageLabel, clampedProgress]);
+
+  if (!rendered) return null;
+
+  const footerNote = isAuthMode
+    ? LOGIN_QUOTES[tipIndex % LOGIN_QUOTES.length]
+    : CITY_TIPS[tipIndex % CITY_TIPS.length];
+  const BadgeIcon = modeBadge.Icon;
 
   const sizeReadout = isAuthMode
     ? `Sinkronisasi akun · ${formatByteSize(assetStats.loadedBytes)} siap`

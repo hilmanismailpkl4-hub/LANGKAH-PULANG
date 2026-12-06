@@ -137,6 +137,8 @@ const NpcFigure: React.FC<{
   const bubbleOpacityRef = useRef(0);
   const [compIndoors, setCompIndoors] = useState(true);
   const indoorsCheckRef = useRef(0);
+  const stuckTimerRef = useRef(0);
+  const trailTargetRef = useRef<[number, number] | null>(null);
 
   const isSittingStore = useGameStore((s) => s.isSitting);
   const companionSitting = isFamilyCompanion && isSittingStore;
@@ -220,6 +222,16 @@ const NpcFigure: React.FC<{
         const elevDiff = Math.abs(py - cy);
         const distToDamar = Math.hypot(px - cx, pz - cz);
 
+        // Rekam jejak langkah Damar setiap ~0.45m (cukup satu pendamping yang mencatat, maks 48 titik)
+        if (npc.id === 'nadia') {
+          const trail = playerRuntime.companions.trail;
+          const last = trail.length > 0 ? trail[trail.length - 1] : null;
+          if (!last || Math.hypot(px - last[0], pz - last[1]) > 0.45) {
+            trail.push([px, pz]);
+            if (trail.length > 48) trail.shift();
+          }
+        }
+
         // Sinkron instan saat naik/turun lift Rooftop, bangun dari duduk, atau tertinggal jauh
         if (playerRuntime.companions.snapPending || elevDiff > 5.0 || distToDamar > 16.0) {
           const snapped = resolveCompanionMovement(
@@ -231,6 +243,8 @@ const NpcFigure: React.FC<{
             isChild ? 0.28 : 0.34,
           );
           posRef.current = snapped;
+          stuckTimerRef.current = 0;
+          trailTargetRef.current = null;
           if (npc.id === 'kira') {
             playerRuntime.companions.snapPending = false;
           }
@@ -243,13 +257,41 @@ const NpcFigure: React.FC<{
             desiredZ += awayZ * 0.45;
           }
 
+          // Jika terhalang tembok/pagar, ikuti jejak langkah Damar (lewat pintu & gang yang sama) alih-alih menabrak
+          if (stuckTimerRef.current > 0.35) {
+            const trail = playerRuntime.companions.trail;
+            if (trail.length > 2) {
+              let bestIdx = -1;
+              let bestD = Infinity;
+              for (let ti = 0; ti < trail.length; ti++) {
+                const d = Math.hypot(trail[ti][0] - cx, trail[ti][1] - cz);
+                if (d < bestD) {
+                  bestD = d;
+                  bestIdx = ti;
+                }
+              }
+              if (bestIdx >= 0) {
+                const next = trail[Math.min(trail.length - 1, bestIdx + 2)];
+                trailTargetRef.current = [next[0], next[1]];
+              }
+            }
+          } else if (stuckTimerRef.current <= 0) {
+            trailTargetRef.current = null;
+          }
+          if (trailTargetRef.current) {
+            desiredX = trailTargetRef.current[0];
+            desiredZ = trailTargetRef.current[1];
+          }
+
           const toTargetX = desiredX - cx;
           const toTargetZ = desiredZ - cz;
           const distTarget = Math.hypot(toTargetX, toTargetZ);
 
           if (distTarget > 0.24) {
             isWalkingCompanion = true;
-            const maxSpd = playerRuntime.isRunning ? 7.9 : 4.95;
+            // Kejar lebih sigap saat tertinggal agar tidak pernah terasa "ditinggal" Damar
+            const catchUp = distToDamar > 6 ? 1.25 : 1.0;
+            const maxSpd = (playerRuntime.isRunning ? 7.9 : 4.95) * catchUp;
             const spd = Math.min(maxSpd, 1.55 + distTarget * 2.25);
             const step = Math.min(distTarget, spd * dt);
             const nextX = cx + (toTargetX / distTarget) * step;
@@ -262,6 +304,29 @@ const NpcFigure: React.FC<{
               nextZ,
               isChild ? 0.28 : 0.34,
             );
+
+            // Deteksi tersangkut: ingin bergerak tetapi hampir tidak maju
+            const moved = Math.hypot(posRef.current[0] - cx, posRef.current[2] - cz);
+            if (step > 0.015 && moved < step * 0.3 && distToDamar > 1.8) {
+              stuckTimerRef.current += dt;
+            } else {
+              stuckTimerRef.current = Math.max(0, stuckTimerRef.current - dt * 0.6);
+            }
+
+            // Masih tersangkut > 1.8 detik meski sudah mengikuti jejak: muncul rapi di samping Damar
+            if (stuckTimerRef.current > 1.8) {
+              posRef.current = resolveCompanionMovement(
+                px,
+                py,
+                pz,
+                px + leftX * sideSign * 0.9 - fwdX * 0.7,
+                pz + leftZ * sideSign * 0.9 - fwdZ * 0.7,
+                isChild ? 0.28 : 0.34,
+              );
+              stuckTimerRef.current = 0;
+              trailTargetRef.current = null;
+            }
+
             strideRef.current += dt * (isChild ? 9.8 : 7.4) * Math.min(1.35, spd / 3.8);
 
             const walkYaw = Math.atan2(toTargetX, toTargetZ);
@@ -271,6 +336,8 @@ const NpcFigure: React.FC<{
             currentYawRef.current += diff * Math.min(1, dt * 9.5);
           } else {
             // Berhenti halus — hadap pemandangan / kamera / Damar
+            stuckTimerRef.current = 0;
+            trailTargetRef.current = null;
             let idleYaw = yaw;
             if (store.isPhotoMode) {
               idleYaw = Math.atan2(camera.position.x - cx, camera.position.z - cz);
