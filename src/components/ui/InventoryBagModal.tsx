@@ -197,6 +197,8 @@ export const InventoryBagModal: React.FC = () => {
   const discoveredEasterEggs = useGameStore((s) => s.discoveredEasterEggs);
   const startDialogue = useGameStore((s) => s.startDialogue);
   const setCustomWaypoint = useGameStore((s) => s.setCustomWaypoint);
+  const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
+  const summonScooterNearby = useGameStore((s) => s.summonScooterNearby);
   const { isMobile, isCompactLandscape } = useMobileViewport();
 
   const [filter, setFilter] = useState<'all' | 'kenangan' | 'hadiah' | 'misi'>('all');
@@ -632,27 +634,72 @@ export const InventoryBagModal: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Aksi Khusus Kartu Resep Noda Kunyit Ibu & Nadia */}
+                  {/* Aksi Khusus Gantungan Kunci Rumah & Skuter Damar */}
+                  {selected.id === 'item_house_keys' && (
+                    <div className={`rounded-xl border border-emerald-300/30 bg-emerald-950/25 ${compact ? 'p-2.5' : 'p-4'}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-warm-200/85">
+                          Gunakan kunci skuter atau pulang cepat ke Rumah Jl. Melati No. 14.
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBagOpen(false);
+                              summonScooterNearby();
+                            }}
+                            className="rounded-lg border border-emerald-300/45 bg-emerald-500/20 px-2.5 py-1.5 font-semibold text-emerald-100 hover:bg-emerald-500/30"
+                          >
+                            🔑 Panggil Skuter
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBagOpen(false);
+                              rideOjekToLocation('rumah_damar');
+                            }}
+                            className="rounded-lg bg-amber-400 px-2.5 py-1.5 font-semibold text-dusk-950 hover:bg-amber-300"
+                          >
+                            🛵 Ojek Pulang
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Aksi Khusus Perahu Krayon Naya */}
                   {selected.id === 'item_naya_crayon_boat' && (
                     <div className={`rounded-xl border border-sky-300/30 bg-sky-950/25 ${compact ? 'p-2.5' : 'p-4'}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-warm-200/85">
-                          Bawa ke bis surat oranye Kantor Pos & Filateli Senja Selatan untuk dikirim ke Naya di Melbourne.
+                          Bawa ke bis surat oranye Kantor Pos &amp; Filateli Senja Selatan untuk dikirim ke Naya di Melbourne.
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            sfxEngine.play('chime');
-                            setCustomWaypoint({
-                              label: 'Kantor Pos Selatan (Kirim Perahu Krayon Naya)',
-                              position: [51.0, 0, 54.0],
-                            });
-                            setBagOpen(false);
-                          }}
-                          className="flex items-center gap-1.5 rounded-lg bg-sky-400 px-3 py-1.5 font-semibold text-dusk-950 hover:bg-sky-300"
-                        >
-                          <Navigation className="h-3 w-3" /> Pasang GPS Kantor Pos
-                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfxEngine.play('chime');
+                              setCustomWaypoint({
+                                label: 'Kantor Pos Selatan (Kirim Perahu Krayon Naya)',
+                                position: [51.0, 0, 54.0],
+                              });
+                              setBagOpen(false);
+                            }}
+                            className="flex items-center gap-1.5 rounded-lg bg-sky-400 px-3 py-1.5 font-semibold text-dusk-950 hover:bg-sky-300"
+                          >
+                            <Navigation className="h-3 w-3" /> Pasang GPS
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBagOpen(false);
+                              rideOjekToLocation('stasiun_tua');
+                            }}
+                            className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-1.5 font-semibold text-amber-100 hover:bg-amber-400/30"
+                          >
+                            🛵 Ojek Stasiun
+                          </button>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -722,19 +769,31 @@ export const InventoryBagModal: React.FC = () => {
                             Pulang ke Rumah Jl. Melati No. 14 ({selected.giftTarget === 'kira' ? distKira : distNadia} m lagi) untuk memberikannya kepada{' '}
                             <strong>{selected.giftTarget === 'kira' ? 'Kira' : 'Nadia'}</strong>.
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCustomWaypoint({
-                                label: 'Rumah Keluarga Damar',
-                                position: [-18.0, 0.08, 65.5],
-                              });
-                              setBagOpen(false);
-                            }}
-                            className="flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 font-semibold text-dusk-950 hover:bg-cyan-300"
-                          >
-                            <Navigation className="h-3 w-3" /> Pasang GPS Pulang
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomWaypoint({
+                                  label: 'Rumah Keluarga Damar',
+                                  position: [-18.0, 0.08, 65.5],
+                                });
+                                setBagOpen(false);
+                              }}
+                              className="flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 font-semibold text-dusk-950 hover:bg-cyan-300"
+                            >
+                              <Navigation className="h-3 w-3" /> Pasang GPS Pulang
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBagOpen(false);
+                                rideOjekToLocation('rumah_damar');
+                              }}
+                              className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-1.5 font-semibold text-amber-100 hover:bg-amber-400/30"
+                            >
+                              🛵 Ojek Pulang
+                            </button>
+                          </div>
                         </div>
                       )}
                     </div>

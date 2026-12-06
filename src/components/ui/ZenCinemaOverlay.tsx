@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { Footprints, Sparkles, Sunrise, X } from 'lucide-react';
 import { LOCATION_BY_ID } from '../../data/worldLocations';
 import { playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
 import { LocationId, TimeOfDay } from '../../types/game';
+import { detectIsMobileDevice } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 const ZEN_MONOLOGUES: Record<LocationId, string> = {
@@ -35,6 +36,12 @@ const BAMBOO_NORTH_ZEN_LINE =
   'Desir batang-batang bambu utara dan hangat teh tanah liat menyisakan ruang hening tempat hati kembali utuh.';
 const TABEBUYA_ZEN_LINE =
   'Kelopak Tabebuya luruh tanpa suara di tepi jalan stasiun—mengingatkan bahwa yang indah pun tahu kapan harus melepaskan.';
+const WEST_BOARDWALK_ZEN_LINE =
+  'Dari selasar kayu barat, seluruh Danau Senja terbentang jujur tanpa perlu dikejar oleh jarum jam.';
+const HERITAGE_SQUARE_ZEN_LINE =
+  'Roda besi tua tahun 1928 berhenti berputar di bawah pohon rindang, membuktikan bahwa berhenti pun punya martabatnya sendiri.';
+const SOUTH_RIVER_DECK_ZEN_LINE =
+  'Hanya beberapa langkah di barat rumah, aliran sungai selatan dan hamparan sawah berbisik pelan menjagamu pulang.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -56,10 +63,23 @@ export const ZenCinemaOverlay: React.FC = () => {
   const timeOfDay = useGameStore((s) => s.timeOfDay);
   const autoTimeCycle = useGameStore((s) => s.autoTimeCycle);
   const setFreeTimeOfDay = useGameStore((s) => s.setFreeTimeOfDay);
+  const quickCycleTimeOfDay = useGameStore((s) => s.quickCycleTimeOfDay);
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const isPauseOpen = useGameStore((s) => s.isPauseOpen);
+  const isRidingScooter = useGameStore((s) => s.isRidingScooter);
+  const isRidingBicycle = useGameStore((s) => s.isRidingBicycle);
+  const isSitting = useGameStore((s) => s.isSitting);
 
   const [captionVisible, setCaptionVisible] = useState(true);
+  const [zenStroll, setZenStroll] = useState(false);
+  const isMobile = detectIsMobileDevice();
+
+  useEffect(() => {
+    if (!isZenMode && zenStroll) {
+      setZenStroll(false);
+      playerRuntime.touchInput.autoWalk = false;
+    }
+  }, [isZenMode, zenStroll]);
 
   // Tampilkan kutipan batin puitis selama 7.5 detik setiap kali masuk Mode Sinematik atau pindah lokasi
   useEffect(() => {
@@ -88,41 +108,90 @@ export const ZenCinemaOverlay: React.FC = () => {
   }
 
   const [px, , pz] = playerRuntime.position;
-  const inPaddyValley = px < -58 && pz > 45;
+  const inSouthRiverDeck = px < -37 && px > -43 && pz > 64;
+  const inPaddyValley = !inSouthRiverDeck && px < -58 && pz > 45;
   const inNorthBamboo = px < -68 && pz < -46;
-  const inTabebuyaCorridor = px > 56 && px < 72 && Math.abs(pz) > 18;
-  const locTitle = inPaddyValley
-    ? 'Lembah Sawah Senja'
-    : inNorthBamboo
-      ? 'Paviliun Bambu Teduh Utara'
-      : inTabebuyaCorridor
-        ? 'Koridor Tabebuya Jl. Stasiun Timur'
-        : LOCATION_BY_ID[currentLocation].name;
-  const poeticLine = inPaddyValley
-    ? SAWAH_ZEN_LINE
-    : inNorthBamboo
-      ? BAMBOO_NORTH_ZEN_LINE
-      : inTabebuyaCorridor
-        ? TABEBUYA_ZEN_LINE
-        : ZEN_MONOLOGUES[currentLocation];
+  const inWestBoardwalk = px < -96 && pz > -38 && pz < -18;
+  const inHeritageSquare = px > 73 && pz > 30;
+  const inTabebuyaCorridor = !inHeritageSquare && px > 56 && px < 72 && Math.abs(pz) > 18;
+  const locTitle = inSouthRiverDeck
+    ? 'Dermaga Bambu Sungai Selatan'
+    : inPaddyValley
+      ? 'Lembah Sawah Senja'
+      : inNorthBamboo
+        ? 'Paviliun Bambu Teduh Utara'
+        : inWestBoardwalk
+          ? 'Selasar Barat Danau Senja'
+          : inHeritageSquare
+            ? 'Taman Heritage Lokomotif 1928'
+            : inTabebuyaCorridor
+              ? 'Koridor Tabebuya Jl. Stasiun Timur'
+              : LOCATION_BY_ID[currentLocation].name;
+  const poeticLine = inSouthRiverDeck
+    ? SOUTH_RIVER_DECK_ZEN_LINE
+    : inPaddyValley
+      ? SAWAH_ZEN_LINE
+      : inNorthBamboo
+        ? BAMBOO_NORTH_ZEN_LINE
+        : inWestBoardwalk
+          ? WEST_BOARDWALK_ZEN_LINE
+          : inHeritageSquare
+            ? HERITAGE_SQUARE_ZEN_LINE
+            : inTabebuyaCorridor
+              ? TABEBUYA_ZEN_LINE
+              : ZEN_MONOLOGUES[currentLocation];
 
   return (
     <Portal>
       <div className="pointer-events-none fixed inset-0 z-[9991] flex flex-col justify-between select-none">
         {/* Letterbox Sinematik Atas */}
-        <div className="flex h-[10vh] min-h-[48px] items-center justify-between bg-gradient-to-b from-black/95 via-black/85 to-transparent px-6">
-          <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.24em] text-warm-200/70">
-            <Sparkles className="h-3 w-3 text-warm-300" />
-            <span>Mode Renungan Sinematik · {locTitle}</span>
+        <div className="flex h-[10vh] min-h-[46px] items-center justify-between gap-2 bg-gradient-to-b from-black/95 via-black/85 to-transparent px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-warm-200/70">
+            <Sparkles className="h-3 w-3 shrink-0 text-warm-300" />
+            <span className="truncate">Sinematik · {locTitle}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setZenMode(false)}
-            className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-warm-200/20 bg-dusk-950/70 px-3 py-1 text-[10px] text-warm-200/85 backdrop-blur-md transition hover:border-warm-300/60 hover:text-warm-50"
-          >
-            <X className="h-3 w-3" />
-            <span>Tutup [Z / Esc]</span>
-          </button>
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+            {!isRidingScooter && !isRidingBicycle && !isSitting && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !zenStroll;
+                  setZenStroll(next);
+                  playerRuntime.touchInput.autoWalk = next;
+                }}
+                className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] backdrop-blur-md transition ${
+                  zenStroll
+                    ? 'border-emerald-300 bg-emerald-400/25 text-emerald-100'
+                    : 'border-warm-200/20 bg-dusk-950/70 text-warm-200/85 hover:border-warm-300/60'
+                }`}
+                title="Biarkan Damar berjalan santai otomatis sambil memutar kamera"
+              >
+                <Footprints className="h-3 w-3" />
+                <span>{zenStroll ? 'Jalan ON' : 'Jalan Santai'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={quickCycleTimeOfDay}
+              className="flex items-center gap-1 rounded-full border border-warm-200/20 bg-dusk-950/70 px-2.5 py-1 text-[10px] text-warm-200/85 backdrop-blur-md transition hover:border-warm-300/60 hover:text-warm-50"
+              title="Ganti suasana langit (Pagi / Senja / Hujan / Malam)"
+            >
+              <Sunrise className="h-3 w-3 text-amber-300" />
+              <span>Langit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZenStroll(false);
+                playerRuntime.touchInput.autoWalk = false;
+                setZenMode(false);
+              }}
+              className="flex items-center gap-1 rounded-full border border-warm-200/20 bg-dusk-950/70 px-2.5 py-1 text-[10px] text-warm-200/85 backdrop-blur-md transition hover:border-warm-300/60 hover:text-warm-50"
+            >
+              <X className="h-3 w-3" />
+              <span>{isMobile ? 'Tutup' : 'Tutup [Z / Esc]'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Letterbox Sinematik Bawah + Kutipan Batin Kontekstual */}
