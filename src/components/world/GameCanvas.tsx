@@ -58,6 +58,7 @@ import { RooftopLakeAndRtBoard } from './RooftopLakeAndRtBoard';
 import { ScooterEntity } from './ScooterEntity';
 import { SerabiHistoryAndButterflyGarden } from './SerabiHistoryAndButterflyGarden';
 import { SoutheastHeritageSquareAndRuko } from './SoutheastHeritageSquareAndRuko';
+import { SouthRiverbankDeck } from './SouthRiverbankDeck';
 import { StationAndBuskerLife } from './StationAndBuskerLife';
 import { StationWarkopBirdsAndMusicBench } from './StationWarkopBirdsAndMusicBench';
 import { StreetRealismAndSate } from './StreetRealismAndSate';
@@ -86,6 +87,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   HomeYardLife,
   InteriorArchitecturalLife,
   MelatiBackyardAndCommunityLife,
+  SouthRiverbankDeck,
   NightNeighborhoodAndClock,
   CafeAndNightStreetLife,
   MusicAndKiosLife,

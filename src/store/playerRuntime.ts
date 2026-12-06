@@ -67,7 +67,7 @@ export interface FloatingPaperBoat {
 
 export interface FloatingWaterLantern {
   id: number;
-  zone: 'river' | 'lake';
+  zone: 'river' | 'river_south' | 'lake';
   x: number;
   baseY: number;
   z: number;

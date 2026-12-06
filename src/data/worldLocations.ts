@@ -707,6 +707,8 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'west_lake_sunset_bench', minX: -100.15, maxX: -99.45, minZ: -33.05, maxZ: -30.95 },
   { id: 'north_clock_plaza_fountain', minX: 8.2, maxX: 11.0, minZ: -50.9, maxZ: -48.1 },
   { id: 'north_clock_plaza_bench', minX: 8.55, maxX: 10.65, minZ: -47.35, maxZ: -46.65 },
+  // === 54. Dermaga Bambu & Bangku Senja Bantaran Sungai Selatan ===
+  { id: 'south_river_deck_bench', minX: -39.88, maxX: -39.22, minZ: 68.0, maxZ: 69.7 },
 ];
 
 /**

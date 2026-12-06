@@ -18,8 +18,69 @@ import {
 } from '../../data/worldLocations';
 import { playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
-import { detectIsMobileDevice } from '../../utils/mobileUtils';
+import { detectIsMobileDevice, triggerHaptic } from '../../utils/mobileUtils';
 import { HumanModel } from './HumanModel';
+
+const NAMED_NPC_WAVE_REPLIES: Record<string, string> = {
+  nadia: 'Nadia tersenyum hangat membalas lambaian tanganmu.',
+  kira: 'Kira melompat melambai balik: "HALOOO AYAAAH!!"',
+  bima: 'Bima mengangkat cangkir kopinya: "Mampir ngopi dulu sini, Mar!"',
+  pak_hendra: 'Pak Hendra mengangguk sopan: "Sore, Damar. Jangan lupa jaga kesehatan ya."',
+  pak_darman: 'Pak Darman melambai ramah dari balik tumpukan buku tuanya.',
+  nenek_sari: 'Nenek Sari tersenyum teduh: "Mari, Nak Damar... angin danaunya sejuk ya."',
+  mas_raka: 'Mas Raka membalas sapaanmu sambil menghela napas lega di tepi jembatan.',
+  mas_bagas: 'Mas Bagas mengacungkan jempol: "Mantap, Mar! Kapan-kapan nge-jam gitar lagi!"',
+  mbak_lilis: 'Mbak Lilis menyapa ceria: "Halo Mas Damar! Mampir kalau butuh minuman dingin ya!"',
+  bu_wati: 'Bu Wati melambai hangat: "Sore yang teduh ya, Nak Damar! Salam buat Nadia & Kira!"',
+  pak_slamet: 'Pak Slamet tersenyum ramah: "Monggo Mas Damar, wedang jahenya masih panas!"',
+  bang_ari: 'Bang Ari memetik satu akor ceria: "Halo Mas Damar! Semangat terus ya!"',
+  pak_budi: 'Pak Budi mengangguk hangat dari tepi Danau Senja.',
+};
+
+const CITIZEN_WAVE_BY_TIME: Record<'morning' | 'sunset' | 'rain_dusk' | 'night', string[]> = {
+  morning: [
+    'Warga sekitar tersenyum ramah: "Selamat pagi, Pak! Semangat hari ini!"',
+    'Tetangga melambai balik: "Pagi, Mas! Udara paginya segar banget ya!"',
+  ],
+  sunset: [
+    'Tetangga melambai balik: "Mari, Mas! Angin sorenya adem banget ya!"',
+    'Warga membalas sapaanmu dengan senyum hangat khas sore hari.',
+  ],
+  rain_dusk: [
+    'Pejalan kaki berpayung mengangguk hangat: "Hati-hati jalannya licin ya, Mas!"',
+    'Warga tersenyum dari balik payung: "Sore, Pak! Teduh dulu kalau hujannya deras!"',
+  ],
+  night: [
+    'Warga menyapa pelan: "Malam, Pak... selamat istirahat bersama keluarga ya."',
+    'Tetangga mengangguk ramah: "Mari, Mas! Malam yang tenang ya."',
+  ],
+};
+
+function resolveWaveGreeting(px: number, pz: number, timeOfDay: 'morning' | 'sunset' | 'rain_dusk' | 'night'): string {
+  let nearestNpcId: string | null = null;
+  let nearestNpcDist = 8.5;
+  for (let i = 0; i < playerRuntime.npcColliders.length; i++) {
+    const c = playerRuntime.npcColliders[i];
+    const d = Math.hypot(c.x - px, c.z - pz);
+    if (d < nearestNpcDist && NAMED_NPC_WAVE_REPLIES[c.id]) {
+      nearestNpcDist = d;
+      nearestNpcId = c.id;
+    }
+  }
+  if (nearestNpcId) {
+    return NAMED_NPC_WAVE_REPLIES[nearestNpcId];
+  }
+
+  for (let i = 0; i < playerRuntime.walkerColliders.length; i++) {
+    const w = playerRuntime.walkerColliders[i];
+    if (w && Math.hypot(w.x - px, w.z - pz) < 8.2) {
+      const pool = CITIZEN_WAVE_BY_TIME[timeOfDay];
+      return pool[i % pool.length];
+    }
+  }
+
+  return 'Damar melambaikan tangan menyapa suasana sekitar.';
+}
 
 export const PlayerController: React.FC = () => {
   const { camera, gl } = useThree();
@@ -437,7 +498,9 @@ export const PlayerController: React.FC = () => {
       ) {
         playerRuntime.damarWaveTimer = 1.65;
         sfxEngine.play('interact');
-        state.showToast('Damar melambaikan tangan menyapa sekitar.');
+        triggerHaptic(10, state.settings.hapticsEnabled);
+        const [wx, , wz] = playerRuntime.position;
+        state.showToast(resolveWaveGreeting(wx, wz, state.timeOfDay));
       } else if (
         code === 'KeyU' &&
         !state.activeDialogue &&

@@ -5873,6 +5873,76 @@ export const WorldInteractables: React.FC = () => {
       2.4,
     );
 
+    // === DERMAGA BAMBU & LENTERA BANTARAN SUNGAI SELATAN (DEKAT RUMAH DAMAR) ===
+    consider(
+      {
+        id: 'sit_south_river_deck',
+        kind: 'story_object',
+        label: 'Duduk Santai di Dermaga Bambu Sungai Selatan',
+        sublabel: 'Barat Perumahan Melati · Menghadap Lembah Sawah Senja',
+        position: [-39.4, 0.14, 68.85],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Dermaga Bambu Bantaran Sungai Selatan',
+            seatPos: [-39.62, 0.24, 68.85],
+            lookAt: [-54.0, 0.9, 66.5],
+            standPos: [-38.55, 0.08, 68.85],
+            seatYaw: -Math.PI / 2,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk tenang di tepi Sungai Selatan memandang hamparan Sawah Senja... (WASD/E berdiri)');
+        },
+      },
+      2.4,
+    );
+
+    consider(
+      {
+        id: 'activity_south_river_lantern',
+        kind: 'story_object',
+        label: 'Hanyutkan Lentera Teratai di Sungai Selatan',
+        sublabel: 'Dermaga Bambu Melati · Lentera Doa Dekat Rumah',
+        position: [-40.4, 0.14, 67.7],
+        onInteract: () => {
+          sfxEngine.playWaterLanternChime();
+          if (playerRuntime.waterLanterns.length >= 8) {
+            playerRuntime.waterLanterns.shift();
+          }
+          playerRuntime.waterLanterns.push({
+            id: Date.now(),
+            zone: 'river_south',
+            x: -42.5 - Math.random() * 1.4,
+            baseY: -0.19,
+            z: 67.8 + (Math.random() - 0.5) * 1.2,
+            vx: -0.16 - Math.random() * 0.12,
+            vz: 0.42 + Math.random() * 0.2,
+            rotY: Math.random() * Math.PI * 2,
+            bornAt: Date.now(),
+          });
+          if (!store.flags.includes('released_water_lantern')) {
+            store.applyEffect({
+              kehadiranKeluarga: 1,
+              kejujuranDiri: 1,
+              setFlags: ['released_water_lantern'],
+              journalEntry: {
+                id: 'je_water_lantern',
+                title: 'Cahaya Kecil yang Mengapung Tenang di Air',
+                body: 'Menyalakan lentera teratai kertas dan membiarkannya hanyut perlahan di atas air mengajarkanku cara melepaskan beban: cahaya kecil tidak perlu melawan arus untuk tetap menyala.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_water_lantern, 'fw_water_lantern_south');
+          }
+          store.showToast('Lentera teratai menyala hangat dan mengapung tenang menyusuri Sungai Selatan!');
+        },
+      },
+      2.55,
+    );
+
     consider(
       {
         id: 'sit_north_clock_plaza',

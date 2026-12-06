@@ -39,11 +39,15 @@ export const FloatingWaterLanterns: React.FC<FloatingWaterLanternsProps> = ({ se
       item.z += item.vz * dt + Math.cos(t * 0.65 + i) * 0.06 * dt;
       item.rotY += 0.24 * dt;
 
-      // Jaga agar lentera tetap berada di dalam batas perairan Sungai atau Danau Senja
+      // Jaga agar lentera tetap berada di dalam batas perairan Sungai Utara, Sungai Selatan, atau Danau Senja
       if (item.zone === 'river') {
         item.x = THREE.MathUtils.clamp(item.x, -54.2, -41.6);
         if (item.z > 42) item.vz = -Math.abs(item.vz);
         if (item.z < -38) item.vz = Math.abs(item.vz);
+      } else if (item.zone === 'river_south') {
+        item.x = THREE.MathUtils.clamp(item.x, -54.2, -41.6);
+        if (item.z > 84) item.vz = -Math.abs(item.vz);
+        if (item.z < 53) item.vz = Math.abs(item.vz);
       } else {
         item.x = THREE.MathUtils.clamp(item.x, -96.5, -77.8);
         item.z = THREE.MathUtils.clamp(item.z, -41.5, -14.5);
