@@ -330,6 +330,11 @@ export function getSurfaceAtPosition(x: number, y: number, z: number): SurfaceTy
   if (x >= -29.4 && x <= -14.6 && z >= -31.4 && z <= -19.6) return 'wood';
   if (x >= -77 && x <= -68 && z >= -31 && z <= -25) return 'wood';
   if (x >= -79.7 && x <= -75.3 && z >= -53.3 && z <= -49.7) return 'wood';
+  // Selasar Kayu Barat Danau Senja, Saung Sawah, Dermaga Bambu Sungai Selatan & Pos Ronda/Bale
+  if (x >= -101.8 && x <= -98.6 && z >= -34.2 && z <= -21.0) return 'wood';
+  if (x >= -70.4 && x <= -66.6 && z >= 55.2 && z <= 58.0) return 'wood';
+  if (x >= -41.2 && x <= -38.2 && z >= 66.8 && z <= 70.2) return 'wood';
+  if (x >= 25.5 && x <= 28.9 && z >= 55.4 && z <= 58.2) return 'wood';
   if (x < -58 && !(z > -7 && z < 7)) return 'grass';
   if (z > 53 && x > -34 && x < 48 && !(x >= -27 && x <= -13 && z >= 62 && z <= 74)) {
     if (Math.abs(x - -20) > 2.2) return 'grass';

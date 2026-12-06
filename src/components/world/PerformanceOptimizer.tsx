@@ -57,6 +57,8 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
   // Pelacakan FPS mulus per jendela 450ms (nol alokasi objek di dalam useFrame)
   const fpsAccumFramesRef = useRef(0);
   const fpsWindowStartRef = useRef(performance.now());
+  const lowFpsStreakRef = useRef(0);
+  const lastAdaptAtRef = useRef(0);
 
   const restoreAllCulledGroups = () => {
     const groups = districtGroupsRef.current;
@@ -222,6 +224,41 @@ export const PerformanceOptimizer: React.FC<PerformanceOptimizerProps> = ({
       perf.triangles = gl.info.render.triangles;
       fpsAccumFramesRef.current = 0;
       fpsWindowStartRef.current = nowMs;
+
+      // Penjaga Kelancaran FPS Otomatis (Anti-Lag Pintar khusus saat aktif bermain & tab terlihat)
+      if (
+        settings.autoAdaptiveQuality &&
+        screen === 'playing' &&
+        perf.worldDetailEpoch > 0 &&
+        settings.graphicsQuality !== 'potato' &&
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'visible' &&
+        elapsedMs < 1800 &&
+        nowMs - lastAdaptAtRef.current > 15000
+      ) {
+        if (instantFps < 23) {
+          lowFpsStreakRef.current += 1;
+        } else {
+          lowFpsStreakRef.current = Math.max(0, lowFpsStreakRef.current - 1);
+        }
+        if (lowFpsStreakRef.current >= 14) {
+          lowFpsStreakRef.current = 0;
+          lastAdaptAtRef.current = nowMs;
+          const nextQuality =
+            settings.graphicsQuality === 'ultra'
+              ? 'high'
+              : settings.graphicsQuality === 'high'
+                ? 'medium'
+                : settings.graphicsQuality === 'medium'
+                  ? 'low'
+                  : 'potato';
+          const st = useGameStore.getState();
+          st.applyGraphicsPreset(nextQuality);
+          st.showToast('Grafis disesuaikan otomatis agar langkahmu tetap mulus (dapat diatur di menu Grafis).');
+        }
+      } else if (elapsedMs >= 1800) {
+        lowFpsStreakRef.current = 0;
+      }
     }
 
     const t = clock.getElapsedTime();

@@ -359,6 +359,20 @@ export const GraphicsSettingsModal: React.FC = () => {
               <p className="text-[11px] font-semibold uppercase tracking-wider text-warm-300">
                 Optimasi HP &amp; Monitor Performa
               </p>
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-amber-300/25 bg-amber-950/25 px-3.5 py-2.5">
+                <div>
+                  <span className="font-medium text-warm-50">Penjaga Kelancaran FPS Otomatis</span>
+                  <p className="text-[10px] text-warm-200/65">
+                    Turunkan 1 tingkat preset grafis otomatis bila FPS bertahan rendah (&lt;23 FPS) agar tetap nyaman
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={settings.autoAdaptiveQuality}
+                  onChange={(e) => updateSettings({ autoAdaptiveQuality: e.target.checked })}
+                  className="h-4 w-4 shrink-0 accent-amber-400"
+                />
+              </label>
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-cyan-300/20 bg-cyan-950/25 px-3.5 py-2.5">
                 <div>
                   <span className="font-medium text-warm-50">Distance Culling Detail Distrik</span>

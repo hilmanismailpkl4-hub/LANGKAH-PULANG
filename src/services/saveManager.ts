@@ -94,6 +94,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   hapticsEnabled: true,
   largeText: false,
   cameraAutoFollow: true,
+  autoAdaptiveQuality: true,
 };
 
 export function loadLocalSettings(): GameSettings {
