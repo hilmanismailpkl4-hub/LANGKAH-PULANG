@@ -816,6 +816,45 @@ export const MapJournalModal: React.FC = () => {
                         JL. STASIUN TIMUR · TABEBUYA
                       </text>
 
+                      {/* Dermaga Bambu & Lentera Sungai Selatan (Dekat Rumah Damar) */}
+                      {(() => {
+                        const dp = toSvg(-39.4, 68.5);
+                        return (
+                          <g
+                            transform={`translate(${dp.sx}, ${dp.sy})`}
+                            className="cursor-pointer"
+                            onClick={() => {
+                              sfxEngine.play('interact');
+                              setCustomWaypoint({
+                                label: 'Dermaga Bambu Sungai Selatan',
+                                position: [-39.4, 0.14, 68.5],
+                              });
+                            }}
+                          >
+                            <rect
+                              x="-8"
+                              y="-5"
+                              width="12"
+                              height="10"
+                              rx="2"
+                              fill="#8d6240"
+                              stroke="#fde68a"
+                              strokeWidth="1"
+                            />
+                            <circle cx="-6" cy="-4" r="2.2" fill="#fbbf24" />
+                            <text
+                              x="-2"
+                              y="14"
+                              fill="rgba(253,230,138,0.8)"
+                              fontSize="7"
+                              textAnchor="middle"
+                            >
+                              Dermaga Melati
+                            </text>
+                          </g>
+                        );
+                      })()}
+
                       {/* Sorotan Jembatan Gantung & Jembatan Selatan */}
                       <rect
                         x={toSvg(-58, -6.8).sx}
@@ -1189,15 +1228,43 @@ export const MapJournalModal: React.FC = () => {
             {tab === 'quests' && (
               <div className="space-y-6">
                 {mainStep && (
-                  <div className="rounded-2xl border border-warm-300/35 bg-warm-400/10 p-5">
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-warm-300">
-                      Alur Utama · Bab {chapter}
-                    </span>
-                    <h3 className="mt-1 font-serif text-xl text-warm-50">{mainStep.title}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-warm-100/85">
-                      {mainStep.description}
-                    </p>
-                    <p className="mt-2 text-xs text-warm-300/90">Petunjuk: {mainStep.hint}</p>
+                  <div className="rounded-2xl border border-warm-300/35 bg-warm-400/10 p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="max-w-xl">
+                        <span className="text-[11px] font-semibold uppercase tracking-widest text-warm-300">
+                          Alur Utama · Bab {chapter}
+                        </span>
+                        <h3 className="mt-1 font-serif text-lg sm:text-xl text-warm-50">{mainStep.title}</h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-warm-100/85">
+                          {mainStep.description}
+                        </p>
+                        <p className="mt-2 text-xs text-warm-300/90">Petunjuk: {mainStep.hint}</p>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sfxEngine.play('interact');
+                            setCustomWaypoint({
+                              label: mainStep.title,
+                              position: [...mainStep.waypoint],
+                            });
+                            closeMapJournal();
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-semibold text-dusk-950 shadow transition hover:bg-cyan-300"
+                        >
+                          <Navigation className="h-3.5 w-3.5" />
+                          <span>Pasang GPS</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => rideOjekToLocation(mainStep.targetLocation)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/45 bg-amber-400/20 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/30"
+                        >
+                          <span>🛵 Ojek ke Lokasi</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1262,6 +1329,34 @@ export const MapJournalModal: React.FC = () => {
                             <p className="mt-2 rounded-lg bg-warm-400/10 px-3 py-1.5 text-xs text-warm-200">
                               Langkah berikutnya: {stageInfo.objective}
                             </p>
+                          )}
+
+                          {status !== 'completed' && (
+                            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const targetStage = stageInfo ?? sq.stages[0];
+                                  sfxEngine.play('interact');
+                                  setCustomWaypoint({
+                                    label: status === 'active' ? sq.title : `${sq.npcName} (${locName})`,
+                                    position: [...targetStage.targetPos],
+                                  });
+                                  closeMapJournal();
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-100 transition hover:bg-cyan-500/25"
+                              >
+                                <Navigation className="h-3 w-3" />
+                                <span>{status === 'active' ? 'GPS Tujuan' : `GPS ke ${sq.npcName}`}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => rideOjekToLocation(sq.location)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold text-amber-100 transition hover:bg-amber-400/25"
+                              >
+                                <span>🛵 Ojek ke {locName.split('&')[0].trim()}</span>
+                              </button>
+                            </div>
                           )}
 
                           {status === 'completed' && (
@@ -2626,20 +2721,32 @@ export const MapJournalModal: React.FC = () => {
                                 </span>
                                 <p className="text-[10px] text-warm-300/70">{locInfo.name}</p>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  sfxEngine.play('switch');
-                                  setSelectedLocId(ee.location);
-                                  setFilterMode('memories');
-                                  toggleMapJournal('map');
-                                }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-warm-200/80 hover:border-warm-300/45 hover:text-warm-50"
-                                title="Lihat wilayah ini di Peta Kota"
-                              >
-                                <MapIcon className="h-3 w-3" />
-                                Peta
-                              </button>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {!found && (
+                                  <button
+                                    type="button"
+                                    onClick={() => rideOjekToLocation(ee.location)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300/35 bg-amber-400/15 px-2 py-1 text-[10px] font-semibold text-amber-100 hover:bg-amber-400/25"
+                                    title={`Naik Ojek Senja ke ${locInfo.name}`}
+                                  >
+                                    🛵 Ojek
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    sfxEngine.play('switch');
+                                    setSelectedLocId(ee.location);
+                                    setFilterMode('memories');
+                                    toggleMapJournal('map');
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-warm-200/80 hover:border-warm-300/45 hover:text-warm-50"
+                                  title="Lihat wilayah ini di Peta Kota"
+                                >
+                                  <MapIcon className="h-3 w-3" />
+                                  Peta
+                                </button>
+                              </div>
                             </div>
                             <p className="mt-1.5 text-xs leading-relaxed text-warm-200/75">
                               {found
