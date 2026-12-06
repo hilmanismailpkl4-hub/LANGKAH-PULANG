@@ -4,7 +4,7 @@ import { sfxEngine } from '../../audio/sfxEngine';
 import { EVENT_FAMILY_BANTERS } from '../../data/familyWalkBanter';
 import { BIMA25_BARS, CONCERT_CHORDS, TRACK4_CONCERT_BARS } from '../../data/pulangSongAndLetter';
 import { useGameStore } from '../../store/useGameStore';
-import { useMobileViewport } from '../../utils/mobileUtils';
+import { triggerHaptic, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 export const GuitarMinigameModal: React.FC = () => {
@@ -16,6 +16,7 @@ export const GuitarMinigameModal: React.FC = () => {
   const flags = useGameStore((s) => s.flags);
   const applyEffect = useGameStore((s) => s.applyEffect);
   const showToast = useGameStore((s) => s.showToast);
+  const hapticsEnabled = useGameStore((s) => s.settings.hapticsEnabled);
 
   const isAtHome = currentLocation === 'rumah_damar' || Boolean(activeEnding);
   const venueTitle = activeEnding
@@ -135,8 +136,9 @@ export const GuitarMinigameModal: React.FC = () => {
   };
 
   const playChord = (chordIdx: number, fromAuto = false) => {
-    if (!fromAuto && autoPlay) {
-      stopAutoPlay();
+    if (!fromAuto) {
+      triggerHaptic(10, hapticsEnabled);
+      if (autoPlay) stopAutoPlay();
     }
     sfxEngine.playGuitarChord(chordIdx);
     setLastPlayedIdx(chordIdx);
@@ -168,9 +170,9 @@ export const GuitarMinigameModal: React.FC = () => {
     }
   };
 
-  // Mode Putar Otomatis (Dengarkan Konser Baris demi Baris dengan Tempo Hangat)
+  // Mode Putar Otomatis (Dengarkan Konser Baris demi Baris baik Track 4 maupun Umur 25)
   useEffect(() => {
-    if (!isOpen || !autoPlay || mode !== 'concert' || completedSong) return;
+    if (!isOpen || !autoPlay || mode === 'free' || completedSong) return;
     const bar = songBars[stepIdx];
     if (!bar) return;
 
@@ -184,7 +186,7 @@ export const GuitarMinigameModal: React.FC = () => {
         autoTimerRef.current = null;
       }
     };
-  }, [isOpen, autoPlay, mode, stepIdx, completedSong]);
+  }, [isOpen, autoPlay, mode, stepIdx, completedSong, songBars]);
 
   useEffect(() => {
     if (!isOpen) return;

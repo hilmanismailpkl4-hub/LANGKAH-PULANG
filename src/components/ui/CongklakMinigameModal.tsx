@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { useGameStore } from '../../store/useGameStore';
-import { useMobileViewport } from '../../utils/mobileUtils';
+import { triggerHaptic, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 // Indeks papan 12 lubang cepat (ramah 1–2 menit sesi santai):
@@ -28,6 +28,7 @@ export const CongklakMinigameModal: React.FC = () => {
   const chapter = useGameStore((s) => s.chapter);
   const applyEffect = useGameStore((s) => s.applyEffect);
   const showToast = useGameStore((s) => s.showToast);
+  const hapticsEnabled = useGameStore((s) => s.settings.hapticsEnabled);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
 
@@ -229,20 +230,26 @@ export const CongklakMinigameModal: React.FC = () => {
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/85 p-3 backdrop-blur-md">
+      <div
+        className={`fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/85 backdrop-blur-md ${
+          compact ? 'p-2' : 'p-3'
+        }`}
+      >
         <div
-          className={`w-full max-w-2xl overflow-hidden rounded-3xl border border-amber-300/30 bg-[#1c140e]/96 text-warm-50 shadow-2xl animate-fadeIn ${
-            compact ? 'p-3.5' : 'p-6'
+          className={`max-h-[94dvh] w-full max-w-2xl overflow-y-auto subtle-scroll rounded-3xl border border-amber-300/30 bg-[#1c140e]/96 text-warm-50 shadow-2xl animate-fadeIn ${
+            compact ? 'p-3' : 'p-6'
           }`}
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-3 border-b border-amber-200/15 pb-3">
+          <div className={`flex items-center justify-between gap-3 border-b border-amber-200/15 ${compact ? 'pb-2' : 'pb-3'}`}>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300/85">
-                Permainan Tradisional Nusantara · Ruang Keluarga Jl. Melati
-              </p>
-              <h2 className={`font-serif text-warm-50 ${compact ? 'text-base' : 'text-xl'}`}>
-                Congklak Kayu Jati & Kerang Kuuck bersama Kira
+              {!compact && (
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300/85">
+                  Permainan Tradisional Nusantara · Ruang Keluarga Jl. Melati
+                </p>
+              )}
+              <h2 className={`font-serif text-warm-50 ${compact ? 'text-sm sm:text-base' : 'text-xl'}`}>
+                Congklak Kayu Jati &amp; Kerang Kuuck bersama Kira
               </h2>
             </div>
             <div className="flex items-center gap-1.5">
@@ -266,7 +273,11 @@ export const CongklakMinigameModal: React.FC = () => {
           </div>
 
           {/* Indikator Giliran & Komentar Kira */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/20 bg-amber-950/30 px-3.5 py-2 text-xs">
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/20 bg-amber-950/30 px-3 py-1.5 text-xs ${
+              compact ? 'mt-2' : 'mt-3 py-2'
+            }`}
+          >
             <span className="italic text-amber-100/95">{statusLine}</span>
             {handCount > 0 && (
               <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-dusk-950">
@@ -276,7 +287,11 @@ export const CongklakMinigameModal: React.FC = () => {
           </div>
 
           {/* Papan Congklak Kayu Jati Ukiran */}
-          <div className="mt-4 rounded-[42px] border-2 border-amber-500/40 bg-gradient-to-b from-[#5e371e] via-[#4a2a16] to-[#381e0f] p-3.5 sm:p-5 shadow-inner">
+          <div
+            className={`rounded-[38px] border-2 border-amber-500/40 bg-gradient-to-b from-[#5e371e] via-[#4a2a16] to-[#381e0f] shadow-inner ${
+              compact ? 'mt-2.5 p-2.5' : 'mt-4 p-3.5 sm:p-5'
+            }`}
+          >
             <div className="grid grid-cols-7 items-center gap-2 sm:gap-3">
               {/* Lumbung Kira (Kiri - Indeks 11) */}
               <div
@@ -328,7 +343,10 @@ export const CongklakMinigameModal: React.FC = () => {
                         key={`pit-d-${idx}`}
                         type="button"
                         disabled={!clickable}
-                        onClick={() => runMove(pits, idx, 'damar')}
+                        onClick={() => {
+                          triggerHaptic(10, hapticsEnabled);
+                          runMove(pits, idx, 'damar');
+                        }}
                         className={`flex h-12 sm:h-16 flex-col items-center justify-center rounded-full border shadow-inner transition ${
                           activePit === idx
                             ? 'border-amber-200 bg-amber-500/35 scale-105'
