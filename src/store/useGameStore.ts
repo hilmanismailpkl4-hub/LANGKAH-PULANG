@@ -290,6 +290,7 @@ interface GameStoreState {
   incrementStepCount: () => void;
   setCloudUserEmail: (email: string | null) => void;
   refreshSlotsFromCloud: () => Promise<void>;
+  reloadLocalBackupState: () => void;
   startNewSlot: (slotId: string, journalName: string) => Promise<void>;
   loadSlot: (slotId: string) => void;
   deleteSlot: (slotId: string) => Promise<void>;
@@ -1858,6 +1859,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const merged = await syncAndLoadAllSlots();
       set({
         slots: merged,
+        unlockedEndings: loadGlobalUnlockedEndings(),
+      });
+    },
+
+    reloadLocalBackupState: () => {
+      set({
+        slots: loadLocalSlots(),
         unlockedEndings: loadGlobalUnlockedEndings(),
       });
     },

@@ -281,3 +281,110 @@ export function createFreshSaveSlot(slotId: string, journalName: string): SaveSl
     unlockedEndings: loadGlobalUnlockedEndings(),
   };
 }
+
+export interface LocalBackupBundle {
+  app: 'LANGKAH_PULANG';
+  version: 1;
+  exportedAt: string;
+  slots: Record<string, SaveSlotData>;
+  unlockedEndings: EndingId[];
+  settings: GameSettings;
+}
+
+/**
+ * Mengunduh seluruh slot save lokal, akhir cerita terbuka, dan pengaturan ke berkas `.json`
+ * agar pemain Play Store / PWA tetap aman 100% saat ganti HP atau membersihkan data browser tanpa akun cloud.
+ */
+export function triggerLocalBackupDownload(): boolean {
+  try {
+    const bundle: LocalBackupBundle = {
+      app: 'LANGKAH_PULANG',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      slots: loadLocalSlots(),
+      unlockedEndings: loadGlobalUnlockedEndings(),
+      settings: loadLocalSettings(),
+    };
+    const json = JSON.stringify(bundle, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const dateTag = bundle.exportedAt.slice(0, 10);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `langkah-pulang-cadangan-${dateTag}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Memulihkan berkas cadangan `.json` ke penyimpanan lokal dengan penggabungan aman per slot.
+ */
+export function importLocalBackupJson(rawText: string): {
+  ok: boolean;
+  importedCount: number;
+  message: string;
+} {
+  try {
+    const parsed = JSON.parse(rawText) as Partial<LocalBackupBundle> & Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') {
+      return { ok: false, importedCount: 0, message: 'Format berkas cadangan tidak dikenali.' };
+    }
+
+    const incomingSlots = (
+      parsed.app === 'LANGKAH_PULANG' && parsed.slots && typeof parsed.slots === 'object'
+        ? parsed.slots
+        : parsed.slot_1 || parsed.slot_2 || parsed.slot_3
+          ? (parsed as unknown as Record<string, SaveSlotData>)
+          : null
+    ) as Record<string, SaveSlotData> | null;
+
+    if (!incomingSlots) {
+      return { ok: false, importedCount: 0, message: 'Berkas bukan cadangan arsip Langkah Pulang.' };
+    }
+
+    const validSlotIds = ['slot_1', 'slot_2', 'slot_3'];
+    const mergedSlots = { ...loadLocalSlots() };
+    let importedCount = 0;
+
+    for (const sid of validSlotIds) {
+      const candidate = incomingSlots[sid];
+      if (candidate && typeof candidate === 'object' && candidate.slotId) {
+        mergedSlots[sid] = {
+          ...candidate,
+          slotId: sid,
+          journalName: String(candidate.journalName || 'Catatan Langkahku').slice(0, 48),
+          updatedAt: candidate.updatedAt || new Date().toISOString(),
+        };
+        importedCount += 1;
+      }
+    }
+
+    localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(mergedSlots));
+
+    const validEndings: EndingId[] = ['good', 'true', 'bad', 'secret'];
+    if (Array.isArray(parsed.unlockedEndings)) {
+      for (const eid of parsed.unlockedEndings) {
+        if (validEndings.includes(eid as EndingId)) {
+          recordGlobalUnlockedEnding(eid as EndingId);
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      importedCount,
+      message:
+        importedCount > 0
+          ? `Cadangan berhasil dipulihkan (${importedCount} slot arsip siap dilanjutkan)!`
+          : 'Cadangan dipulihkan (akhir cerita disinkronkan).',
+    };
+  } catch {
+    return { ok: false, importedCount: 0, message: 'Berkas .json rusak atau tidak valid.' };
+  }
+}

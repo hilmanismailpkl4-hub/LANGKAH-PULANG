@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Award, CheckCircle2, Home, Keyboard, Play, Save, Sliders, Smartphone, X } from 'lucide-react';
+import { Award, CheckCircle2, Download, Home, Keyboard, Play, Save, Sliders, Smartphone, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { evaluateJourneyMilestones } from '../../data/journeyMilestones';
+import { triggerLocalBackupDownload } from '../../services/saveManager';
 import { useGameStore } from '../../store/useGameStore';
 import { GraphicsQuality } from '../../types/game';
 import { useMobileViewport } from '../../utils/mobileUtils';
@@ -46,6 +47,7 @@ export const PauseSettingsModal: React.FC = () => {
   const setQuickGraphicsOpen = useGameStore((s) => s.setQuickGraphicsOpen);
   const saveCurrentGame = useGameStore((s) => s.saveCurrentGame);
   const returnToTitle = useGameStore((s) => s.returnToTitle);
+  const showToast = useGameStore((s) => s.showToast);
   const lastSaveStatus = useGameStore((s) => s.lastSaveStatus);
   const chapter = useGameStore((s) => s.chapter);
   const flags = useGameStore((s) => s.flags);
@@ -183,6 +185,29 @@ export const PauseSettingsModal: React.FC = () => {
                       <span>{saving ? 'Menyimpan...' : 'Simpan Progres Sekarang'}</span>
                     </span>
                     {lastSaveStatus && <span className="text-[10px] text-warm-300/80">{lastSaveStatus}</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={async () => {
+                      setSaving(true);
+                      await saveCurrentGame(true);
+                      setSaving(false);
+                      const ok = triggerLocalBackupDownload();
+                      sfxEngine.play(ok ? 'chime' : 'switch');
+                      showToast(
+                        ok
+                          ? 'Cadangan save (.json) berhasil disimpan & diunduh ke perangkat!'
+                          : 'Progres tersimpan di perangkat.',
+                      );
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-xl border border-warm-200/20 bg-dusk-950/60 text-warm-100 transition hover:border-warm-300/50 ${
+                      compact ? 'px-3.5 py-2.5 text-xs' : 'px-4 py-2.5 text-xs'
+                    }`}
+                  >
+                    <Download className="h-4 w-4 shrink-0 text-amber-300" />
+                    <span>Unduh Cadangan Save (.JSON)</span>
                   </button>
 
                   {compact && (

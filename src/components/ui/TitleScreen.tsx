@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Cloud, CloudOff, Maximize2, Minimize2, Play, Sliders, Sparkles, Trash2, User as UserIcon, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Award, BookOpen, CheckCircle2, Cloud, CloudOff, Download, Maximize2, Minimize2, Play, Sliders, Sparkles, Trash2, Upload, User as UserIcon, X } from 'lucide-react';
 import { unlockAudio } from '../../audio/audioContext';
 import { musicEngine } from '../../audio/musicEngine';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { EASTER_EGGS } from '../../data/easterEggs';
 import { ENDINGS } from '../../data/endings';
 import { evaluateJourneyMilestones } from '../../data/journeyMilestones';
+import { importLocalBackupJson, triggerLocalBackupDownload } from '../../services/saveManager';
 import {
   getCurrentCloudUser,
   isCloudEnabled,
@@ -38,6 +39,7 @@ export const TitleScreen: React.FC = () => {
   const deleteSlot = useGameStore((s) => s.deleteSlot);
   const setCloudUserEmail = useGameStore((s) => s.setCloudUserEmail);
   const refreshSlotsFromCloud = useGameStore((s) => s.refreshSlotsFromCloud);
+  const reloadLocalBackupState = useGameStore((s) => s.reloadLocalBackupState);
   const setQuickGraphicsOpen = useGameStore((s) => s.setQuickGraphicsOpen);
   const showLoadingOverlay = useGameStore((s) => s.showLoadingOverlay);
   const updateLoadingOverlay = useGameStore((s) => s.updateLoadingOverlay);
@@ -52,6 +54,8 @@ export const TitleScreen: React.FC = () => {
   const [showEndingsModal, setShowEndingsModal] = useState(false);
   const [showcaseTab, setShowcaseTab] = useState<'endings' | 'milestones'>('endings');
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auth form state
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -104,6 +108,36 @@ export const TitleScreen: React.FC = () => {
     musicEngine.start();
     musicEngine.setContext('title', 'sunset');
     sfxEngine.play('interact');
+  };
+
+  const handleExportBackup = () => {
+    sfxEngine.play('chime');
+    const ok = triggerLocalBackupDownload();
+    const msg = ok
+      ? 'Berkas cadangan (.json) berhasil diunduh ke perangkatmu!'
+      : 'Gagal mengunduh berkas cadangan pada browser ini.';
+    setBackupNotice(msg);
+    showToast(msg);
+  };
+
+  const handleImportBackupChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importLocalBackupJson(text);
+      if (res.ok) {
+        sfxEngine.play('chime');
+        reloadLocalBackupState();
+      } else {
+        sfxEngine.play('switch');
+      }
+      setBackupNotice(res.message);
+      showToast(res.message);
+    } catch {
+      setBackupNotice('Gagal membaca berkas cadangan.');
+    }
   };
 
   const handleCreateSlotSubmit = async (e: React.FormEvent) => {
@@ -424,28 +458,64 @@ export const TitleScreen: React.FC = () => {
           </span>
         </div>
 
-        {/* MODAL PILIH / BUAT SAVE SLOT (CUSTOM NAMA CATATAN HARIAN) */}
+        {/* MODAL PILIH / BUAT SAVE SLOT + CADANGAN LOKAL .JSON (Aman Scroll di HP Landscape!) */}
         {showSlotPanel && (
-          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-4 backdrop-blur-md">
-            <div className="w-full max-w-xl rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-6 shadow-2xl animate-fadeIn">
-              <div className="flex items-center justify-between border-b border-warm-100/10 pb-4">
+          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md">
+            <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-4 sm:p-6 shadow-2xl animate-fadeIn">
+              <div className="flex shrink-0 flex-wrap items-start justify-between gap-2 border-b border-warm-100/10 pb-3">
                 <div>
-                  <h2 className="font-serif text-xl text-warm-50">Arsip Catatan Harian</h2>
-                  <p className="mt-0.5 text-xs text-warm-200/70">
-                    Nama arsip dapat disesuaikan. Nama tokoh cerita (Damar, Nadia, Kira) tetap konsisten demi akting suara.
+                  <h2 className="font-serif text-lg sm:text-xl text-warm-50">Arsip Catatan Harian</h2>
+                  <p className="mt-0.5 text-[11px] sm:text-xs text-warm-200/70">
+                    Pilih slot perjalanan atau simpan berkas cadangan lokal (.json) agar aman saat ganti HP.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSlotPanel(false);
-                    setCreatingSlotId(null);
-                  }}
-                  className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    title="Unduh seluruh save lokal ke file .json"
+                    className="inline-flex items-center gap-1 rounded-lg border border-warm-200/20 bg-dusk-950/75 px-2.5 py-1.5 text-[11px] font-medium text-warm-100 hover:border-warm-300/50"
+                  >
+                    <Download className="h-3.5 w-3.5 text-warm-300" />
+                    <span>Unduh .JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Pulihkan save dari file .json"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300/30 bg-emerald-950/40 px-2.5 py-1.5 text-[11px] font-medium text-emerald-100 hover:border-emerald-300/60"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-emerald-300" />
+                    <span>Pulihkan</span>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(e) => void handleImportBackupChange(e)}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSlotPanel(false);
+                      setCreatingSlotId(null);
+                      setBackupNotice(null);
+                    }}
+                    className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
+
+              {backupNotice && (
+                <div className="mt-2.5 shrink-0 rounded-xl border border-amber-300/30 bg-amber-500/12 px-3 py-1.5 text-[11px] text-amber-100">
+                  {backupNotice}
+                </div>
+              )}
+
+              <div className="min-h-0 flex-1 overflow-y-auto subtle-scroll pr-0.5">
 
               {creatingSlotId ? (
                 <form onSubmit={handleCreateSlotSubmit} className="mt-5 space-y-4">
@@ -552,6 +622,7 @@ export const TitleScreen: React.FC = () => {
                   })}
                 </div>
               )}
+              </div>
             </div>
           </div>
         )}
@@ -654,10 +725,10 @@ export const TitleScreen: React.FC = () => {
           </div>
         )}
 
-        {/* MODAL AKUN CLOUD OPSIONAL */}
+        {/* MODAL AKUN CLOUD OPSIONAL (Aman Scroll di HP Landscape!) */}
         {showAuthModal && cloudReady && (
-          <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/80 p-4 backdrop-blur-md">
-            <div className="w-full max-w-md rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-6 shadow-2xl animate-fadeIn">
+          <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md">
+            <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto subtle-scroll rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 sm:p-6 shadow-2xl animate-fadeIn">
               <div className="flex items-center justify-between border-b border-warm-100/10 pb-3.5">
                 <h2 className="font-serif text-lg text-warm-50">
                   {authMode === 'login' ? 'Masuk Sinkronisasi Akun' : 'Daftar Akun Baru'}

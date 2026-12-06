@@ -239,6 +239,8 @@ export const EndingScreen: React.FC = () => {
   const setNadiaLetterOpen = useGameStore((s) => s.setNadiaLetterOpen);
   const startPlayableEpilogue = useGameStore((s) => s.startPlayableEpilogue);
 
+  const playerPhotos = useGameStore((s) => s.playerPhotos);
+  const stepCount = useGameStore((s) => s.stepCount);
   const [revealedCount, setRevealedCount] = useState(1);
   const [selectedHintEnding, setSelectedHintEnding] = useState<EndingId | null>(null);
   const { isCompactLandscape } = useMobileViewport();
@@ -293,9 +295,9 @@ export const EndingScreen: React.FC = () => {
           isCompactLandscape ? 'px-4 py-6' : 'px-5 py-10 md:px-8 md:py-12'
         }`}
       >
-        <div className="mx-auto max-w-3xl space-y-7 animate-fadeIn">
+        <div className={`mx-auto max-w-3xl animate-fadeIn ${isCompactLandscape ? 'space-y-4' : 'space-y-7'}`}>
           {/* Header Ending */}
-          <div className="space-y-2.5 text-center">
+          <div className="space-y-2 text-center">
             <span
               className="inline-flex items-center gap-1.5 rounded-full border border-warm-200/25 bg-black/25 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.2em]"
               style={{ color: def.accentColor }}
@@ -303,15 +305,19 @@ export const EndingScreen: React.FC = () => {
               <Sparkles className="h-3.5 w-3.5" />
               {def.label}
             </span>
-            <h1 className="font-serif text-3xl font-medium text-warm-50 md:text-5xl">
+            <h1
+              className={`font-serif font-medium text-warm-50 ${
+                isCompactLandscape ? 'text-2xl sm:text-3xl' : 'text-3xl md:text-5xl'
+              }`}
+            >
               {def.title}
             </h1>
-            <p className="mx-auto max-w-xl text-sm text-warm-200/75">{def.subtitle}</p>
+            <p className="mx-auto max-w-xl text-xs sm:text-sm text-warm-200/75">{def.subtitle}</p>
           </div>
 
-          {/* Bingkai Ilustrasi Epilog Sinematik Widescreen */}
-          <div className="overflow-hidden rounded-2xl border border-warm-200/20 bg-black/50 shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
-            <div className="aspect-[16/7] w-full">
+          {/* Bingkai Ilustrasi Epilog Sinematik Widescreen (proporsional di layar HP mendatar!) */}
+          <div className="mx-auto overflow-hidden rounded-2xl border border-warm-200/20 bg-black/50 shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
+            <div className={isCompactLandscape ? 'mx-auto max-h-[38dvh] aspect-[16/7]' : 'aspect-[16/7] w-full'}>
               <EndingArtwork endingId={activeEnding} />
             </div>
           </div>
@@ -411,22 +417,30 @@ export const EndingScreen: React.FC = () => {
               </div>
 
               {/* Statistik Ringkas Perjalanan */}
-              <div className="grid grid-cols-3 gap-3 rounded-2xl border border-warm-100/10 bg-dusk-900/55 p-4 text-center">
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-warm-100/10 bg-dusk-900/55 p-4 text-center sm:grid-cols-5">
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-warm-200/55">Waktu Bermain</p>
-                  <p className="mt-1 font-serif text-lg text-warm-50">{mins} menit</p>
+                  <p className="text-[10.5px] uppercase tracking-wider text-warm-200/55">Waktu Bermain</p>
+                  <p className="mt-1 font-serif text-base sm:text-lg text-warm-50">{mins} menit</p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-warm-200/55">Kisah Warga</p>
-                  <p className="mt-1 font-serif text-lg text-warm-50">
+                  <p className="text-[10.5px] uppercase tracking-wider text-warm-200/55">Langkah Kaki</p>
+                  <p className="mt-1 font-serif text-base sm:text-lg text-warm-50">{stepCount.toLocaleString('id-ID')}</p>
+                </div>
+                <div>
+                  <p className="text-[10.5px] uppercase tracking-wider text-warm-200/55">Kisah Warga</p>
+                  <p className="mt-1 font-serif text-base sm:text-lg text-warm-50">
                     {completedSide} / {SIDE_QUESTS.length}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider text-warm-200/55">Fragmen Memori</p>
-                  <p className="mt-1 font-serif text-lg text-warm-50">
+                  <p className="text-[10.5px] uppercase tracking-wider text-warm-200/55">Fragmen Memori</p>
+                  <p className="mt-1 font-serif text-base sm:text-lg text-warm-50">
                     {discoveredEasterEggs.length} / {EASTER_EGGS.length}
                   </p>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <p className="text-[10.5px] uppercase tracking-wider text-warm-200/55">Foto Kenangan</p>
+                  <p className="mt-1 font-serif text-base sm:text-lg text-warm-50">{playerPhotos.length} foto</p>
                 </div>
               </div>
 

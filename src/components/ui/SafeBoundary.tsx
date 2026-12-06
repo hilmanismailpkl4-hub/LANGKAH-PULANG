@@ -1,4 +1,5 @@
 import React from 'react';
+import { useGameStore } from '../../store/useGameStore';
 
 interface SafeBoundaryProps {
   /** Nama komponen untuk log diagnosa. */
@@ -69,8 +70,7 @@ export class SafeBoundary extends React.Component<SafeBoundaryProps, SafeBoundar
 
   private handleReload = async () => {
     try {
-      const mod = await import('../../store/useGameStore');
-      const st = mod.useGameStore.getState();
+      const st = useGameStore.getState();
       if (st.screen === 'playing' && st.activeSlotId) {
         await st.saveCurrentGame(true);
       }
