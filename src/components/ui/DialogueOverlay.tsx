@@ -111,7 +111,19 @@ export const DialogueOverlay: React.FC = () => {
     <Portal>
       <div
         style={flashbackBackdropStyle}
+        onClick={() => {
+          if (showLog) {
+            setShowLog(false);
+            return;
+          }
+          if (visibleChoices.length === 0) {
+            triggerHaptic(8, settings.hapticsEnabled);
+            advanceDialogue();
+          }
+        }}
         className={`fixed inset-0 z-[9995] flex flex-col justify-between transition-all duration-700 ${
+          visibleChoices.length === 0 ? 'cursor-pointer' : ''
+        } ${
           flashback
             ? ''
             : `justify-end bg-gradient-to-t from-dusk-950/88 via-dusk-950/20 to-transparent ${
@@ -122,6 +134,7 @@ export const DialogueOverlay: React.FC = () => {
         {/* === LETTERBOX ATAS KHUSUS KILAS BALIK SINEMATIK === */}
         {flashback && (
           <div
+            onClick={(e) => e.stopPropagation()}
             className={`flex shrink-0 items-center justify-between border-b border-amber-200/15 bg-black/92 px-4 text-amber-100/90 md:px-8 ${
               compact ? 'h-8' : 'h-11 md:h-12'
             }`}
@@ -153,6 +166,9 @@ export const DialogueOverlay: React.FC = () => {
                 className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[10px] text-amber-100/75 transition hover:border-amber-300/45 hover:bg-white/10 hover:text-amber-50"
               >
                 <X className="h-3 w-3" />
+                <span className="sm:hidden">
+                  {isInitialPrologue ? 'Lewati' : 'Kembali'}
+                </span>
                 <span className="hidden sm:inline">
                   {isInitialPrologue ? 'Lewati Mimpi' : 'Kembali ke Masa Kini'}
                 </span>
@@ -193,7 +209,10 @@ export const DialogueOverlay: React.FC = () => {
         >
           {/* Pilihan Dialog Bercabang (jika ada) */}
           {visibleChoices.length > 0 && (
-            <div className={`space-y-1.5 pb-0.5 ${compact ? 'max-h-[42dvh] overflow-y-auto subtle-scroll' : ''}`}>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`space-y-1.5 pb-0.5 ${compact ? 'max-h-[42dvh] overflow-y-auto subtle-scroll' : ''}`}
+            >
               {visibleChoices.map((choice, idx) => (
                 <button
                   key={choice.id}
@@ -288,7 +307,12 @@ export const DialogueOverlay: React.FC = () => {
 
           {/* Kotak Subtitle Sinematik */}
           <div
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
+              if (showLog) {
+                setShowLog(false);
+                return;
+              }
               if (visibleChoices.length === 0) {
                 triggerHaptic(8, settings.hapticsEnabled);
                 advanceDialogue();
@@ -370,7 +394,15 @@ export const DialogueOverlay: React.FC = () => {
                 <button
                   type="button"
                   title={settings.voiceEnabled ? 'Bisukan suara dialog' : 'Aktifkan suara dialog'}
-                  onClick={() => updateSettings({ voiceEnabled: !settings.voiceEnabled })}
+                  onClick={() => {
+                    const nextVoice = !settings.voiceEnabled;
+                    updateSettings({ voiceEnabled: nextVoice });
+                    if (nextVoice) {
+                      voiceManager.speak(node.id, node.speaker, node.text);
+                    } else {
+                      voiceManager.stop();
+                    }
+                  }}
                   className="rounded-lg p-1.5 text-warm-200/60 hover:bg-warm-100/10 hover:text-warm-100"
                 >
                   {settings.voiceEnabled ? (
@@ -414,7 +446,7 @@ export const DialogueOverlay: React.FC = () => {
                   flashback ? 'text-amber-300/85' : 'text-warm-300/75'
                 } ${compact ? 'mt-2' : 'mt-4'}`}
               >
-                <span>{isMobile ? 'Ketuk kotak dialog untuk lanjut' : 'Klik atau tekan [Spasi] untuk lanjut'}</span>
+                <span>{isMobile ? 'Ketuk layar di mana saja untuk lanjut' : 'Klik layar atau tekan [Spasi] untuk lanjut'}</span>
                 <ChevronRight className="h-3.5 w-3.5" />
               </div>
             )}

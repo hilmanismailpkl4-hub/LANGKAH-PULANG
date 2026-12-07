@@ -1,9 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Mail, MailOpen, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, Mail, MailOpen, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
+import { voiceManager } from '../../audio/voiceManager';
 import { HOME_MAILBOX_LETTERS } from '../../data/homeMailboxData';
 import { useGameStore } from '../../store/useGameStore';
+import { CharacterId } from '../../types/game';
+import { useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
+
+const MAIL_VOICE_SPEAKER: Record<string, CharacterId> = {
+  mail_ibu_bandung: 'nenek_sari',
+  mail_bima_acoustic: 'bima',
+  mail_rt04_melati: 'pak_slamet',
+  mail_bu_wati_resep: 'bu_wati',
+};
 
 const KIND_BADGE: Record<
   'postcard' | 'letter' | 'invitation' | 'notice',
@@ -24,14 +34,34 @@ export const MailboxModal: React.FC = () => {
   const setOpen = useGameStore((s) => s.setMailboxOpen);
   const readMailIds = useGameStore((s) => s.readMailIds);
   const markMailRead = useGameStore((s) => s.markMailRead);
+  const { isMobile, isCompactLandscape } = useMobileViewport();
+  const compact = isMobile || isCompactLandscape;
 
   const [selectedId, setSelectedId] = useState(HOME_MAILBOX_LETTERS[0].id);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return voiceManager.onSpeakingChange(setIsSpeaking);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
       markMailRead(selectedId);
     }
   }, [isOpen, selectedId, markMailRead]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        voiceManager.stop();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, setOpen]);
 
   if (!isOpen) return null;
 
@@ -43,36 +73,77 @@ export const MailboxModal: React.FC = () => {
   return (
     <Portal>
       <div
-        className="fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/84 p-4 backdrop-blur-md"
-        onClick={() => setOpen(false)}
+        className={`fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/84 backdrop-blur-md ${
+          compact ? 'p-2' : 'p-4'
+        }`}
+        onClick={() => {
+          voiceManager.stop();
+          setOpen(false);
+        }}
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="flex max-h-[94dvh] sm:max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#c9bba3] bg-[#efe7d8] text-[#28211b] shadow-2xl animate-fadeIn"
+          className={`flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#c9bba3] bg-[#efe7d8] text-[#28211b] shadow-2xl animate-fadeIn ${
+            compact ? 'max-h-[94dvh]' : 'max-h-[88vh]'
+          }`}
         >
           {/* Header Kotak Surat Pagar */}
-          <div className="flex shrink-0 items-center justify-between border-b border-[#b9a88d] bg-gradient-to-r from-[#1f4d3a] to-[#275c46] px-4 py-2.5 sm:px-6 sm:py-4 text-[#faf5ea]">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e8c97e]/40 bg-[#153628] text-[#f0cf82]">
-                <Mail className="h-5 w-5" />
+          <div
+            className={`flex shrink-0 items-center justify-between border-b border-[#b9a88d] bg-gradient-to-r from-[#1f4d3a] to-[#275c46] text-[#faf5ea] ${
+              compact ? 'px-3.5 py-2' : 'px-6 py-4'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`flex shrink-0 items-center justify-center rounded-xl border border-[#e8c97e]/40 bg-[#153628] text-[#f0cf82] ${
+                  compact ? 'h-8 w-8' : 'h-10 w-10'
+                }`}
+              >
+                <Mail className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#cbe4d6]">
-                  Kotak Surat Pagar · Jl. Melati No. 14
-                </p>
-                <h2 className="font-serif text-xl font-semibold text-[#fff9ed]">
+                {!compact && (
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#cbe4d6]">
+                    Kotak Surat Pagar · Jl. Melati No. 14
+                  </p>
+                )}
+                <h2 className={`font-serif font-semibold text-[#fff9ed] ${compact ? 'text-base leading-tight' : 'text-xl'}`}>
                   Surat &amp; Kartu Pos Keluarga Pratama
                 </h2>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <span className="hidden rounded-full border border-[#e8c97e]/35 bg-[#153628]/80 px-3 py-1 text-[11px] font-medium text-[#f4dea8] sm:inline-flex">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSpeaking) {
+                    voiceManager.stop();
+                  } else {
+                    const speaker = MAIL_VOICE_SPEAKER[activeLetter.id] ?? 'narator';
+                    voiceManager.speak(
+                      `mailbox_${activeLetter.id}`,
+                      speaker,
+                      `${activeLetter.greeting} ${activeLetter.paragraphs.join(' ')}`,
+                    );
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border border-[#e8c97e]/45 bg-[#153628]/85 font-medium text-[#f4dea8] transition hover:bg-[#102b20] ${
+                  compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-3 py-1.5 text-[11px]'
+                }`}
+              >
+                {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                <span>{isSpeaking ? 'Hentikan' : 'Dengarkan Surat'}</span>
+              </button>
+              <span className="hidden rounded-full border border-[#e8c97e]/35 bg-[#153628]/80 px-3 py-1 text-[11px] font-medium text-[#f4dea8] md:inline-flex">
                 {unreadCount > 0 ? `${unreadCount} surat belum dibaca` : 'Semua surat sudah dibaca'}
               </span>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  voiceManager.stop();
+                  setOpen(false);
+                }}
                 className="rounded-lg p-1.5 text-[#d7ebe0] hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
@@ -97,11 +168,14 @@ export const MailboxModal: React.FC = () => {
                       key={letter.id}
                       type="button"
                       onClick={() => {
+                        voiceManager.stop();
                         sfxEngine.play('page');
                         setSelectedId(letter.id);
                         markMailRead(letter.id);
                       }}
-                      className={`w-full rounded-xl border p-3 text-left transition ${
+                      className={`w-full rounded-xl border text-left transition ${
+                        compact ? 'p-2.5' : 'p-3'
+                      } ${
                         selected
                           ? 'border-[#1f4d3a] bg-[#fdfaf2] shadow-sm'
                           : 'border-[#c8baa1]/75 bg-[#f4ede0]/75 hover:bg-[#fdfaf2]'
@@ -131,13 +205,13 @@ export const MailboxModal: React.FC = () => {
             </div>
 
             {/* Area Baca Lembar Surat / Kartu Pos */}
-            <div className="col-span-8 min-h-0 overflow-y-auto subtle-scroll p-3.5 sm:p-5 md:p-7">
+            <div className={`col-span-8 min-h-0 overflow-y-auto subtle-scroll ${compact ? 'p-3' : 'p-5 md:p-7'}`}>
               <div
                 style={{ backgroundColor: activeLetter.paperTint }}
-                className="relative rounded-xl border border-[#cfc1a8] p-5 shadow-md md:p-7"
+                className={`relative rounded-xl border border-[#cfc1a8] shadow-md ${compact ? 'p-3.5' : 'p-5 md:p-7'}`}
               >
                 {/* Prangko & Cap Pos di Sudut Kanan Atas */}
-                <div className="mb-4 flex items-start justify-between gap-4 border-b border-dashed border-[#c7b89c] pb-4">
+                <div className={`flex items-start justify-between gap-3 border-b border-dashed border-[#c7b89c] ${compact ? 'mb-2.5 pb-2.5' : 'mb-4 pb-4'}`}>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span
@@ -150,7 +224,7 @@ export const MailboxModal: React.FC = () => {
                         {activeLetter.dateLabel}
                       </span>
                     </div>
-                    <h3 className="mt-2 font-serif text-xl font-bold text-[#1f1914] md:text-2xl">
+                    <h3 className={`mt-1.5 font-serif font-bold text-[#1f1914] ${compact ? 'text-lg leading-snug' : 'text-xl md:text-2xl'}`}>
                       {activeLetter.subject}
                     </h3>
                     <p className="mt-0.5 text-xs font-medium text-[#5e5041]">
