@@ -206,7 +206,9 @@ export async function saveSlotData(slot: SaveSlotData): Promise<{ localOk: boole
     localOk = false;
   }
 
-  const cloudSynced = await pushCloudSave(slot);
+  // Kirim payload ringkas ke Cloud (tanpa base64 foto lokal agar sinkronisasi awan super-cepat & hemat kuota)
+  const cloudPayload: SaveSlotData = { ...slot, playerPhotos: undefined };
+  const cloudSynced = await pushCloudSave(cloudPayload);
   return { localOk, cloudSynced };
 }
 
@@ -235,7 +237,10 @@ export async function syncAndLoadAllSlots(): Promise<Record<string, SaveSlotData
   for (const cloudSlot of cloudList) {
     const existing = merged[cloudSlot.slotId];
     if (!existing || new Date(cloudSlot.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
-      merged[cloudSlot.slotId] = cloudSlot;
+      merged[cloudSlot.slotId] = {
+        ...cloudSlot,
+        playerPhotos: cloudSlot.playerPhotos ?? existing?.playerPhotos,
+      };
     }
     cloudSlot.unlockedEndings?.forEach((e) => recordGlobalUnlockedEnding(e));
   }

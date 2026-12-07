@@ -285,6 +285,7 @@ interface GameStoreState {
   addPlayerNote: (text: string) => void;
   deletePlayerNote: (id: string) => void;
   addPlayerPhoto: (photo: PlayerPhoto) => void;
+  deletePlayerPhoto: (id: string) => void;
   setRadioStation: (station: RadioStationId) => void;
   setRadioPaused: (paused: boolean) => void;
   incrementStepCount: () => void;
@@ -1829,8 +1830,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     addPlayerPhoto: (photo) => {
       set((s) => ({
-        playerPhotos: [photo, ...s.playerPhotos].slice(0, 12),
+        playerPhotos: [photo, ...s.playerPhotos].slice(0, 10),
       }));
+      void get().saveCurrentGame(true);
+    },
+
+    deletePlayerPhoto: (id) => {
+      set((s) => ({
+        playerPhotos: s.playerPhotos.filter((p) => p.id !== id),
+      }));
+      void get().saveCurrentGame(true);
     },
 
     setRadioStation: (station) => {
@@ -1916,6 +1925,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             createdAt: '07:30',
           },
         ],
+        playerPhotos: [],
         fridgeNotes: [...INITIAL_FRIDGE_NOTES],
         isMailboxOpen: false,
         isTelescopeOpen: false,
@@ -2033,6 +2043,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 createdAt: '07:30',
               },
             ],
+        playerPhotos: Array.isArray(slot.playerPhotos) ? [...slot.playerPhotos].slice(0, 10) : [],
         fridgeNotes:
           Array.isArray(slot.fridgeNotes) && slot.fridgeNotes.length > 0
             ? [...slot.fridgeNotes]
@@ -2089,6 +2100,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         repliedPhonePrompts: { ...s.repliedPhonePrompts },
         readPhoneThreads: [...s.readPhoneThreads],
         playerNotes: [...s.playerNotes],
+        playerPhotos: s.playerPhotos.slice(0, 10),
         fridgeNotes: [...s.fridgeNotes],
         stepCount: s.stepCount,
       };

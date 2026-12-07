@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CloudRain,
   CloudSun,
+  Download,
   Film,
   Footprints,
   Heart,
@@ -300,6 +301,8 @@ export const SmartphoneModal: React.FC = () => {
   const addPlayerNote = useGameStore((s) => s.addPlayerNote);
   const deletePlayerNote = useGameStore((s) => s.deletePlayerNote);
   const playerPhotos = useGameStore((s) => s.playerPhotos);
+  const deletePlayerPhoto = useGameStore((s) => s.deletePlayerPhoto);
+  const showToast = useGameStore((s) => s.showToast);
   const radioStation = useGameStore((s) => s.radioStation);
   const radioPaused = useGameStore((s) => s.radioPaused);
   const setRadioStation = useGameStore((s) => s.setRadioStation);
@@ -329,7 +332,12 @@ export const SmartphoneModal: React.FC = () => {
   const [activeCall, setActiveCall] = useState<{ contact: PhoneContactThread; line: string; seconds: number } | null>(null);
   const [galleryTab, setGalleryTab] = useState<'memories' | 'captures'>('memories');
   const [selectedMemory, setSelectedMemory] = useState<MemoryPhotoItem | null>(null);
-  const [selectedCaptureUrl, setSelectedCaptureUrl] = useState<{ url: string; title: string; caption: string } | null>(null);
+  const [selectedCaptureUrl, setSelectedCaptureUrl] = useState<{
+    id: string;
+    url: string;
+    title: string;
+    caption: string;
+  } | null>(null);
   const [noteInput, setNoteInput] = useState('');
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const { isCompactLandscape } = useMobileViewport();
@@ -1133,13 +1141,45 @@ export const SmartphoneModal: React.FC = () => {
                     </div>
                   ) : selectedCaptureUrl ? (
                     <div className="space-y-3 animate-fadeIn">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCaptureUrl(null)}
-                        className="flex items-center gap-1 text-xs text-warm-300"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Jepretan
-                      </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCaptureUrl(null)}
+                          className="flex items-center gap-1 text-xs text-warm-300 hover:text-warm-100"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Jepretan
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfxEngine.play('chime');
+                              const a = document.createElement('a');
+                              a.href = selectedCaptureUrl.url;
+                              a.download = `langkah-pulang-${selectedCaptureUrl.id}.jpg`;
+                              a.click();
+                              showToast('Foto jepretan diunduh ke perangkatmu!');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-warm-400 px-2.5 py-1 text-[10.5px] font-semibold text-dusk-950 hover:bg-warm-300"
+                          >
+                            <Download className="h-3 w-3" />
+                            <span>Unduh</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfxEngine.play('switch');
+                              deletePlayerPhoto(selectedCaptureUrl.id);
+                              setSelectedCaptureUrl(null);
+                              showToast('Foto dihapus dari Galeri HP.');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-400/30 bg-red-950/35 px-2 py-1 text-[10.5px] text-red-200 hover:bg-red-500/20"
+                            title="Hapus foto ini"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
                       <img
                         src={selectedCaptureUrl.url}
                         alt={selectedCaptureUrl.title}
@@ -1157,7 +1197,7 @@ export const SmartphoneModal: React.FC = () => {
                           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                           <span>Foto bertanda <strong>Kilas Balik</strong> dapat dihidupkan!</span>
                         </span>
-                        <span className="font-mono text-amber-300">{flashbacksCompletedCount}/4</span>
+                        <span className="font-mono text-amber-300">{flashbacksCompletedCount}/5</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
                         {MEMORY_PHOTOS.filter((m) => m.chapterMin <= chapter).map((m) => {
@@ -1223,7 +1263,12 @@ export const SmartphoneModal: React.FC = () => {
                           key={p.id}
                           type="button"
                           onClick={() =>
-                            setSelectedCaptureUrl({ url: p.dataUrl, title: p.locationName, caption: p.caption })
+                            setSelectedCaptureUrl({
+                              id: p.id,
+                              url: p.dataUrl,
+                              title: p.locationName,
+                              caption: p.caption,
+                            })
                           }
                           className="overflow-hidden rounded-xl border border-white/10 bg-dusk-900/70 p-1.5 text-left hover:border-warm-300/50"
                         >

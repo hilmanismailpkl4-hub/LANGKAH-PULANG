@@ -299,6 +299,7 @@ export interface SaveSlotData {
   repliedPhonePrompts?: Record<string, string>;
   readPhoneThreads?: string[];
   playerNotes?: PlayerNote[];
+  playerPhotos?: PlayerPhoto[];
   fridgeNotes?: FridgeNote[];
   stepCount?: number;
 }
