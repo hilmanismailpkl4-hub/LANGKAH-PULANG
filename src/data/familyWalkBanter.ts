@@ -185,12 +185,84 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
       { speaker: 'kira', text: 'Kira mau es cendol hijau yang ada gulanya manis-manis itu, Yah!' },
     ],
   },
+  {
+    id: 'fw_spot_south_river_deck',
+    x: -39.4,
+    z: 68.5,
+    radius: 8.5,
+    lines: [
+      { speaker: 'nadia', text: 'Nyaman banget ya Mas ada dermaga bambu kecil dekat rumah kita... bisa lihat hamparan Sawah Senja dari seberang air.' },
+      { speaker: 'kira', text: 'Ayah! Ayo kita hanyutkan lentera teratai kertas di Sungai Selatan bareng-bareng!' },
+    ],
+  },
+  {
+    id: 'fw_spot_east_melati_gazebo',
+    x: 44.5,
+    z: 74.2,
+    radius: 8.5,
+    lines: [
+      { speaker: 'nadia', text: 'Dengar deh Mas, suara gemericik pancuran bambu di belakang Mushola Al-Ikhlas ini bikin pikiran langsung adem.' },
+      { speaker: 'kira', text: 'Air pancurannya jernih banget, Bunda! Pendoponya juga teduh kayak rumah nenek!' },
+    ],
+  },
+  {
+    id: 'fw_spot_sw_bougainvillea',
+    x: -88.5,
+    z: 29.5,
+    radius: 8.5,
+    lines: [
+      { speaker: 'kira', text: 'Waaah bunga kertas merah mudanya rimbun banget di atas kepala kita, Bunda!!' },
+      { speaker: 'nadia', text: 'Pergola Bougenville ini manis banget buat duduk baca puisi sebentar ya, Mas.' },
+    ],
+  },
+  {
+    id: 'fw_spot_west_boardwalk',
+    x: -99.8,
+    z: -26.5,
+    radius: 9.0,
+    lines: [
+      { speaker: 'kira', text: 'Ayah! Ada ayunan kain hammock di tepi barat danau!! Kira mau ikut goyang-goyang pelan!' },
+      { speaker: 'nadia', text: 'Dari selasar barat ini, pantulan langit di Danau Senja kelihatan utuh banget ya, Mas.' },
+    ],
+  },
+  {
+    id: 'fw_spot_heritage_loco',
+    x: 79.5,
+    z: 35.5,
+    radius: 9.0,
+    lines: [
+      { speaker: 'kira', text: 'WHOAAA roda kereta besinya gede banget, Ayah!! Ada burung merpati sama lonceng kuningan juga!' },
+      { speaker: 'nadia', text: 'Roda lokomotif tahun 1928... keren ya Mas stasiun kota kita masih merawat taman sejarah seteduh ini.' },
+    ],
+  },
+  {
+    id: 'fw_spot_north_clock_plaza',
+    x: 5.0,
+    z: -48.5,
+    radius: 9.5,
+    lines: [
+      { speaker: 'nadia', text: 'Lihat deh Mas, jarum Tugu Jam Bundaran Utara sama etalase buku Pustaka Senja rasanya klasik banget.' },
+      { speaker: 'kira', text: 'Nanti kapan-kapan beliin Kira buku gambar baru di Pustaka Senja itu ya, Ayah!' },
+    ],
+  },
 ];
 
 /**
  * Obrolan spontan sesuai cuaca / waktu saat berjalan bersama.
  */
 export const WEATHER_FAMILY_BANTERS: Partial<Record<TimeOfDay, FamilyBanterLine[][]>> = {
+  morning: [
+    [
+      { speaker: 'nadia', text: 'Sinar matahari pagi ini hangat banget di pundak ya, Mas... senang bisa jalan pagi bertiga begini.' },
+      { speaker: 'kira', text: 'Udara paginya wangi rumput sama roti hangat, Ayah!!' },
+    ],
+  ],
+  sunset: [
+    [
+      { speaker: 'nadia', text: 'Langit jingga Kota Senja memang nggak pernah gagal bikin hati hangat kalau dilihat bareng kalian.' },
+      { speaker: 'damar', text: 'Jam favoritku sekarang bukan lagi jam pulang kantor, Nad—tapi jam jalan sore sama kalian.' },
+    ],
+  ],
   rain_dusk: [
     [
       { speaker: 'kira', text: 'Asyik! Payung bening Kira bisa lihat titik-titik hujan jatuh dari atas!' },

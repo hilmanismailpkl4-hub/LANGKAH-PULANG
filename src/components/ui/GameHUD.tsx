@@ -368,28 +368,42 @@ export const GameHUD: React.FC = () => {
 
             {isEpilogueMode && activeEnding ? (
               <div
-                className={`pointer-events-auto rounded-2xl border border-amber-300/45 bg-[#1b140d]/85 backdrop-blur-md shadow-lg ${
-                  compact ? 'max-w-[215px] px-3 py-1.5' : 'max-w-xs px-4 py-3'
+                onClick={() => setMissionExpanded((v) => !v)}
+                className={`pointer-events-auto cursor-pointer select-none rounded-2xl border border-amber-300/45 bg-[#1b140d]/88 backdrop-blur-md shadow-lg ${
+                  compact ? 'max-w-[235px] px-3 py-1.5' : 'max-w-xs px-4 py-3'
                 }`}
+                title="Ketuk untuk melihat petunjuk Epilog Pagi"
               >
                 <div className="flex items-center justify-between gap-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-amber-300">
                   <span className="inline-flex items-center gap-1">
                     <Sunrise className="h-3 w-3" />
-                    Epilog Playable
+                    {epilogueCompleted ? 'Epilog Selesai' : 'Epilog Pagi'}
                   </span>
                   <button
                     type="button"
-                    onClick={exitEpilogueToEnding}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      exitEpilogueToEnding();
+                    }}
                     className="rounded-full border border-amber-300/35 bg-amber-400/15 px-2 py-0.5 text-[9px] text-amber-100 hover:bg-amber-400/30"
                   >
                     Layar Ending
                   </button>
                 </div>
-                <p className={`mt-0.5 font-serif text-amber-50 ${compact ? 'text-xs leading-tight' : 'text-sm'}`}>
-                  {EPILOGUE_MORNING_META[activeEnding].title.replace('Epilog · ', '')}
-                </p>
-                {!compact && (
-                  <p className="mt-0.5 text-[11px] leading-snug text-amber-100/80">
+                <div className="mt-0.5 flex items-center justify-between gap-1">
+                  <p className={`font-serif text-amber-50 ${compact ? 'text-xs leading-tight' : 'text-sm'}`}>
+                    {EPILOGUE_MORNING_META[activeEnding].title.replace('Epilog · ', '')}
+                  </p>
+                  {compact && (
+                    <ChevronDown
+                      className={`h-3 w-3 shrink-0 text-amber-300/80 transition-transform ${
+                        missionExpanded ? 'rotate-180' : ''
+                      }`}
+                    />
+                  )}
+                </div>
+                {(!compact || missionExpanded || !epilogueCompleted) && (
+                  <p className="mt-0.5 text-[10.5px] sm:text-[11px] leading-snug text-amber-100/85">
                     {epilogueCompleted
                       ? 'Epilog selesai — kamu bebas menikmati pagi Kota Senja atau kembali ke Layar Ending.'
                       : EPILOGUE_MORNING_META[activeEnding].objectiveText}
