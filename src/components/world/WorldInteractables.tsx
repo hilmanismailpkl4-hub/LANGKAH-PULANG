@@ -6049,6 +6049,69 @@ export const WorldInteractables: React.FC = () => {
       2.4,
     );
 
+    // === TAMAN JAM MATAHARI & KACA PATRI STASIUN UTARA (TIMUR LAUT KOTA SENJA) ===
+    consider(
+      {
+        id: 'sit_ne_sundial_bench',
+        kind: 'story_object',
+        label: 'Duduk di Bawah Kanopi Kaca Patri Taman Jam Matahari',
+        sublabel: 'Pelataran Utara Stasiun Senja · Menghadap Rel & Jam 1932',
+        position: [77.9, 0.08, -40.5],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bangku Kaca Patri Taman Jam Matahari',
+            seatPos: [77.65, 0.14, -40.5],
+            lookAt: [85.0, 1.4, -40.5],
+            standPos: [78.55, 0.08, -40.5],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk tenang di bawah pendar kaca patri menghadap Jam Matahari 1932... (WASD/E berdiri)');
+        },
+      },
+      2.45,
+    );
+
+    consider(
+      {
+        id: 'activity_ne_sundial_plaque',
+        kind: 'story_object',
+        label: 'Periksa Tugu Jam Matahari Kuningan "Penunjuk Waktu Senja 1932"',
+        sublabel: 'Taman Heritage Utara Stasiun Kereta Tua Senja',
+        position: [80.2, 0.08, -39.75],
+        onInteract: () => {
+          sfxEngine.play('chime');
+          const readingByTime: Record<string, string> = {
+            morning:
+              'Jam Matahari 1932: Bayangan gnomon menunjuk ke barat daya — sinar pagi masih muda, langkah hari ini baru dimulai.',
+            sunset:
+              'Jam Matahari 1932: Bayangan keemasan memanjang ke timur — pengingat lembut dari tahun 1932 bahwa sore adalah waktu untuk pulang.',
+            rain_dusk:
+              'Jam Matahari 1932: Rintik hujan membasahi piringan kuningan — inskripsinya berbunyi: "Saat mendung menyembunyikan bayangan, pulanglah mengikuti arah hati."',
+            night:
+              'Jam Matahari 1932: Cincin piringan memantulkan cahaya lentera malam — inskripsinya berbunyi: "Bayangan beristirahat, rumah tetap menyala."',
+          };
+          if (!store.flags.includes('checked_ne_sundial_1932')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['checked_ne_sundial_1932'],
+              journalEntry: {
+                id: 'je_ne_sundial_1932',
+                title: 'Inskripsi Jam Matahari Kuningan 1932 di Utara Stasiun',
+                body: 'Di sudut tenang sebelah utara Stasiun Kereta Tua Senja, sebuah tugu jam matahari kuningan peninggalan 1932 bertuliskan kalimat sederhana: "Bayangan selalu berubah arah sepanjang hari, tetapi rumah selalu menunggu di ujung sore."',
+                chapter: store.chapter,
+              },
+            });
+          }
+          store.showToast(readingByTime[store.timeOfDay] ?? readingByTime.sunset);
+        },
+      },
+      2.45,
+    );
+
     // === CERITA SASTRA LEMBAH SAWAH & TERAS RUMAH: BESEK GABAH PANDANWANGI IBU (2015) ===
     consider(
       {

@@ -854,6 +854,28 @@ export const MapJournalModal: React.FC = () => {
                                 Pendopo Timur
                               </text>
                             </g>
+                            {(() => {
+                              const sp = toSvg(80.5, -40.5);
+                              return (
+                                <g
+                                  transform={`translate(${sp.sx}, ${sp.sy})`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    setCustomWaypoint({
+                                      label: 'Taman Jam Matahari Stasiun Utara',
+                                      position: [80.5, 0.08, -40.5],
+                                    });
+                                  }}
+                                >
+                                  <circle r="5.5" fill="#d97706" fillOpacity="0.85" stroke="#fef3c7" strokeWidth="1.1" />
+                                  <circle r="2" fill="#fef08a" />
+                                  <text y="-8" fill="rgba(254,243,199,0.88)" fontSize="6.8" textAnchor="middle">
+                                    Jam Matahari 1932
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </>
                         );
                       })()}

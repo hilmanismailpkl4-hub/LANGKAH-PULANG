@@ -41,6 +41,7 @@ import { NeighborhoodIceCreamFruitAndPortal } from './NeighborhoodIceCreamFruitA
 import { NeighborhoodMorningAndFridge } from './NeighborhoodMorningAndFridge';
 import { NightDiningAtmAndOpang } from './NightDiningAtmAndOpang';
 import { NightNeighborhoodAndClock } from './NightNeighborhoodAndClock';
+import { NortheastSundialGarden } from './NortheastSundialGarden';
 import { NorthwestRiverPocketPark } from './NorthwestRiverPocketPark';
 import { OfficeLobbyLife } from './OfficeLobbyLife';
 import { ParkFountainPicnicAndJoggers } from './ParkFountainPicnicAndJoggers';
@@ -130,6 +131,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   SoutheastHeritageSquareAndRuko,
   WestBoardwalkAndNorthPlaza,
   EastGazeboAndBougainvilleaNook,
+  NortheastSundialGarden,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

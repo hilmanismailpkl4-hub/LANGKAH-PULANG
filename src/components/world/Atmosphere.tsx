@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useMemo, useRef } from 'react';
-import { Environment, Lightformer } from '@react-three/drei';
+import { Environment } from '@react-three/drei/core/Environment';
+import { Lightformer } from '@react-three/drei/core/Lightformer';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { playerRuntime } from '../../store/playerRuntime';

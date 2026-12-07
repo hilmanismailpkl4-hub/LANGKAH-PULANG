@@ -211,6 +211,7 @@ export default defineConfig({
   plugins: [lucideBarrelOptimizerPlugin(), react(), langkahPulangBuildMetaPlugin()],
   build: {
     target: 'es2020',
+    reportCompressedSize: false,
     chunkSizeWarningLimit: 2800,
     rollupOptions: {
       maxParallelFileOps: 2,

@@ -146,6 +146,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_ne_sundial',
+    x: 80.5,
+    z: -40.5,
+    radius: 9.5,
+    lines: [
+      { speaker: 'kira', text: 'Ayah! Bunda! Lihat atap kacanya warna-warni kayak pelangi, terus ada jam emas yang pakai bayangan matahari!' },
+      { speaker: 'nadia', text: 'Tenang banget ya pelataran utara stasiun ini, Mas... tulisan di jam mataharinya manis sekali.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

@@ -72,7 +72,7 @@ for (const file of allSrcFiles) {
   }
 }
 
-// 3. Audit Ikon lucide-react
+// 3. Audit Ikon lucide-react & sinkronisasi deklarasi ringan src/types/lucide-used.d.ts (hemat ~220 MB RAM tsc & VS Code)
 const lucideBarrelPath = path.resolve('node_modules/lucide-react/dist/esm/lucide-react.js');
 if (fs.existsSync(lucideBarrelPath)) {
   const barrel = fs.readFileSync(lucideBarrelPath, 'utf8');
@@ -80,6 +80,7 @@ if (fs.existsSync(lucideBarrelPath)) {
   for (const m of barrel.matchAll(/default\s+as\s+([A-Za-z0-9_]+)/g)) {
     validIcons.add(m[1]);
   }
+  const usedIcons = new Set();
   for (const file of allSrcFiles) {
     const code = fs.readFileSync(file, 'utf8');
     for (const m of code.matchAll(/import\s*\{([^}]+)\}\s*from\s*['"]lucide-react['"]/g)) {
@@ -92,8 +93,34 @@ if (fs.existsSync(lucideBarrelPath)) {
         const sym = part.split(/\s+as\s+/)[0].trim();
         if (sym && !validIcons.has(sym)) {
           errors.push(`[INVALID_LUCIDE_ICON] ${file} mengimpor "${sym}" yang tidak ada di lucide-react!`);
+        } else if (sym) {
+          usedIcons.add(sym);
         }
       }
+    }
+  }
+
+  if (errors.length === 0 && usedIcons.size > 0) {
+    const sorted = Array.from(usedIcons).sort();
+    const dtsLines = [
+      "import type { ForwardRefExoticComponent, RefAttributes, SVGProps } from 'react';",
+      '',
+      'export interface LucideProps extends Partial<SVGProps<SVGSVGElement>>, RefAttributes<SVGSVGElement> {',
+      '  size?: string | number;',
+      '  color?: string;',
+      '  strokeWidth?: string | number;',
+      '  absoluteStrokeWidth?: boolean;',
+      '}',
+      "export type LucideIcon = ForwardRefExoticComponent<Omit<LucideProps, 'ref'> & RefAttributes<SVGSVGElement>>;",
+      '',
+      ...sorted.map((sym) => `export declare const ${sym}: LucideIcon;`),
+      '',
+    ];
+    const nextDts = dtsLines.join('\n');
+    const dtsPath = path.resolve('src/types/lucide-used.d.ts');
+    const prevDts = fs.existsSync(dtsPath) ? fs.readFileSync(dtsPath, 'utf8') : '';
+    if (prevDts !== nextDts) {
+      fs.writeFileSync(dtsPath, nextDts, 'utf8');
     }
   }
 }

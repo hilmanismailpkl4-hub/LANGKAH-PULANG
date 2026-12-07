@@ -25,6 +25,7 @@ import { CHARACTERS } from '../../data/characters';
 import { MAIN_STEP_BY_ID } from '../../data/dialogues';
 import { EPILOGUE_MORNING_META } from '../../data/epilogueMorning';
 import { PHONE_THREADS } from '../../data/phoneContent';
+import { SIDE_QUESTS } from '../../data/sideQuests';
 import { LOCATION_BY_ID } from '../../data/worldLocations';
 import { playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
@@ -113,6 +114,8 @@ export const GameHUD: React.FC = () => {
   const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
   const showWaypoint = useGameStore((s) => s.settings.showWaypoint);
   const showMinimap = useGameStore((s) => s.settings.showMinimap);
+  const sideQuests = useGameStore((s) => s.sideQuests);
+  const stepCount = useGameStore((s) => s.stepCount);
   const toggleMapJournal = useGameStore((s) => s.toggleMapJournal);
   const setPauseOpen = useGameStore((s) => s.setPauseOpen);
   const setQuickGraphicsOpen = useGameStore((s) => s.setQuickGraphicsOpen);
@@ -120,6 +123,7 @@ export const GameHUD: React.FC = () => {
 
   const [missionExpanded, setMissionExpanded] = useState(false);
   const [moreToolsOpen, setMoreToolsOpen] = useState(false);
+  const [guideDismissed, setGuideDismissed] = useState(false);
 
   const [compassState, setCompassState] = useState({
     offsetPercent: 50,
@@ -312,6 +316,46 @@ export const GameHUD: React.FC = () => {
           return <rect x={bp.rx - 2.5} y={bp.ry - 2.5} width="5" height="5" rx="1" fill="#34d399" stroke="#fff" strokeWidth="0.8" />;
         })()}
 
+        {/* Penanda Arah Rumah Damar (Jl. Melati No. 14) agar Pemain Selalu Tahu Jalan Pulang */}
+        {(() => {
+          const hp = toRadar(-19.5, 67.5);
+          const dx = hp.rx - 60;
+          const dy = hp.ry - 60;
+          const len = Math.hypot(dx, dy);
+          const cx = len > 51 ? 60 + (dx / len) * 51 : hp.rx;
+          const cy = len > 51 ? 60 + (dy / len) * 51 : hp.ry;
+          return (
+            <g transform={`translate(${cx}, ${cy})`}>
+              <polygon points="0,-4.2 4.2,-0.5 3,3.8 -3,3.8 -4.2,-0.5" fill="#fb923c" stroke="#fff7ed" strokeWidth="0.9" />
+            </g>
+          );
+        })()}
+
+        {/* Titik Misi Sampingan Aktif di Radar Mini */}
+        {SIDE_QUESTS.map((sq) => {
+          const prog = sideQuests[sq.id];
+          if (!prog || prog.status !== 'active') return null;
+          const stg = sq.stages.find((st) => st.stage === prog.stage) ?? sq.stages[0];
+          if (!stg) return null;
+          const sp = toRadar(stg.targetPos[0], stg.targetPos[2]);
+          const dx = sp.rx - 60;
+          const dy = sp.ry - 60;
+          const len = Math.hypot(dx, dy);
+          const cx = len > 50 ? 60 + (dx / len) * 50 : sp.rx;
+          const cy = len > 50 ? 60 + (dy / len) * 50 : sp.ry;
+          return (
+            <circle
+              key={`rq-${sq.id}`}
+              cx={cx}
+              cy={cy}
+              r="3.2"
+              fill="#4ade80"
+              stroke="#ffffff"
+              strokeWidth="0.9"
+            />
+          );
+        })}
+
         {showWaypoint && step && (() => {
           const p = toRadar(step.waypoint[0], step.waypoint[2]);
           const dx = p.rx - 60;
@@ -444,6 +488,20 @@ export const GameHUD: React.FC = () => {
                     <span className="rounded-full bg-warm-400/90 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-normal text-dusk-950">
                       {compassState.distance}m
                     </span>
+                  )}
+                  {step && compassState.distance > 55 && !isRidingScooter && !isRidingBicycle && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMissionExpanded(false);
+                        rideOjekToLocation(step.targetLocation);
+                      }}
+                      title="Naik Ojek langsung ke dekat lokasi misi"
+                      className="rounded-full border border-amber-300/55 bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-bold tracking-normal text-amber-100 transition hover:bg-amber-400/35"
+                    >
+                      🛵 Ojek
+                    </button>
                   )}
                 </div>
                 {step && (
@@ -888,6 +946,15 @@ export const GameHUD: React.FC = () => {
               <p className="text-[11px] text-warm-200/55">
                 WASD Jalan · G {isFamilyWalkActive ? 'Antar Pulang' : 'Ajak Keluarga'} · {isFamilyWalkActive ? 'T Ngobrol · ' : ''}H Ponsel · I Tas · {timeOfDay === 'rain_dusk' ? 'U Payung · ' : ''}F Sapa · P Foto · M Peta
               </p>
+            )}
+            {isMobile && chapter === 1 && stepCount < 24 && !guideDismissed && !interactPrompt && (
+              <button
+                type="button"
+                onClick={() => setGuideDismissed(true)}
+                className="pointer-events-auto rounded-full border border-warm-200/25 bg-dusk-950/80 px-3 py-1 text-[10px] text-warm-100/90 shadow-lg backdrop-blur-md animate-fadeIn"
+              >
+                Geser analog kiri untuk melangkah · Usap layar tengah/kanan untuk melihat 360° ✕
+              </button>
             )}
           </div>
 

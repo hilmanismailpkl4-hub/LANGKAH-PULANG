@@ -317,9 +317,10 @@ export function isPositionSheltered(x: number, y: number, z: number): boolean {
   if (x >= -79.9 && x <= -75.1 && z >= -53.5 && z <= -49.5) return true;
   // Pergola Taman Saku Tepi Sungai Utara
   if (x >= -37.8 && x <= -35.2 && z >= -41.2 && z <= -37.8) return true;
-  // Pendopo Serambi Timur Mushola Al-Ikhlas & Pergola Bougenville Barat Daya Taman
+  // Pendopo Serambi Timur Mushola Al-Ikhlas, Pergola Bougenville Barat Daya Taman & Kanopi Kaca Patri Taman Jam Matahari Utara Stasiun
   if (x >= 42.7 && x <= 46.3 && z >= 72.5 && z <= 75.9) return true;
   if (x >= -90.2 && x <= -86.8 && z >= 28.0 && z <= 31.0) return true;
+  if (x >= 76.7 && x <= 78.5 && z >= -42.0 && z <= -39.0) return true;
   return false;
 }
 
@@ -718,10 +719,12 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'north_clock_plaza_bench', minX: 8.55, maxX: 10.65, minZ: -47.35, maxZ: -46.65 },
   // === 54. Dermaga Bambu & Bangku Senja Bantaran Sungai Selatan ===
   { id: 'south_river_deck_bench', minX: -39.88, maxX: -39.22, minZ: 68.0, maxZ: 69.7 },
-  // === 55. Pendopo Serambi Timur Mushola & Pergola Bougenville Barat Daya Taman ===
+  // === 55. Pendopo Serambi Timur Mushola, Pergola Bougenville Barat Daya Taman & Taman Jam Matahari Stasiun Utara ===
   { id: 'east_melati_gazebo_bench', minX: 43.55, maxX: 45.45, minZ: 74.55, maxZ: 75.15 },
   { id: 'east_melati_bamboo_basin', minX: 46.05, maxX: 47.45, minZ: 73.2, maxZ: 74.6 },
   { id: 'sw_bougainvillea_bench', minX: -89.15, maxX: -88.55, minZ: 28.8, maxZ: 30.6 },
+  { id: 'ne_sundial_pedestal', minX: 79.88, maxX: 81.12, minZ: -41.12, maxZ: -39.88 },
+  { id: 'ne_sundial_bench', minX: 77.22, maxX: 77.95, minZ: -41.65, maxZ: -39.35 },
 ];
 
 /**
