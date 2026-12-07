@@ -816,6 +816,48 @@ export const MapJournalModal: React.FC = () => {
                         JL. STASIUN TIMUR · TABEBUYA
                       </text>
 
+                      {/* Pergola Bougenville Barat Daya Taman & Pendopo Timur Melati */}
+                      {(() => {
+                        const bp = toSvg(-88.5, 29.5);
+                        const ep = toSvg(44.5, 74.2);
+                        return (
+                          <>
+                            <g
+                              transform={`translate(${bp.sx}, ${bp.sy})`}
+                              className="cursor-pointer"
+                              onClick={() => {
+                                sfxEngine.play('interact');
+                                setCustomWaypoint({
+                                  label: 'Pergola Bougenville Taman Kota',
+                                  position: [-88.5, 0.06, 29.5],
+                                });
+                              }}
+                            >
+                              <circle r="5.5" fill="#db2777" fillOpacity="0.82" stroke="#fbcfe8" strokeWidth="1" />
+                              <text y="13" fill="rgba(251,207,232,0.85)" fontSize="6.8" textAnchor="middle">
+                                Pergola Bougenville
+                              </text>
+                            </g>
+                            <g
+                              transform={`translate(${ep.sx}, ${ep.sy})`}
+                              className="cursor-pointer"
+                              onClick={() => {
+                                sfxEngine.play('interact');
+                                setCustomWaypoint({
+                                  label: 'Pendopo Pancuran Bambu Timur Melati',
+                                  position: [44.5, 0.14, 74.2],
+                                });
+                              }}
+                            >
+                              <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#8f4a32" stroke="#fde68a" strokeWidth="1" />
+                              <text y="13" fill="rgba(253,230,138,0.8)" fontSize="6.8" textAnchor="middle">
+                                Pendopo Timur
+                              </text>
+                            </g>
+                          </>
+                        );
+                      })()}
+
                       {/* Dermaga Bambu & Lentera Sungai Selatan (Dekat Rumah Damar) */}
                       {(() => {
                         const dp = toSvg(-39.4, 68.5);

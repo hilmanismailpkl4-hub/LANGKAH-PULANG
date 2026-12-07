@@ -317,6 +317,9 @@ export function isPositionSheltered(x: number, y: number, z: number): boolean {
   if (x >= -79.9 && x <= -75.1 && z >= -53.5 && z <= -49.5) return true;
   // Pergola Taman Saku Tepi Sungai Utara
   if (x >= -37.8 && x <= -35.2 && z >= -41.2 && z <= -37.8) return true;
+  // Pendopo Serambi Timur Mushola Al-Ikhlas & Pergola Bougenville Barat Daya Taman
+  if (x >= 42.7 && x <= 46.3 && z >= 72.5 && z <= 75.9) return true;
+  if (x >= -90.2 && x <= -86.8 && z >= 28.0 && z <= 31.0) return true;
   return false;
 }
 
@@ -335,6 +338,7 @@ export function getSurfaceAtPosition(x: number, y: number, z: number): SurfaceTy
   if (x >= -70.4 && x <= -66.6 && z >= 55.2 && z <= 58.0) return 'wood';
   if (x >= -41.2 && x <= -38.2 && z >= 66.8 && z <= 70.2) return 'wood';
   if (x >= 25.5 && x <= 28.9 && z >= 55.4 && z <= 58.2) return 'wood';
+  if (x >= 42.8 && x <= 46.2 && z >= 72.6 && z <= 75.8) return 'wood';
   if (x < -58 && !(z > -7 && z < 7)) return 'grass';
   if (z > 53 && x > -34 && x < 48 && !(x >= -27 && x <= -13 && z >= 62 && z <= 74)) {
     if (Math.abs(x - -20) > 2.2) return 'grass';
@@ -714,6 +718,10 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'north_clock_plaza_bench', minX: 8.55, maxX: 10.65, minZ: -47.35, maxZ: -46.65 },
   // === 54. Dermaga Bambu & Bangku Senja Bantaran Sungai Selatan ===
   { id: 'south_river_deck_bench', minX: -39.88, maxX: -39.22, minZ: 68.0, maxZ: 69.7 },
+  // === 55. Pendopo Serambi Timur Mushola & Pergola Bougenville Barat Daya Taman ===
+  { id: 'east_melati_gazebo_bench', minX: 43.55, maxX: 45.45, minZ: 74.55, maxZ: 75.15 },
+  { id: 'east_melati_bamboo_basin', minX: 46.05, maxX: 47.45, minZ: 73.2, maxZ: 74.6 },
+  { id: 'sw_bougainvillea_bench', minX: -89.15, maxX: -88.55, minZ: 28.8, maxZ: 30.6 },
 ];
 
 /**

@@ -19,6 +19,7 @@ import { CityGeometry } from './CityGeometry';
 import { CityLife } from './CityLife';
 import { CraftAndPingPongLife } from './CraftAndPingPongLife';
 import { DogerChessAndKrlBoard } from './DogerChessAndKrlBoard';
+import { EastGazeboAndBougainvilleaNook } from './EastGazeboAndBougainvilleaNook';
 import { FishingAndFlowerLibrary } from './FishingAndFlowerLibrary';
 import { FloatingWaterLanterns } from './FloatingWaterLanterns';
 import { HomeKitchenAndParkNature } from './HomeKitchenAndParkNature';
@@ -128,6 +129,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   NorthwestRiverPocketPark,
   SoutheastHeritageSquareAndRuko,
   WestBoardwalkAndNorthPlaza,
+  EastGazeboAndBougainvilleaNook,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

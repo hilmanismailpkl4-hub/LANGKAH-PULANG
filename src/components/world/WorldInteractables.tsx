@@ -5943,6 +5943,85 @@ export const WorldInteractables: React.FC = () => {
       2.55,
     );
 
+    // === PENDOPO SERAMBI TIMUR MELATI & PERGOLA BOUGENVILLE BARAT DAYA TAMAN ===
+    consider(
+      {
+        id: 'sit_east_melati_gazebo',
+        kind: 'story_object',
+        label: 'Duduk Berteduh di Pendopo Serambi Timur Melati',
+        sublabel: 'Dekat Mushola Al-Ikhlas · Gemericik Pancuran Bambu',
+        position: [44.5, 0.14, 74.4],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Pendopo Serambi Timur Perumahan Melati',
+            seatPos: [44.5, 0.25, 74.75],
+            lookAt: [44.5, 1.2, 65.5],
+            standPos: [44.5, 0.14, 73.7],
+            seatYaw: Math.PI,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk tenang ditemani gemericik pancuran bambu di Pendopo Timur Melati... (WASD/E berdiri)');
+        },
+      },
+      2.45,
+    );
+
+    consider(
+      {
+        id: 'sit_sw_bougainvillea_pergola',
+        kind: 'story_object',
+        label: 'Duduk di Bawah Pergola Bunga Bougenville',
+        sublabel: 'Sudut Barat Daya Taman Kota · Rimbun Bunga Kertas',
+        position: [-88.6, 0.06, 29.7],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Pergola Bougenville Taman Kota',
+            seatPos: [-88.85, 0.18, 29.7],
+            lookAt: [-78.0, 1.3, 25.0],
+            standPos: [-87.95, 0.06, 29.7],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          store.showToast('Beristirahat teduh di bawah pergola bunga kertas Bougenville... (WASD/E berdiri)');
+        },
+      },
+      2.45,
+    );
+
+    consider(
+      {
+        id: 'activity_sw_park_poem',
+        kind: 'story_object',
+        label: 'Baca Plakat Puisi Taman: "Tentang Pulang Pelan-Pelan"',
+        sublabel: 'Pergola Bougenville Barat Daya Taman Kota',
+        position: [-87.45, 0.06, 28.95],
+        onInteract: () => {
+          sfxEngine.play('page');
+          if (!store.flags.includes('read_bougainvillea_poem')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['read_bougainvillea_poem'],
+              journalEntry: {
+                id: 'je_bougainvillea_poem',
+                title: 'Plakat Puisi di Bawah Rimbun Bougenville',
+                body: '"Bunga kertas tidak pernah tergesa menjadi pohon besar; ia cukup mekar ringan agar angin sore punya tempat singgah. Begitu pula manusia—tidak harus selalu menang untuk layak pulang."',
+                chapter: store.chapter,
+              },
+            });
+          }
+          store.showToast(
+            'Puisi Taman: "Tidak harus selalu menang untuk layak pulang — cukup hadir dengan hati yang jujur."',
+          );
+        },
+      },
+      2.35,
+    );
+
     consider(
       {
         id: 'sit_north_clock_plaza',
