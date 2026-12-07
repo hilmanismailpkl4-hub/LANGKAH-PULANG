@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpFromLine,
   Bell,
   Bike,
@@ -90,6 +92,8 @@ export const MobileTouchControls: React.FC = () => {
   const [sprintLocked, setSprintLocked] = useState(false);
   const [rimSprinting, setRimSprinting] = useState(false);
   const [autoWalkOn, setAutoWalkOn] = useState(false);
+  const [gasPressed, setGasPressed] = useState(false);
+  const [brakePressed, setBrakePressed] = useState(false);
 
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const activeTouchIdRef = useRef<number | null>(null);
@@ -121,17 +125,30 @@ export const MobileTouchControls: React.FC = () => {
     isRtBoardOpen ||
     isTelescopeOpen;
 
-  // Pastikan joystick kembali ke posisi netral jika modal terbuka tiba-tiba
+  // Pastikan joystick & pedal kendaraan kembali ke posisi netral jika modal terbuka atau turun dari kendaraan
   useEffect(() => {
     if (isBlocked) {
       activeTouchIdRef.current = null;
       setKnobOffset({ x: 0, y: 0 });
       setAutoWalkOn(false);
+      setGasPressed(false);
+      setBrakePressed(false);
       playerRuntime.touchInput.moveX = 0;
       playerRuntime.touchInput.moveZ = 0;
       playerRuntime.touchInput.autoWalk = false;
+      playerRuntime.touchInput.vehicleGasHeld = false;
+      playerRuntime.touchInput.vehicleBrakeHeld = false;
     }
   }, [isBlocked]);
+
+  useEffect(() => {
+    if (!isRidingScooter && !isRidingBicycle) {
+      setGasPressed(false);
+      setBrakePressed(false);
+      playerRuntime.touchInput.vehicleGasHeld = false;
+      playerRuntime.touchInput.vehicleBrakeHeld = false;
+    }
+  }, [isRidingScooter, isRidingBicycle]);
 
   useEffect(() => {
     playerRuntime.touchInput.sprint = sprintLocked;
@@ -392,16 +409,89 @@ export const MobileTouchControls: React.FC = () => {
               </button>
             )}
 
-            {/* Tombol Aksi Khusus Kendaraan / Memancing / Layangan */}
+            {/* Tombol Aksi Khusus Kendaraan: Kamera, Klakson/Bel, Parkir & Pedal Rem/Mundur */}
             {inVehicle && (
-              <button
-                type="button"
-                onClick={() => dispatchVirtualKey('Space')}
-                className="flex items-center gap-1.5 rounded-full border border-amber-300/55 bg-dusk-950/80 px-3.5 py-2 text-[11px] font-semibold text-amber-200 shadow-lg backdrop-blur-md active:scale-95"
-              >
-                <Bell className="h-3.5 w-3.5" />
-                <span>{isRidingBicycle ? 'Bel Kring' : 'Klakson'}</span>
-              </button>
+              <>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8, hapticsEnabled);
+                      dispatchVirtualKey('KeyC');
+                    }}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/75 text-warm-100 shadow backdrop-blur-md active:scale-90"
+                    aria-label="Pusatkan Kamera Kendaraan"
+                    title="Pusatkan Kamera"
+                  >
+                    <Crosshair className="h-4 w-4 text-warm-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(10, hapticsEnabled);
+                      dispatchVirtualKey('Space');
+                    }}
+                    className="flex h-10 items-center gap-1.5 rounded-full border border-amber-300/55 bg-dusk-950/80 px-3 text-[11px] font-semibold text-amber-200 shadow-lg backdrop-blur-md active:scale-95"
+                  >
+                    <Bell className="h-3.5 w-3.5" />
+                    <span>{isRidingBicycle ? 'Bel' : 'Klakson'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(14, hapticsEnabled);
+                      dispatchVirtualKey('KeyE');
+                    }}
+                    className="flex h-10 items-center gap-1.5 rounded-full border border-warm-300/60 bg-dusk-950/85 px-3 text-[11px] font-bold text-warm-100 shadow-lg backdrop-blur-md active:scale-95"
+                  >
+                    <Bike className="h-3.5 w-3.5 text-warm-300" />
+                    <span>Parkir</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onTouchStart={(e) => {
+                    e.stopPropagation();
+                    triggerHaptic(10, hapticsEnabled);
+                    setBrakePressed(true);
+                    playerRuntime.touchInput.vehicleBrakeHeld = true;
+                  }}
+                  onTouchEnd={(e) => {
+                    e.stopPropagation();
+                    setBrakePressed(false);
+                    playerRuntime.touchInput.vehicleBrakeHeld = false;
+                  }}
+                  onTouchCancel={(e) => {
+                    e.stopPropagation();
+                    setBrakePressed(false);
+                    playerRuntime.touchInput.vehicleBrakeHeld = false;
+                  }}
+                  onMouseDown={() => {
+                    setBrakePressed(true);
+                    playerRuntime.touchInput.vehicleBrakeHeld = true;
+                  }}
+                  onMouseUp={() => {
+                    setBrakePressed(false);
+                    playerRuntime.touchInput.vehicleBrakeHeld = false;
+                  }}
+                  onMouseLeave={() => {
+                    if (brakePressed) {
+                      setBrakePressed(false);
+                      playerRuntime.touchInput.vehicleBrakeHeld = false;
+                    }
+                  }}
+                  className={`flex h-[56px] w-[58px] flex-col items-center justify-center rounded-2xl border-2 shadow-xl backdrop-blur-md transition active:scale-95 ${
+                    brakePressed
+                      ? 'border-rose-300 bg-rose-500/90 text-white'
+                      : 'border-rose-300/45 bg-dusk-950/80 text-rose-200'
+                  }`}
+                  aria-label="Rem atau Mundur"
+                >
+                  <ArrowDown className="h-4 w-4" />
+                  <span className="text-[9.5px] font-bold">REM</span>
+                </button>
+              </>
             )}
 
             {isFishing && (
@@ -431,15 +521,52 @@ export const MobileTouchControls: React.FC = () => {
             )}
           </div>
 
-          {/* Tombol Aksi Utama Besar Kanan Bawah (68px) */}
+          {/* Tombol Aksi Utama Besar Kanan Bawah (68px): Pedal GAS saat berkendara, Berdiri, atau Interaksi */}
           {inVehicle ? (
             <button
               type="button"
-              onClick={() => dispatchVirtualKey('KeyE')}
-              className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 border-warm-300/70 bg-dusk-950/82 text-warm-100 shadow-2xl backdrop-blur-md active:scale-95"
+              onTouchStart={(e) => {
+                e.stopPropagation();
+                triggerHaptic(10, hapticsEnabled);
+                setGasPressed(true);
+                playerRuntime.touchInput.vehicleGasHeld = true;
+              }}
+              onTouchEnd={(e) => {
+                e.stopPropagation();
+                setGasPressed(false);
+                playerRuntime.touchInput.vehicleGasHeld = false;
+              }}
+              onTouchCancel={(e) => {
+                e.stopPropagation();
+                setGasPressed(false);
+                playerRuntime.touchInput.vehicleBrakeHeld = false;
+                playerRuntime.touchInput.vehicleGasHeld = false;
+              }}
+              onMouseDown={() => {
+                setGasPressed(true);
+                playerRuntime.touchInput.vehicleGasHeld = true;
+              }}
+              onMouseUp={() => {
+                setGasPressed(false);
+                playerRuntime.touchInput.vehicleGasHeld = false;
+              }}
+              onMouseLeave={() => {
+                if (gasPressed) {
+                  setGasPressed(false);
+                  playerRuntime.touchInput.vehicleGasHeld = false;
+                }
+              }}
+              className={`flex h-[68px] w-[68px] flex-col items-center justify-center rounded-2xl border-2 shadow-2xl backdrop-blur-md transition active:scale-95 ${
+                gasPressed
+                  ? 'border-emerald-200 bg-emerald-400 text-dusk-950 ring-4 ring-emerald-300/35'
+                  : 'border-emerald-300/65 bg-dusk-950/85 text-emerald-200'
+              }`}
+              aria-label={isRidingBicycle ? 'Kayuh Maju' : 'Tarik Gas Maju'}
             >
-              <Bike className="h-5 w-5 text-warm-300" />
-              <span className="mt-0.5 text-[10px] font-bold">Parkir</span>
+              <ArrowUp className="h-5 w-5" />
+              <span className="mt-0.5 text-[10.5px] font-extrabold">
+                {isRidingBicycle ? 'KAYUH' : 'GAS'}
+              </span>
             </button>
           ) : inActivity ? (
             <button

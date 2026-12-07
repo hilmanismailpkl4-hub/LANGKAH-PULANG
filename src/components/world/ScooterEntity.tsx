@@ -20,9 +20,11 @@ interface ScooterEntityProps {
  */
 export const ScooterEntity: React.FC<ScooterEntityProps> = ({ timeOfDay, settings }) => {
   const isLit = timeOfDay !== 'morning';
+  const isNightBeam = timeOfDay === 'night' || timeOfDay === 'rain_dusk';
   const textures = useMemo(() => getProceduralTextures(), []);
   const catFed = useGameStore((s) => s.catFed);
   const paperBoatsCount = useGameStore((s) => s.paperBoatsLaunched);
+  const isRidingScooter = useGameStore((s) => s.isRidingScooter);
 
   const rootRef = useRef<THREE.Group>(null);
   const bodyLeanRef = useRef<THREE.Group>(null);
@@ -201,16 +203,16 @@ export const ScooterEntity: React.FC<ScooterEntityProps> = ({ timeOfDay, setting
               <boxGeometry args={[0.14, 0.08, 0.04]} />
               <meshStandardMaterial color="#1d2026" />
             </mesh>
-            {/* Lampu Depan LED + Halo */}
+            {/* Lampu Depan LED + Halo + Sorot Jalan Malam */}
             <mesh position={[0, 0.16, 0.11]}>
               <boxGeometry args={[0.24, 0.13, 0.05]} />
               <meshStandardMaterial
                 color="#fff9e3"
                 emissive="#ffebb3"
-                emissiveIntensity={isLit || playerRuntime.scooter.isRiding ? 3.4 : 0.4}
+                emissiveIntensity={isLit || isRidingScooter ? 3.6 : 0.4}
               />
             </mesh>
-            {(isLit || playerRuntime.scooter.isRiding) && settings.cinematicGlow && (
+            {(isLit || isRidingScooter) && settings.cinematicGlow && (
               <sprite position={[0, 0.16, 0.24]} scale={[1.5, 1.5, 1]}>
                 <spriteMaterial
                   map={textures.glowSprite}
@@ -221,6 +223,37 @@ export const ScooterEntity: React.FC<ScooterEntityProps> = ({ timeOfDay, setting
                   depthWrite={false}
                 />
               </sprite>
+            )}
+            {isNightBeam && (isRidingScooter || settings.cinematicGlow) && (
+              <group>
+                {/* Sorot kerucut lampu depan lembut menembus kabut senja/malam */}
+                <mesh position={[0, -0.24, 2.35]} rotation={[Math.PI / 2 + 0.17, 0, 0]}>
+                  <coneGeometry args={[1.15, 4.4, 14, 1, true]} />
+                  <meshBasicMaterial
+                    color="#ffe7a3"
+                    transparent
+                    opacity={isRidingScooter ? 0.11 : 0.055}
+                    side={THREE.DoubleSide}
+                    blending={THREE.AdditiveBlending}
+                    depthWrite={false}
+                  />
+                </mesh>
+                {/* Pendar cahaya hangat di aspal depan ban */}
+                <mesh position={[0, -0.89, 3.35]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <planeGeometry args={[2.7, 4.8]} />
+                  <meshBasicMaterial
+                    map={textures.glowSprite}
+                    color="#ffe39b"
+                    transparent
+                    opacity={isRidingScooter ? 0.34 : 0.16}
+                    blending={THREE.AdditiveBlending}
+                    depthWrite={false}
+                  />
+                </mesh>
+                {isRidingScooter && settings.graphicsQuality !== 'potato' && (
+                  <pointLight position={[0, 0.1, 2.6]} color="#ffe5a3" intensity={2.4} distance={13} decay={1.7} />
+                )}
+              </group>
             )}
           </group>
         </group>

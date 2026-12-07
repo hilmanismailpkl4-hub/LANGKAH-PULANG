@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { playerRuntime } from '../../store/playerRuntime';
+import { useGameStore } from '../../store/useGameStore';
 import { GameSettings, TimeOfDay } from '../../types/game';
 import { getProceduralTextures } from './proceduralTextures';
 
@@ -16,6 +17,8 @@ interface BicycleEntityProps {
  */
 export const BicycleEntity: React.FC<BicycleEntityProps> = ({ timeOfDay, settings }) => {
   const isLit = timeOfDay !== 'morning';
+  const isNightBeam = timeOfDay === 'night' || timeOfDay === 'rain_dusk';
+  const isRidingBicycle = useGameStore((s) => s.isRidingBicycle);
   const textures = useMemo(() => getProceduralTextures(), []);
 
   const rootRef = useRef<THREE.Group>(null);
@@ -218,7 +221,7 @@ export const BicycleEntity: React.FC<BicycleEntityProps> = ({ timeOfDay, setting
             </mesh>
           </group>
 
-          {/* Lampu Depan Bundar Retro + Halo */}
+          {/* Lampu Depan Bundar Retro + Halo + Sorot Jalan Malam */}
           <mesh position={[0, 0.06, 0.16]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.055, 0.045, 0.09, 12]} />
             <meshStandardMaterial color="#cfd6e0" metalness={0.8} roughness={0.25} />
@@ -228,10 +231,10 @@ export const BicycleEntity: React.FC<BicycleEntityProps> = ({ timeOfDay, setting
             <meshStandardMaterial
               color="#fff8d6"
               emissive="#ffe294"
-              emissiveIntensity={isLit || playerRuntime.bicycle.isRiding ? 3.2 : 0.35}
+              emissiveIntensity={isLit || isRidingBicycle ? 3.4 : 0.35}
             />
           </mesh>
-          {(isLit || playerRuntime.bicycle.isRiding) && settings.cinematicGlow && (
+          {(isLit || isRidingBicycle) && settings.cinematicGlow && (
             <sprite position={[0, 0.06, 0.32]} scale={[1.25, 1.25, 1]}>
               <spriteMaterial
                 map={textures.glowSprite}
@@ -242,6 +245,35 @@ export const BicycleEntity: React.FC<BicycleEntityProps> = ({ timeOfDay, setting
                 depthWrite={false}
               />
             </sprite>
+          )}
+          {isNightBeam && isRidingBicycle && (
+            <group>
+              <mesh position={[0, -0.22, 2.05]} rotation={[Math.PI / 2 + 0.18, 0, 0]}>
+                <coneGeometry args={[0.92, 3.6, 12, 1, true]} />
+                <meshBasicMaterial
+                  color="#ffe49c"
+                  transparent
+                  opacity={0.095}
+                  side={THREE.DoubleSide}
+                  blending={THREE.AdditiveBlending}
+                  depthWrite={false}
+                />
+              </mesh>
+              <mesh position={[0, -0.68, 2.8]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[2.1, 3.8]} />
+                <meshBasicMaterial
+                  map={textures.glowSprite}
+                  color="#ffe296"
+                  transparent
+                  opacity={0.28}
+                  blending={THREE.AdditiveBlending}
+                  depthWrite={false}
+                />
+              </mesh>
+              {settings.graphicsQuality !== 'potato' && (
+                <pointLight position={[0, 0.08, 2.2]} color="#ffe5a3" intensity={1.9} distance={10.5} decay={1.8} />
+              )}
+            </group>
           )}
         </group>
       </group>

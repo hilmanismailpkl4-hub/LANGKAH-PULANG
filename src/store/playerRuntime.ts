@@ -242,13 +242,15 @@ export const playerRuntime = {
   trainPhase: 'approaching' as 'approaching' | 'boarding' | 'departing' | 'away',
   trainDwellTimer: 0,
 
-  // Input kontrol sentuh layar HP (Virtual Joystick kiri + tombol Lari, Jalan Otomatis & Lompat)
+  // Input kontrol sentuh layar HP (Virtual Joystick kiri + pedal Gas/Rem kendaraan + tombol Lari, Jalan Otomatis & Lompat)
   touchInput: {
     moveX: 0,
     moveZ: 0,
     sprint: false,
     autoWalk: false,
     jumpQueued: false,
+    vehicleGasHeld: false,
+    vehicleBrakeHeld: false,
   },
 
   // Telemetri & throttle performa 3D real-time (tanpa React re-render per frame!)
@@ -293,6 +295,8 @@ export function setRuntimePosition(pos: [number, number, number], rot?: number) 
   playerRuntime.touchInput.moveX = 0;
   playerRuntime.touchInput.moveZ = 0;
   playerRuntime.touchInput.autoWalk = false;
+  playerRuntime.touchInput.vehicleGasHeld = false;
+  playerRuntime.touchInput.vehicleBrakeHeld = false;
   playerRuntime.teleportPending = { pos: [pos[0], pos[1], pos[2]], rot };
   playerRuntime.companions.snapPending = true;
   playerRuntime.companions.trail.length = 0;

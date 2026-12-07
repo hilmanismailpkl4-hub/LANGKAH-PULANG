@@ -79,13 +79,31 @@ function langkahPulangBuildMetaPlugin(): Plugin {
 }
 
 /**
- * Pengoptimal Barrel Import lucide-react (setara Next.js optimizePackageImports):
- * Mengubah import { Play, Map as MapIcon } from 'lucide-react' langsung ke file ikon spesifiknya
- * sehingga Rollup hanya memproses ~50 ikon yang dipakai (bukan 1.550+ file ikon tidak terpakai),
- * memangkas pemakaian RAM build >350 MB & mempercepat waktu build hingga 3× lipat!
+ * Pengoptimal Barrel Import (setara Next.js optimizePackageImports):
+ * Mengubah import dari barrel raksasa (`lucide-react` 1.550+ file, `@react-three/drei` 138 modul,
+ * `three-stdlib` 300+ loader/shader, dan `@react-three/postprocessing`) langsung ke berkas spesifiknya
+ * sehingga Rollup tidak perlu mem-parsing ratusan modul tak terpakai ke AST RAM!
  */
 function lucideBarrelOptimizerPlugin(): Plugin {
   const iconFileBySymbol = new Map<string, string>();
+  const directNamedExports: Record<string, Record<string, string>> = {
+    '@react-three/drei': {
+      Environment: 'node_modules/@react-three/drei/core/Environment.js',
+      Lightformer: 'node_modules/@react-three/drei/core/Lightformer.js',
+    },
+    'three-stdlib': {
+      GroundProjectedEnv: 'node_modules/three-stdlib/objects/GroundProjectedEnv.js',
+      RGBELoader: 'node_modules/three-stdlib/loaders/RGBELoader.js',
+      EXRLoader: 'node_modules/three-stdlib/loaders/EXRLoader.js',
+      isWebGL2Available: 'node_modules/three-stdlib/misc/WebGL.js',
+    },
+    '@react-three/postprocessing': {
+      EffectComposer: 'node_modules/@react-three/postprocessing/dist/EffectComposer.js',
+      Bloom: 'node_modules/@react-three/postprocessing/dist/effects/Bloom.js',
+      HueSaturation: 'node_modules/@react-three/postprocessing/dist/effects/HueSaturation.js',
+      Vignette: 'node_modules/@react-three/postprocessing/dist/effects/Vignette.js',
+    },
+  };
 
   return {
     name: 'langkah-pulang-lucide-optimizer',
@@ -111,34 +129,78 @@ function lucideBarrelOptimizerPlugin(): Plugin {
       }
     },
     transform(code, id) {
-      if (iconFileBySymbol.size === 0) return null;
       const norm = id.replace(/\\/g, '/');
-      if (!norm.includes('/src/') || !code.includes('lucide-react')) return null;
-
       let changed = false;
-      const rewritten = code.replace(
-        /import\s*\{([^}]+)\}\s*from\s*['"]lucide-react['"]\s*;?/g,
-        (full, inner: string) => {
-          const parts = inner
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean);
-          const lines: string[] = [];
-          for (const part of parts) {
-            if (part.startsWith('type ')) return full;
-            const asMatch = /^([A-Za-z0-9_]+)(?:\s+as\s+([A-Za-z0-9_]+))?$/.exec(part);
-            if (!asMatch) return full;
-            const imported = asMatch[1];
-            const local = asMatch[2] || imported;
-            const targetPath = iconFileBySymbol.get(imported);
-            if (!targetPath) return full;
-            lines.push(`import ${local} from '${targetPath}';`);
-          }
-          if (lines.length === 0) return full;
-          changed = true;
-          return lines.join('\n');
-        },
-      );
+      let rewritten = code;
+
+      // 1. Direct named submodule rewrite untuk @react-three/drei, three-stdlib (di dalam drei & postprocessing), dan @react-three/postprocessing
+      if (
+        (norm.includes('/src/') ||
+          norm.includes('/node_modules/@react-three/drei/core/') ||
+          norm.includes('/node_modules/@react-three/postprocessing/')) &&
+        (rewritten.includes('@react-three/drei') ||
+          rewritten.includes('three-stdlib') ||
+          rewritten.includes('@react-three/postprocessing'))
+      ) {
+        rewritten = rewritten.replace(
+          /import\s*\{([^}]+)\}\s*from\s*['"](@react-three\/drei|three-stdlib|@react-three\/postprocessing)['"]\s*;?/g,
+          (full, inner: string, pkgName: string) => {
+            const table = directNamedExports[pkgName];
+            if (!table) return full;
+            const parts = inner
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const lines: string[] = [];
+            for (const part of parts) {
+              if (part.startsWith('type ')) return full;
+              const asMatch = /^([A-Za-z0-9_]+)(?:\s+as\s+([A-Za-z0-9_]+))?$/.exec(part);
+              if (!asMatch) return full;
+              const imported = asMatch[1];
+              const local = asMatch[2] || imported;
+              const relTarget = table[imported];
+              if (!relTarget) return full;
+              const absTarget = path.resolve(process.cwd(), relTarget).replace(/\\/g, '/');
+              if (!fs.existsSync(absTarget)) return full;
+              lines.push(
+                local === imported
+                  ? `import { ${imported} } from '${absTarget}';`
+                  : `import { ${imported} as ${local} } from '${absTarget}';`,
+              );
+            }
+            if (lines.length === 0) return full;
+            changed = true;
+            return lines.join('\n');
+          },
+        );
+      }
+
+      // 2. Direct icon file rewrite untuk lucide-react di src/
+      if (iconFileBySymbol.size > 0 && norm.includes('/src/') && rewritten.includes('lucide-react')) {
+        rewritten = rewritten.replace(
+          /import\s*\{([^}]+)\}\s*from\s*['"]lucide-react['"]\s*;?/g,
+          (full, inner: string) => {
+            const parts = inner
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            const lines: string[] = [];
+            for (const part of parts) {
+              if (part.startsWith('type ')) return full;
+              const asMatch = /^([A-Za-z0-9_]+)(?:\s+as\s+([A-Za-z0-9_]+))?$/.exec(part);
+              if (!asMatch) return full;
+              const imported = asMatch[1];
+              const local = asMatch[2] || imported;
+              const targetPath = iconFileBySymbol.get(imported);
+              if (!targetPath) return full;
+              lines.push(`import ${local} from '${targetPath}';`);
+            }
+            if (lines.length === 0) return full;
+            changed = true;
+            return lines.join('\n');
+          },
+        );
+      }
 
       return changed ? { code: rewritten, map: null } : null;
     },
@@ -151,6 +213,7 @@ export default defineConfig({
     target: 'es2020',
     chunkSizeWarningLimit: 2800,
     rollupOptions: {
+      maxParallelFileOps: 2,
       output: {
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');

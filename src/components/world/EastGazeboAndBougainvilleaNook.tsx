@@ -206,3 +206,4 @@ export const EastGazeboAndBougainvilleaNook: React.FC<EastGazeboAndBougainvillea
     </group>
   );
 };
+

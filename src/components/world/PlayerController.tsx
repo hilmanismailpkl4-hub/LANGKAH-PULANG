@@ -337,6 +337,11 @@ export const PlayerController: React.FC = () => {
         } else if (code === 'KeyZ') {
           e.preventDefault();
           state.setZenMode(!state.isZenMode);
+        } else if (code === 'KeyC') {
+          e.preventDefault();
+          playerRuntime.cameraYaw = playerRuntime.scooter.yaw + Math.PI;
+          playerRuntime.cameraPitch = 0.28;
+          sfxEngine.play('switch');
         }
         return;
       }
@@ -358,6 +363,11 @@ export const PlayerController: React.FC = () => {
         } else if (code === 'KeyZ') {
           e.preventDefault();
           state.setZenMode(!state.isZenMode);
+        } else if (code === 'KeyC') {
+          e.preventDefault();
+          playerRuntime.cameraYaw = playerRuntime.bicycle.yaw + Math.PI;
+          playerRuntime.cameraPitch = 0.28;
+          sfxEngine.play('switch');
         }
         return;
       }
@@ -850,8 +860,22 @@ export const PlayerController: React.FC = () => {
         !store.isPhotoMode;
 
       const touch = playerRuntime.touchInput;
-      const gas = canDrive && (keys['KeyW'] || keys['ArrowUp'] || touch.moveZ < -0.18) ? 1 : 0;
-      const brake = canDrive && (keys['KeyS'] || keys['ArrowDown'] || touch.moveZ > 0.22) ? 1 : 0;
+      const gas =
+        canDrive &&
+        (keys['KeyW'] ||
+          keys['ArrowUp'] ||
+          touch.vehicleGasHeld ||
+          (!touch.vehicleBrakeHeld && touch.moveZ < -0.18))
+          ? 1
+          : 0;
+      const brake =
+        canDrive &&
+        (keys['KeyS'] ||
+          keys['ArrowDown'] ||
+          touch.vehicleBrakeHeld ||
+          (!touch.vehicleGasHeld && touch.moveZ > 0.22))
+          ? 1
+          : 0;
       const kbSteer = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
       const steerIn = canDrive
         ? THREE.MathUtils.clamp(kbSteer - touch.moveX, -1, 1)
@@ -1000,8 +1024,22 @@ export const PlayerController: React.FC = () => {
         !store.isPhotoMode;
 
       const touch = playerRuntime.touchInput;
-      const pedalFwd = canRide && (keys['KeyW'] || keys['ArrowUp'] || touch.moveZ < -0.18) ? 1 : 0;
-      const brakeRev = canRide && (keys['KeyS'] || keys['ArrowDown'] || touch.moveZ > 0.22) ? 1 : 0;
+      const pedalFwd =
+        canRide &&
+        (keys['KeyW'] ||
+          keys['ArrowUp'] ||
+          touch.vehicleGasHeld ||
+          (!touch.vehicleBrakeHeld && touch.moveZ < -0.18))
+          ? 1
+          : 0;
+      const brakeRev =
+        canRide &&
+        (keys['KeyS'] ||
+          keys['ArrowDown'] ||
+          touch.vehicleBrakeHeld ||
+          (!touch.vehicleGasHeld && touch.moveZ > 0.22))
+          ? 1
+          : 0;
       const kbSteer = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0);
       const steerIn = canRide
         ? THREE.MathUtils.clamp(kbSteer - touch.moveX, -1, 1)
