@@ -3,6 +3,7 @@ import {
   ArrowUpFromLine,
   Bell,
   Bike,
+  Crosshair,
   Footprints,
   Hand,
   LogOut,
@@ -21,6 +22,19 @@ function dispatchVirtualKey(code: string) {
   window.setTimeout(() => {
     window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
   }, 40);
+}
+
+function resolveShortActionVerb(label?: string): string {
+  if (!label) return 'Dekati';
+  const low = label.toLowerCase();
+  if (low.includes('bicara') || low.includes('sapa') || low.includes('obrol') || low.includes('tanya')) return 'Bicara';
+  if (low.includes('duduk') || low.includes('rebahan') || low.includes('istirahat')) return 'Duduk';
+  if (low.includes('kendarai') || low.includes('kayuh') || low.includes('naik') || low.includes('ojek')) return 'Naik';
+  if (low.includes('pesan') || low.includes('jajan') || low.includes('masak') || low.includes('seduh')) return 'Pesan';
+  if (low.includes('baca') || low.includes('lihat surat')) return 'Baca';
+  if (low.includes('buka') || low.includes('masuk')) return 'Buka';
+  if (low.includes('main') || low.includes('petik') || low.includes('pancing')) return 'Main';
+  return 'Periksa';
 }
 
 /**
@@ -74,6 +88,7 @@ export const MobileTouchControls: React.FC = () => {
 
   const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
   const [sprintLocked, setSprintLocked] = useState(false);
+  const [rimSprinting, setRimSprinting] = useState(false);
   const [autoWalkOn, setAutoWalkOn] = useState(false);
 
   const stickBaseRef = useRef<HTMLDivElement>(null);
@@ -132,14 +147,17 @@ export const MobileTouchControls: React.FC = () => {
     const cy = rect.top + rect.height / 2;
     let dx = clientX - cx;
     let dy = clientY - cy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxRadius) {
-      dx = (dx / dist) * maxRadius;
-      dy = (dy / dist) * maxRadius;
+    const rawDist = Math.hypot(dx, dy);
+    const isPushingRim = rawDist > maxRadius * 0.86;
+    if (rawDist > maxRadius) {
+      dx = (dx / rawDist) * maxRadius;
+      dy = (dy / rawDist) * maxRadius;
     }
     setKnobOffset({ x: dx, y: dy });
+    setRimSprinting(isPushingRim);
     playerRuntime.touchInput.moveX = dx / maxRadius;
     playerRuntime.touchInput.moveZ = dy / maxRadius;
+    playerRuntime.touchInput.sprint = sprintLocked || isPushingRim;
 
     if (dy > maxRadius * 0.4 && autoWalkOn) {
       setAutoWalkOn(false);
@@ -147,7 +165,7 @@ export const MobileTouchControls: React.FC = () => {
     }
 
     // Jika sedang duduk/memancing/layangan lalu menggeser joystick jauh, otomatis berdiri seperti WASD
-    if ((isSitting || isFishing || isFlyingKite) && dist > maxRadius * 0.55) {
+    if ((isSitting || isFishing || isFlyingKite) && rawDist > maxRadius * 0.55) {
       dispatchVirtualKey('KeyW');
     }
   };
@@ -155,8 +173,10 @@ export const MobileTouchControls: React.FC = () => {
   const resetStick = () => {
     activeTouchIdRef.current = null;
     setKnobOffset({ x: 0, y: 0 });
+    setRimSprinting(false);
     playerRuntime.touchInput.moveX = 0;
     playerRuntime.touchInput.moveZ = 0;
+    playerRuntime.touchInput.sprint = sprintLocked;
   };
 
   const handleStickTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -245,33 +265,45 @@ export const MobileTouchControls: React.FC = () => {
             </div>
           )}
 
-          {/* Basis Joystick 112px (touch-none agar multi-touch kamera kanan bebas digeser bersamaan!) */}
+          {/* Area Tangkap Ibu Jari Kiri Lega (mencegah jempol meleset memutar kamera saat mulai berjalan!) */}
           <div
-            ref={stickBaseRef}
             onTouchStart={handleStickTouchStart}
             onTouchMove={handleStickTouchMove}
             onTouchEnd={handleStickTouchEnd}
             onTouchCancel={handleStickTouchEnd}
             style={{ touchAction: 'none' }}
-            className="relative flex h-[112px] w-[112px] touch-none items-center justify-center rounded-full border-2 border-warm-200/25 bg-dusk-950/45 shadow-2xl backdrop-blur-sm"
+            className="-m-3 p-3 touch-none"
           >
-            {/* Penanda Arah Halus */}
-            <span className="pointer-events-none absolute top-1.5 text-[9px] font-bold text-warm-200/45">
-              {inVehicle ? 'GAS' : '▲'}
-            </span>
-            <span className="pointer-events-none absolute bottom-1.5 text-[9px] font-bold text-warm-200/45">
-              {inVehicle ? 'REM' : '▼'}
-            </span>
-            <span className="pointer-events-none absolute left-2 text-[9px] font-bold text-warm-200/40">◀</span>
-            <span className="pointer-events-none absolute right-2 text-[9px] font-bold text-warm-200/40">▶</span>
-
-            {/* Knob Thumbstick */}
             <div
-              className="pointer-events-none h-11 w-11 rounded-full border-2 border-warm-200/70 bg-warm-300/75 shadow-lg"
-              style={{
-                transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
-              }}
-            />
+              ref={stickBaseRef}
+              className={`relative flex h-[112px] w-[112px] items-center justify-center rounded-full border-2 bg-dusk-950/45 shadow-2xl backdrop-blur-sm transition-colors ${
+                (sprintLocked || rimSprinting) && !inVehicle
+                  ? 'border-amber-300/60 ring-2 ring-amber-300/20'
+                  : 'border-warm-200/25'
+              }`}
+            >
+              {/* Penanda Arah Halus */}
+              <span className="pointer-events-none absolute top-1.5 text-[9px] font-bold text-warm-200/45">
+                {inVehicle ? 'GAS' : '▲'}
+              </span>
+              <span className="pointer-events-none absolute bottom-1.5 text-[9px] font-bold text-warm-200/45">
+                {inVehicle ? 'REM' : '▼'}
+              </span>
+              <span className="pointer-events-none absolute left-2 text-[9px] font-bold text-warm-200/40">◀</span>
+              <span className="pointer-events-none absolute right-2 text-[9px] font-bold text-warm-200/40">▶</span>
+
+              {/* Knob Thumbstick */}
+              <div
+                className={`pointer-events-none h-11 w-11 rounded-full border-2 shadow-lg transition-colors ${
+                  (sprintLocked || rimSprinting) && !inVehicle
+                    ? 'border-amber-100 bg-amber-300/85'
+                    : 'border-warm-200/70 bg-warm-300/75'
+                }`}
+                style={{
+                  transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
+                }}
+              />
+            </div>
           </div>
         </div>
 
@@ -316,14 +348,28 @@ export const MobileTouchControls: React.FC = () => {
               )}
 
               {!inVehicle && !inActivity && (
-                <button
-                  type="button"
-                  onClick={() => dispatchVirtualKey('KeyF')}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/65 text-warm-100 shadow backdrop-blur-md active:scale-90"
-                  aria-label="Lambaikan Tangan"
-                >
-                  <Hand className="h-4 w-4" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8, hapticsEnabled);
+                      dispatchVirtualKey('KeyC');
+                    }}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/65 text-warm-100 shadow backdrop-blur-md active:scale-90"
+                    aria-label="Pusatkan Kamera di Belakang Damar"
+                    title="Pusatkan Kamera"
+                  >
+                    <Crosshair className="h-4 w-4 text-warm-300" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => dispatchVirtualKey('KeyF')}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/65 text-warm-100 shadow backdrop-blur-md active:scale-90"
+                    aria-label="Lambaikan Tangan"
+                  >
+                    <Hand className="h-4 w-4" />
+                  </button>
+                </>
               )}
             </div>
 
@@ -422,7 +468,7 @@ export const MobileTouchControls: React.FC = () => {
             >
               <Sparkles className="h-5 w-5" />
               <span className="mt-0.5 text-[10px] font-bold">
-                {interactPrompt ? 'Aksi' : 'Dekati'}
+                {resolveShortActionVerb(interactPrompt?.label)}
               </span>
             </button>
           )}
