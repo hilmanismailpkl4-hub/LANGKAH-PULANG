@@ -1,4 +1,4 @@
-import { DialogueScript } from '../types/game';
+import { DialogueScript, LocationId } from '../types/game';
 
 export interface BagItemDef {
   id: string;
@@ -7,9 +7,35 @@ export interface BagItemDef {
   subtitle: string;
   description: string;
   monologue: string;
-  iconType: 'wallet' | 'keys' | 'pick' | 'notebook' | 'cassette_1997' | 'draft_letter' | 'sewing_letter' | 'paddy_seed' | 'tabebuya_petal' | 'recipe_card' | 'crayon_boat' | 'icecream' | 'flower' | 'bookmark' | 'tea' | 'coffee' | 'archive_key' | 'sketchbook' | 'ginger' | 'capo';
+  iconType:
+    | 'wallet'
+    | 'keys'
+    | 'pick'
+    | 'notebook'
+    | 'cassette_1997'
+    | 'draft_letter'
+    | 'sewing_letter'
+    | 'paddy_seed'
+    | 'tabebuya_petal'
+    | 'recipe_card'
+    | 'crayon_boat'
+    | 'icecream'
+    | 'flower'
+    | 'star_fable'
+    | 'bookmark'
+    | 'tea'
+    | 'coffee'
+    | 'archive_key'
+    | 'sketchbook'
+    | 'ginger'
+    | 'capo';
   giftTarget?: 'kira' | 'nadia';
   giftDialogueId?: string;
+  deliveryTarget?: {
+    recipientLabel: string;
+    locationId: LocationId;
+    pos: [number, number, number];
+  };
 }
 
 export const ALL_BAG_ITEMS: BagItemDef[] = [
@@ -135,6 +161,17 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     giftDialogueId: 'gift_nadia_flower',
   },
   {
+    id: 'item_ratna_star_fable',
+    name: 'Buklet Dongeng "Perahu Bintang" (1998)',
+    category: 'hadiah',
+    subtitle: 'Titipan Pak Darman & Mendiang Bu Ratna untuk Kira',
+    description: 'Buklet cerita anak tipis bergambar perahu kertas bercahaya di langit malam, dulu sering dibacakan Bu Ratna di kelas SD Kota Lama.',
+    monologue: 'Kata Pak Darman, pulang membawa satu dongeng kecil akan membuat suara kita jauh lebih lembut saat menyapa anak di rumah.',
+    iconType: 'star_fable',
+    giftTarget: 'kira',
+    giftDialogueId: 'gift_kira_ratna_fable',
+  },
+  {
     id: 'item_darman_bookmark',
     name: 'Pembatas Buku Bunga Kering',
     category: 'misi',
@@ -142,6 +179,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Pembatas buku dengan tulisan tangan mendiang istri Pak Darman yang ditemukan di bawah bangku Taman Danau.',
     monologue: 'Kertas tipis yang menyimpan seluruh cinta dan penyesalan seseorang. Aku harus segera mengembalikannya.',
     iconType: 'bookmark',
+    deliveryTarget: {
+      recipientLabel: 'Pak Darman di Stasiun Kereta Tua Senja',
+      locationId: 'stasiun_tua',
+      pos: [76.2, 0.1, -4.0],
+    },
   },
   {
     id: 'item_nenek_tea',
@@ -151,6 +193,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Gelas teh melati hangat yang baru diseduh Mbak Lilis dari Kios 24 Jam Harmoni.',
     monologue: 'Masih hangat di telapak tangan. Semoga Nenek Sari suka.',
     iconType: 'tea',
+    deliveryTarget: {
+      recipientLabel: 'Nenek Sari di Tepi Danau Senja',
+      locationId: 'taman_danau',
+      pos: [-68.0, 0, -18.0],
+    },
   },
   {
     id: 'item_raka_coffee',
@@ -160,6 +207,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Racikan kopi gula aren hangat gratis dari Bima untuk pekerja shift malam di jembatan.',
     monologue: 'Aroma gulanya hangat banget. Pas buat menemani angin malam di atas jembatan.',
     iconType: 'coffee',
+    deliveryTarget: {
+      recipientLabel: 'Mas Raka di Jembatan Tepi Sungai',
+      locationId: 'jembatan_sungai',
+      pos: [-48.0, 0.24, -5.0],
+    },
   },
   {
     id: 'item_bagas_key',
@@ -169,6 +221,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Kunci kuningan kecil yang disimpan Bima selama bertahun-tahun di laci kasir kedainya.',
     monologue: 'Entah kenangan apa yang Bima dan Mas Bagas simpan di balik kunci ini.',
     iconType: 'archive_key',
+    deliveryTarget: {
+      recipientLabel: 'Mas Bagas di Toko Musik "Nada Lama"',
+      locationId: 'toko_musik',
+      pos: [-20.0, 0, -17.5],
+    },
   },
   {
     id: 'item_lilis_book',
@@ -178,6 +235,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Buku sketsa kertas tebal pemberian tulus Pak Darman untuk kado ulang tahun adik Mbak Lilis.',
     monologue: 'Kebaikan di kota ini ternyata menular dari satu tangan ke tangan lain.',
     iconType: 'sketchbook',
+    deliveryTarget: {
+      recipientLabel: 'Mbak Lilis di Kios 24 Jam Harmoni',
+      locationId: 'minimarket',
+      pos: [24.0, 0, 15.8],
+    },
   },
   {
     id: 'item_slamet_ginger',
@@ -187,6 +249,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Satu kantong jahe merah wangi dari Mbak Lilis untuk rebusan wedang malam di gerobak Pak Slamet.',
     monologue: 'Aromanya pedas hangat. Kebayang nikmatnya wedang jahe malam ini saat hujan turun.',
     iconType: 'ginger',
+    deliveryTarget: {
+      recipientLabel: 'Pak Slamet di Angkringan Jl. Melati',
+      locationId: 'perumahan',
+      pos: [-12.8, 0, 40.2],
+    },
   },
   {
     id: 'item_ari_capo',
@@ -196,6 +263,11 @@ export const ALL_BAG_ITEMS: BagItemDef[] = [
     description: 'Capo gitar logam hitam titipan Mas Bagas dari Toko Musik "Nada Lama" untuk Bang Ari di peron stasiun.',
     monologue: 'Gitar di stasiun itu selalu terdengar seperti ucapan selamat datang pulang bagi para pekerja.',
     iconType: 'capo',
+    deliveryTarget: {
+      recipientLabel: 'Bang Ari di Peron Stasiun Kereta Tua',
+      locationId: 'stasiun_tua',
+      pos: [79.5, 0.1, 4.5],
+    },
   },
 ];
 
@@ -289,6 +361,53 @@ export const GIFT_DIALOGUES: Record<string, DialogueScript> = {
             chapter: 1,
           },
           toast: 'Hadiah diberikan kepada Nadia! (+Kehadiran Keluarga)',
+        },
+      },
+    },
+  },
+
+  gift_kira_ratna_fable: {
+    id: 'gift_kira_ratna_fable',
+    startNodeId: 'gkr_1',
+    nodes: {
+      gkr_1: {
+        id: 'gkr_1',
+        speaker: 'damar',
+        emotion: 'hangat',
+        text: 'Kira, sini deh sebentar. Kakek Darman di stasiun tadi menitipkan buku dongeng lama tahun sembilan puluh delapan buat kita baca bareng—judulnya "Perahu Bintang".',
+        onEnter: { playSfx: 'page' },
+        nextNodeId: 'gkr_2',
+      },
+      gkr_2: {
+        id: 'gkr_2',
+        speaker: 'kira',
+        emotion: 'ceria',
+        text: 'WAAAH!! Gambarnya perahu kertas terbang di atas genting rumah waktu malam!! Ayah bacain pakai suara nakhoda bintang ya!!',
+        nextNodeId: 'gkr_3',
+      },
+      gkr_3: {
+        id: 'gkr_3',
+        speaker: 'nadia',
+        emotion: 'hangat',
+        text: 'Nadia ikut tersenyum dari dekat kami. "Manis banget bukunya, Mas... kertasnya masih wangi kayu stasiun lama."',
+        nextNodeId: 'gkr_4',
+      },
+      gkr_4: {
+        id: 'gkr_4',
+        speaker: 'damar_batin',
+        emotion: 'haru',
+        text: 'Bu Ratna dan Pak Darman benar: selembar cerita kecil yang dibawa pulang ternyata mampu mengubah seluruh malam di rumah ini menjadi pelabuhan yang hangat.',
+        onEnd: {
+          kehadiranKeluarga: 3,
+          kejujuranDiri: 1,
+          setFlags: ['gave_kira_ratna_fable'],
+          journalEntry: {
+            id: 'je_gift_ratna_fable',
+            title: 'Membacakan Dongeng "Perahu Bintang" (1998) untuk Kira',
+            body: 'Aku membawakan buklet dongeng lawas peninggalan Bu Ratna dari lapak Pak Darman dan membacakannya untuk Kira. Tawa kecilnya memenuhi ruangan—persis seperti pesan Bu Ratna.',
+            chapter: 1,
+          },
+          toast: 'Dongeng "Perahu Bintang" dibacakan bersama Kira! (+Kehadiran Keluarga)',
         },
       },
     },

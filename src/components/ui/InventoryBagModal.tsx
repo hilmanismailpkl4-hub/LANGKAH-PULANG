@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Backpack, Gift, Navigation, Play, Sparkles, Volume2, Waves, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Backpack, Gift, Navigation, Play, Sparkles, Volume2, VolumeX, Waves, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { ALL_BAG_ITEMS, BagItemDef } from '../../data/bagItems';
@@ -161,6 +161,59 @@ const ItemArtwork: React.FC<{ iconType: BagItemDef['iconType']; size?: 'sm' | 'm
           <circle cx="42" cy="29" r="5" fill="#f5c64c" />
         </svg>
       );
+    case 'star_fable':
+      return (
+        <svg viewBox="0 0 80 80" className={cls}>
+          <rect x="15" y="11" width="50" height="58" rx="5" fill="#1e293b" stroke="#fbbf24" strokeWidth="2" />
+          <circle cx="28" cy="24" r="2" fill="#fef08a" />
+          <circle cx="53" cy="21" r="2.4" fill="#fde047" />
+          <circle cx="47" cy="31" r="1.6" fill="#fef9c3" />
+          <polygon points="23,51 57,51 50,59 30,59" fill="#fbbf24" />
+          <polygon points="40,32 50,49 32,49" fill="#fef08a" />
+        </svg>
+      );
+    case 'bookmark':
+      return (
+        <svg viewBox="0 0 80 80" className={cls}>
+          <path d="M26 12 H54 V68 L40 56 L26 68 Z" fill="#f5ead4" stroke="#b48a5a" strokeWidth="2" />
+          <circle cx="40" cy="34" r="6" fill="#fef08a" stroke="#ca8a04" strokeWidth="1.5" />
+          <line x1="40" y1="40" x2="40" y2="52" stroke="#4d7c0f" strokeWidth="2" />
+        </svg>
+      );
+    case 'tea':
+      return (
+        <svg viewBox="0 0 80 80" className={cls}>
+          <rect x="22" y="28" width="32" height="36" rx="6" fill="#d97706" stroke="#fde68a" strokeWidth="2" />
+          <path d="M54 35 C63 35 63 51 54 51" fill="none" stroke="#fde68a" strokeWidth="3" />
+          <path d="M32 22 Q30 15 35 11 M44 22 Q42 15 47 11" fill="none" stroke="#fef3c7" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'coffee':
+      return (
+        <svg viewBox="0 0 80 80" className={cls}>
+          <polygon points="22,24 58,24 53,66 27,66" fill="#5c3a21" stroke="#e5b578" strokeWidth="2" />
+          <rect x="19" y="18" width="42" height="7" rx="3" fill="#e2e8f0" />
+          <rect x="24" y="38" width="32" height="14" fill="#b47b48" />
+        </svg>
+      );
+    case 'archive_key':
+      return (
+        <svg viewBox="0 0 80 80" className={cls}>
+          <circle cx="27" cy="40" r="11" fill="none" stroke="#eab308" strokeWidth="4" />
+          <path d="M38 40 H64 M56 40 V50 M62 40 V47" stroke="#eab308" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      );
+    case 'sketchbook':
+      return (
+        <svg viewBox="0 0 80 80" className={cls}>
+          <rect x="18" y="12" width="46" height="56" rx="4" fill="#faf5eb" stroke="#64748b" strokeWidth="2" />
+          <circle cx="18" cy="22" r="2.5" fill="#475569" />
+          <circle cx="18" cy="34" r="2.5" fill="#475569" />
+          <circle cx="18" cy="46" r="2.5" fill="#475569" />
+          <circle cx="18" cy="58" r="2.5" fill="#475569" />
+          <path d="M28 50 L38 32 L47 45 L53 37 L58 50 Z" fill="#38bdf8" opacity="0.8" />
+        </svg>
+      );
     case 'ginger':
       return (
         <svg viewBox="0 0 80 80" className={cls}>
@@ -203,6 +256,24 @@ export const InventoryBagModal: React.FC = () => {
 
   const [filter, setFilter] = useState<'all' | 'kenangan' | 'hadiah' | 'misi'>('all');
   const [selectedId, setSelectedId] = useState<string>('item_wallet_photo');
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return voiceManager.onSpeakingChange(setIsSpeaking);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        voiceManager.stop();
+        setBagOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, setBagOpen]);
 
   const ownedItems = useMemo(() => {
     const owned: BagItemDef[] = [];
@@ -247,6 +318,9 @@ export const InventoryBagModal: React.FC = () => {
     }
     if (flags.includes('has_gift_nadia') && !flags.includes('gave_gift_nadia')) {
       has('item_gift_nadia');
+    }
+    if (flags.includes('darman_gifted_kira_fable') && !flags.includes('gave_kira_ratna_fable')) {
+      has('item_ratna_star_fable');
     }
 
     // Barang titipan misi sampingan aktif
@@ -309,7 +383,10 @@ export const InventoryBagModal: React.FC = () => {
         className={`fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/82 backdrop-blur-md ${
           compact ? 'p-2' : 'p-4'
         }`}
-        onClick={() => setBagOpen(false)}
+        onClick={() => {
+          voiceManager.stop();
+          setBagOpen(false);
+        }}
       >
         <div
           onClick={(e) => e.stopPropagation()}
@@ -342,7 +419,10 @@ export const InventoryBagModal: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => setBagOpen(false)}
+              onClick={() => {
+                voiceManager.stop();
+                setBagOpen(false);
+              }}
               className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
             >
               <X className="h-5 w-5" />
@@ -472,10 +552,17 @@ export const InventoryBagModal: React.FC = () => {
                       </span>
                       <button
                         type="button"
-                        onClick={() => voiceManager.speak(`bag_${selected.id}`, 'damar_batin', selected.monologue)}
+                        onClick={() => {
+                          if (isSpeaking) {
+                            voiceManager.stop();
+                          } else {
+                            voiceManager.speak(`bag_${selected.id}`, 'damar_batin', selected.monologue);
+                          }
+                        }}
                         className="flex items-center gap-1 rounded-lg bg-warm-400/15 px-2.5 py-1 text-[10.5px] text-warm-200 hover:bg-warm-400/25"
                       >
-                        <Volume2 className="h-3 w-3" /> Dengarkan
+                        {isSpeaking ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+                        <span>{isSpeaking ? 'Hentikan' : 'Dengarkan'}</span>
                       </button>
                     </div>
                     <p className={`mt-1.5 font-serif italic leading-relaxed text-warm-100/90 ${compact ? 'text-xs' : 'text-sm'}`}>
@@ -740,6 +827,47 @@ export const InventoryBagModal: React.FC = () => {
                           </button>
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Aksi Pengantaran Cepat Titipan Warga Kota (GPS & Ojek 1-Sentuh!) */}
+                  {selected.deliveryTarget && (
+                    <div className={`rounded-xl border border-cyan-300/30 bg-cyan-950/20 ${compact ? 'p-2.5' : 'p-4'}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-warm-200/85">
+                          Antarkan kepada <strong>{selected.deliveryTarget.recipientLabel}</strong>.
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const dt = selected.deliveryTarget!;
+                              sfxEngine.play('interact');
+                              setCustomWaypoint({
+                                label: dt.recipientLabel,
+                                position: dt.pos,
+                              });
+                              voiceManager.stop();
+                              setBagOpen(false);
+                            }}
+                            className="flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 font-semibold text-dusk-950 hover:bg-cyan-300"
+                          >
+                            <Navigation className="h-3 w-3" /> Pasang GPS
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const dt = selected.deliveryTarget!;
+                              voiceManager.stop();
+                              setBagOpen(false);
+                              rideOjekToLocation(dt.locationId);
+                            }}
+                            className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-1.5 font-semibold text-amber-100 hover:bg-amber-400/30"
+                          >
+                            🛵 Ojek ke Lokasi
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   )}
 
