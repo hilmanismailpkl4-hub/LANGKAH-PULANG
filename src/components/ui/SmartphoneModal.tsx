@@ -1451,119 +1451,160 @@ export const SmartphoneModal: React.FC = () => {
               </div>
             )}
 
-            {/* === 6. APLIKASI CUACA, GANTI WAKTU BEBAS & PEDOMETER KOTA === */}
+            {/* === 6. APLIKASI CUACA, GANTI WAKTU BEBAS & MOBILITAS KOTA (2-Kolom Nyaman di HP Landscape!) === */}
             {app === 'weather' && (
-              <div className="flex h-full flex-col justify-between overflow-y-auto subtle-scroll p-5 text-warm-50">
-                <div className="space-y-3.5">
-                  <div className="text-center pt-1">
-                    <p className="text-xs text-warm-200/75">{loc.name}</p>
-                    <p className="mt-0.5 font-serif text-4xl font-light">{meta.temp}</p>
-                    <p className="mt-0.5 text-xs text-warm-200">{meta.desc}</p>
-                  </div>
-
-                  {/* Mode Ganti Waktu & Cuaca Bebas */}
-                  <div className="rounded-2xl border border-warm-300/30 bg-black/35 p-3">
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-warm-300">
-                      Ganti Suasana Waktu & Cuaca Bebas
-                    </p>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {(
-                        [
-                          { id: 'morning', label: 'Pagi', icon: Sun },
-                          { id: 'sunset', label: 'Senja', icon: Sunset },
-                          { id: 'rain_dusk', label: 'Hujan', icon: CloudRain },
-                          { id: 'night', label: 'Malam', icon: Moon },
-                        ] as const
-                      ).map(({ id, label, icon: Icon }) => {
-                        const active = timeOfDay === id;
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            onClick={() => setFreeTimeOfDay(id)}
-                            className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-medium transition ${
-                              active
-                                ? 'bg-warm-400 font-semibold text-dusk-950 shadow'
-                                : 'bg-white/5 text-warm-200 hover:bg-white/15'
-                            }`}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            <span>{label}</span>
-                          </button>
-                        );
-                      })}
+              <div
+                className={`h-full overflow-y-auto subtle-scroll text-warm-50 ${
+                  isCompactLandscape ? 'grid grid-cols-12 gap-3 p-3' : 'flex flex-col justify-between p-5'
+                }`}
+              >
+                {/* Kolom Kiri (atau Atas di Portrait/Desktop): Cuaca, Waktu & Pedometer */}
+                <div className={isCompactLandscape ? 'col-span-5 flex flex-col justify-between space-y-2.5' : 'space-y-3.5'}>
+                  <div className={isCompactLandscape ? 'space-y-2.5' : 'space-y-3.5'}>
+                    <div className={`text-center ${isCompactLandscape ? 'pt-0' : 'pt-1'}`}>
+                      <p className="text-xs text-warm-200/75">{loc.name}</p>
+                      <p className={`mt-0.5 font-serif font-light ${isCompactLandscape ? 'text-2xl' : 'text-4xl'}`}>
+                        {meta.temp}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-warm-200">{meta.desc}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={toggleAutoTimeCycle}
-                      className={`mt-2 flex w-full items-center justify-between rounded-xl border px-3 py-1.5 text-[11px] transition ${
-                        autoTimeCycle
-                          ? 'border-emerald-300/45 bg-emerald-500/20 text-emerald-100'
-                          : 'border-white/15 bg-white/5 text-warm-200/80 hover:bg-white/10'
-                      }`}
-                    >
-                      <span>Siklus Langit & Pelangi Otomatis</span>
-                      <span className="font-semibold">{autoTimeCycle ? 'AKTIF' : 'MANUAL'}</span>
-                    </button>
-                    {timeOfDay === 'rain_dusk' && (
+
+                    {/* Mode Ganti Waktu & Cuaca Bebas */}
+                    <div className={`rounded-2xl border border-warm-300/30 bg-black/35 ${isCompactLandscape ? 'p-2.5' : 'p-3'}`}>
+                      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-warm-300">
+                        Ganti Suasana Waktu &amp; Cuaca
+                      </p>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {(
+                          [
+                            { id: 'morning', label: 'Pagi', icon: Sun },
+                            { id: 'sunset', label: 'Senja', icon: Sunset },
+                            { id: 'rain_dusk', label: 'Hujan', icon: CloudRain },
+                            { id: 'night', label: 'Malam', icon: Moon },
+                          ] as const
+                        ).map(({ id, label, icon: Icon }) => {
+                          const active = timeOfDay === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => setFreeTimeOfDay(id)}
+                              className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-medium transition ${
+                                active
+                                  ? 'bg-warm-400 font-semibold text-dusk-950 shadow'
+                                  : 'bg-white/5 text-warm-200 hover:bg-white/15'
+                              }`}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                       <button
                         type="button"
-                        onClick={toggleUmbrella}
-                        className="mt-2.5 flex w-full items-center justify-between rounded-xl border border-sky-300/30 bg-sky-500/15 px-3 py-1.5 text-[11px] text-sky-100 hover:bg-sky-500/25"
+                        onClick={toggleAutoTimeCycle}
+                        className={`mt-2 flex w-full items-center justify-between rounded-xl border px-2.5 py-1.5 text-[10.5px] transition ${
+                          autoTimeCycle
+                            ? 'border-emerald-300/45 bg-emerald-500/20 text-emerald-100'
+                            : 'border-white/15 bg-white/5 text-warm-200/80 hover:bg-white/10'
+                        }`}
                       >
-                        <span className="flex items-center gap-1.5">
-                          <Umbrella className="h-3.5 w-3.5 text-sky-300" />
-                          <span>Payung Hujan Bening [U]</span>
-                        </span>
-                        <span className="font-semibold text-sky-300">
-                          {umbrellaForcedOff ? 'Dilipat' : 'Otomatis Aktif'}
-                        </span>
+                        <span>Siklus Langit Otomatis</span>
+                        <span className="font-semibold">{autoTimeCycle ? 'AKTIF' : 'MANUAL'}</span>
                       </button>
+                      {timeOfDay === 'rain_dusk' && (
+                        <button
+                          type="button"
+                          onClick={toggleUmbrella}
+                          className="mt-2 flex w-full items-center justify-between rounded-xl border border-sky-300/30 bg-sky-500/15 px-2.5 py-1.5 text-[10.5px] text-sky-100 hover:bg-sky-500/25"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <Umbrella className="h-3.5 w-3.5 text-sky-300" />
+                            <span>Payung Bening</span>
+                          </span>
+                          <span className="font-semibold text-sky-300">
+                            {umbrellaForcedOff ? 'Dilipat' : 'Aktif'}
+                          </span>
+                        </button>
+                      )}
+                      {rainbowActiveUntil > Date.now() && (timeOfDay === 'morning' || timeOfDay === 'sunset') ? (
+                        <p className="mt-2 rounded-xl border border-amber-300/35 bg-gradient-to-r from-rose-500/15 via-amber-400/15 to-sky-400/15 px-2.5 py-1 text-[10px] leading-relaxed text-warm-100">
+                          Pelangi tipis sedang melengkung di atas Danau Senja!
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {!isCompactLandscape && (
+                      <div className="grid grid-cols-2 gap-2.5 text-xs">
+                        <div className="rounded-2xl border border-white/15 bg-black/30 p-3">
+                          <p className="text-[10px] uppercase tracking-wider text-warm-200/60">Kelembapan</p>
+                          <p className="mt-1 font-serif text-lg">{meta.humidity}</p>
+                        </div>
+                        <div className="rounded-2xl border border-white/15 bg-black/30 p-3">
+                          <p className="text-[10px] uppercase tracking-wider text-warm-200/60">Angin Kota</p>
+                          <p className="mt-1 font-serif text-lg">{meta.wind}</p>
+                        </div>
+                      </div>
                     )}
-                    {rainbowActiveUntil > Date.now() && (timeOfDay === 'morning' || timeOfDay === 'sunset') ? (
-                      <p className="mt-2.5 rounded-xl border border-amber-300/35 bg-gradient-to-r from-rose-500/15 via-amber-400/15 to-sky-400/15 px-3 py-1.5 text-[10px] leading-relaxed text-warm-100">
-                        Pelangi tipis sedang melengkung di langit barat di atas Danau Senja!
+
+                    {/* Pedometer Real-Time */}
+                    <div className={`rounded-2xl border border-warm-300/25 bg-black/35 ${isCompactLandscape ? 'p-2.5' : 'p-3.5'}`}>
+                      <div className="flex items-center justify-between gap-2 text-warm-300">
+                        <span className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider">
+                          <Footprints className="h-3.5 w-3.5" />
+                          Langkah Hari Ini
+                        </span>
+                        <span className="text-[10px] text-warm-200/70">~{Math.round(stepCount * 0.65)} m</span>
+                      </div>
+                      <p className={`mt-1 font-serif text-warm-50 ${isCompactLandscape ? 'text-lg' : 'text-2xl'}`}>
+                        {stepCount.toLocaleString('id-ID')}{' '}
+                        <span className="text-xs font-sans text-warm-200/65">langkah</span>
                       </p>
-                    ) : timeOfDay === 'rain_dusk' ? (
-                      <p className="mt-2 text-[10px] leading-relaxed text-warm-200/65">
-                        Tips: Ubah cuaca ke Pagi atau Senja setelah hujan untuk melihat pelangi tipis di langit barat.
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="rounded-2xl border border-white/15 bg-black/30 p-3">
-                      <p className="text-[10px] uppercase tracking-wider text-warm-200/60">Kelembapan</p>
-                      <p className="mt-1 font-serif text-lg">{meta.humidity}</p>
-                    </div>
-                    <div className="rounded-2xl border border-white/15 bg-black/30 p-3">
-                      <p className="text-[10px] uppercase tracking-wider text-warm-200/60">Angin Kota</p>
-                      <p className="mt-1 font-serif text-lg">{meta.wind}</p>
                     </div>
                   </div>
 
-                  {/* Pedometer Real-Time */}
-                  <div className="rounded-2xl border border-warm-300/25 bg-black/35 p-3.5">
-                    <div className="flex items-center gap-2 text-warm-300">
-                      <Footprints className="h-4 w-4" />
-                      <span className="text-xs font-semibold uppercase tracking-wider">
-                        Langkah Damar Hari Ini
-                      </span>
-                    </div>
-                    <p className="mt-1.5 font-serif text-2xl text-warm-50">
-                      {stepCount.toLocaleString('id-ID')}{' '}
-                      <span className="text-xs font-sans text-warm-200/65">langkah</span>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-warm-200/70">
-                      Estimasi jarak tempuh: ~{Math.round(stepCount * 0.65)} meter menyusuri kota.
-                    </p>
+                  <div className="grid grid-cols-3 gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closePhone();
+                        toggleMapJournal('map');
+                      }}
+                      className="rounded-xl border border-white/20 bg-black/40 py-2 text-[10.5px] font-medium hover:bg-black/60"
+                    >
+                      Peta
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closePhone();
+                        setZenMode(true);
+                      }}
+                      className="rounded-xl border border-amber-300/35 bg-amber-500/15 py-2 text-[10.5px] font-medium text-amber-200 hover:bg-amber-500/25"
+                    >
+                      Sinema
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closePhone();
+                        setPhotoMode(true);
+                      }}
+                      className="rounded-xl bg-warm-400 py-2 text-[10.5px] font-semibold text-dusk-950 hover:bg-warm-300"
+                    >
+                      Foto
+                    </button>
                   </div>
+                </div>
 
-                  {/* Layanan Mobilitas Nyaman: Panggil Skuter & Ojek Senja Cepat */}
+                {/* Kolom Kanan (atau Bawah di Portrait/Desktop): 10 Tujuan Ojek Senja & 9 GPS Sudut Istimewa */}
+                <div className={isCompactLandscape ? 'col-span-7 space-y-2.5 overflow-y-auto subtle-scroll pr-0.5' : 'mt-3.5 space-y-3.5'}>
+                  {/* Layanan Mobilitas Nyaman: Panggil Skuter & 10 Ojek Senja Lengkap */}
                   <div className="rounded-2xl border border-emerald-300/25 bg-black/35 p-3">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex items-center justify-between gap-2">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                        Mobilitas Cepat · Ojek Senja &amp; Skuter
+                        Mobilitas Cepat · 10 Tujuan Ojek &amp; Skuter
                       </p>
                       <button
                         type="button"
@@ -1577,10 +1618,14 @@ export const SmartphoneModal: React.FC = () => {
                       {(
                         [
                           { id: 'rumah_damar', label: '🏠 Rumah Melati' },
-                          { id: 'kedai_bima', label: '☕ Kedai Bima' },
-                          { id: 'perkantoran', label: '🏢 Lobi Kantor' },
+                          { id: 'perumahan', label: '🏘️ Gang Melati RT 04' },
+                          { id: 'kedai_bima', label: '☕ Kedai Kopi Bima' },
+                          { id: 'minimarket', label: '🏪 Kios Harmoni' },
+                          { id: 'toko_musik', label: '🎸 Toko Nada Lama' },
+                          { id: 'jembatan_sungai', label: '🌉 Jembatan Sungai' },
+                          { id: 'taman_danau', label: '🌿 Taman & Danau' },
+                          { id: 'perkantoran', label: '🏢 Lobi Menara' },
                           { id: 'rooftop', label: '🌃 Sky Rooftop' },
-                          { id: 'taman_danau', label: '🌿 Taman Danau' },
                           { id: 'stasiun_tua', label: '🚉 Stasiun Tua' },
                         ] as const
                       ).map((hub) => (
@@ -1596,15 +1641,19 @@ export const SmartphoneModal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Kompas Cepat Sudut Teduh & Baru Kota Senja */}
+                  {/* Kompas Cepat 9 Sudut Teduh & Baru Kota Senja */}
                   <div className="rounded-2xl border border-cyan-300/25 bg-black/35 p-3">
                     <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
                       Pasang GPS Cepat ke Sudut Istimewa Kota
                     </p>
-                    <div className="grid grid-cols-1 gap-1.5 text-[11px]">
+                    <div className={`grid gap-1.5 text-[10.5px] ${isCompactLandscape ? 'grid-cols-2' : 'grid-cols-1'}`}>
                       {[
-                        { label: 'Saung Bambu Lembah Sawah Senja', pos: [-68.5, 0, 54.4] as [number, number, number] },
-                        { label: 'Paviliun Bambu Teduh Utara Danau', pos: [-77.5, 0.16, -49.5] as [number, number, number] },
+                        { label: 'Dermaga Bambu Sungai Selatan', pos: [-39.4, 0.14, 68.5] as [number, number, number] },
+                        { label: 'Pendopo Pancuran Timur Melati', pos: [44.5, 0.14, 74.2] as [number, number, number] },
+                        { label: 'Pergola Bougenville Taman Kota', pos: [-88.5, 0.06, 29.5] as [number, number, number] },
+                        { label: 'Taman Jam Matahari 1932 Utara', pos: [80.5, 0.08, -40.5] as [number, number, number] },
+                        { label: 'Saung Bambu Lembah Sawah', pos: [-68.5, 0, 54.4] as [number, number, number] },
+                        { label: 'Paviliun Bambu Utara Danau', pos: [-77.5, 0.16, -49.5] as [number, number, number] },
                         { label: 'Koridor Bunga Tabebuya Stasiun', pos: [58.5, 0, 28.2] as [number, number, number] },
                         { label: 'Taman Saku & Saron Sungai Utara', pos: [-33.2, 0, -37.2] as [number, number, number] },
                         { label: 'Lift Sky Garden Rooftop Menara', pos: [19.5, 0.08, -24.1] as [number, number, number] },
@@ -1617,47 +1666,14 @@ export const SmartphoneModal: React.FC = () => {
                             setCustomWaypoint({ label: spot.label, position: spot.pos });
                             closePhone();
                           }}
-                          className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-left text-warm-100 hover:border-cyan-300/50 hover:bg-cyan-500/15"
+                          className="flex items-center justify-between gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-left text-warm-100 hover:border-cyan-300/50 hover:bg-cyan-500/15"
                         >
-                          <span>{spot.label}</span>
-                          <ChevronRight className="h-3.5 w-3.5 text-cyan-300" />
+                          <span className="truncate">{spot.label}</span>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
                         </button>
                       ))}
                     </div>
                   </div>
-                </div>
-
-                <div className="mt-3 grid grid-cols-3 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closePhone();
-                      toggleMapJournal('map');
-                    }}
-                    className="rounded-xl border border-white/20 bg-black/40 py-2.5 text-[11px] font-medium hover:bg-black/60"
-                  >
-                    Peta [M]
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closePhone();
-                      setZenMode(true);
-                    }}
-                    className="rounded-xl border border-amber-300/35 bg-amber-500/15 py-2.5 text-[11px] font-medium text-amber-200 hover:bg-amber-500/25"
-                  >
-                    Sinema [Z]
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closePhone();
-                      setPhotoMode(true);
-                    }}
-                    className="rounded-xl bg-warm-400 py-2.5 text-[11px] font-semibold text-dusk-950 hover:bg-warm-300"
-                  >
-                    Foto [P]
-                  </button>
                 </div>
               </div>
             )}

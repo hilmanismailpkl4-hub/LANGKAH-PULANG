@@ -283,6 +283,42 @@ const PEDESTRIAN_CONFIGS: PedestrianConfig[] = [
       appearance: { height: 1.74, shirtColor: '#4a6fa5', pantsColor: '#262b34', skinColor: '#d7a985', hairColor: '#1d1a18', accentProp: 'backpack' },
     },
   },
+  {
+    id: 'w_13',
+    x0: 71.5,
+    z0: -43.5,
+    x1: 71.5,
+    z1: -26.8,
+    speed: 1.28,
+    initialProgress: 0.42,
+    isFemale: true,
+    profile: {
+      id: 'mbak_lilis',
+      name: 'Warga Stasiun Utara',
+      role: '',
+      accentColor: '#fff',
+      voice: { pitch: 1, rate: 1, preferGender: 'female', volumeScale: 1 },
+      appearance: { height: 1.62, shirtColor: '#c98b5b', pantsColor: '#2a303c', skinColor: '#dfb291', hairColor: '#231b17', accentProp: 'cardigan' },
+    },
+  },
+  {
+    id: 'w_14',
+    x0: 32.5,
+    z0: 69.2,
+    x1: 47.8,
+    z1: 69.2,
+    speed: 1.24,
+    initialProgress: 0.58,
+    isFemale: false,
+    profile: {
+      id: 'pak_slamet',
+      name: 'Warga Melati Timur',
+      role: '',
+      accentColor: '#fff',
+      voice: { pitch: 1, rate: 1, preferGender: 'male', volumeScale: 1 },
+      appearance: { height: 1.69, shirtColor: '#4d7c6f', pantsColor: '#2c2f36', skinColor: '#cca07a', hairColor: '#35312e', accentProp: 'vest' },
+    },
+  },
 ];
 
 /**
