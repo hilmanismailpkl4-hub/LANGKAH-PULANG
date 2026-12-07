@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { Award, CheckCircle2, Download, Home, Keyboard, Play, Save, Sliders, Smartphone, X } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Award, CheckCircle2, Download, Home, Keyboard, MapPin, Play, Save, Sliders, Smartphone, Upload, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { evaluateJourneyMilestones } from '../../data/journeyMilestones';
-import { triggerLocalBackupDownload } from '../../services/saveManager';
+import { importLocalBackupJson, triggerLocalBackupDownload } from '../../services/saveManager';
 import { useGameStore } from '../../store/useGameStore';
 import { GraphicsQuality } from '../../types/game';
 import { useMobileViewport } from '../../utils/mobileUtils';
@@ -28,13 +28,13 @@ const DESKTOP_CONTROLS: [string, string][] = [
 ];
 
 const MOBILE_CONTROLS: [string, string][] = [
-  ['Joystick Kiri (360°)', 'Berjalan santai; dorong penuh ke tepi untuk otomatis berlari'],
-  ['Geser Layar Kanan', 'Memutar sudut kamera bebas ke segala arah dengan halus'],
+  ['Joystick Kiri (360°)', 'Berjalan/kemudi; dorong penuh ke tepi untuk otomatis berlari'],
+  ['Geser Layar Kanan', 'Memutar sudut kamera bebas 360°; tombol (⊕) pusatkan kamera'],
   ['Cubit 2 Jari (Pinch)', 'Mendekatkan atau menjauhkan jarak kamera dari Damar'],
-  ['Tombol Aksi Utama (✦)', 'Berbicara, memeriksa benda, duduk santai, atau naik kendaraan'],
-  ['Tombol Lari / Gas', 'Berlari cepat saat jalan kaki, atau klakson / bel saat berkendara'],
-  ['Tombol Sapa / Ngobrol', 'Melambaikan tangan ke warga atau ngobrol dengan Nadia & Kira'],
-  ['Bar Pintasan Kanan Atas', 'Buka HP Damar, Ajak Keluarga, Tas, Peta, Foto & Pengaturan Grafis'],
+  ['Tombol Aksi Utama', 'Kontekstual otomatis: Bicara, Duduk, Naik, Pesan, Baca, Buka, Periksa'],
+  ['Pedal GAS/KAYUH & REM', 'Muncul di kanan bawah saat mengendarai skuter atau sepeda kota'],
+  ['Tombol Sapa / Ngobrol', 'Melambaikan tangan ke warga (warga membalas!) atau ngobrol keluarga'],
+  ['Usap Jari (Album/Lensa)', 'Usap kiri/kanan untuk membalik halaman Album Foto & Teropong Rooftop'],
   ['Ikon Layar Penuh', 'Mengaktifkan mode fullscreen landscape agar ruang sentuh maksimal'],
 ];
 
@@ -46,6 +46,10 @@ export const PauseSettingsModal: React.FC = () => {
   const applyGraphicsPreset = useGameStore((s) => s.applyGraphicsPreset);
   const setQuickGraphicsOpen = useGameStore((s) => s.setQuickGraphicsOpen);
   const saveCurrentGame = useGameStore((s) => s.saveCurrentGame);
+  const reloadLocalBackupState = useGameStore((s) => s.reloadLocalBackupState);
+  const loadSlot = useGameStore((s) => s.loadSlot);
+  const activeSlotId = useGameStore((s) => s.activeSlotId);
+  const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
   const returnToTitle = useGameStore((s) => s.returnToTitle);
   const showToast = useGameStore((s) => s.showToast);
   const lastSaveStatus = useGameStore((s) => s.lastSaveStatus);
@@ -62,6 +66,7 @@ export const PauseSettingsModal: React.FC = () => {
 
   const [section, setSection] = useState<'main' | 'settings' | 'controls' | 'milestones'>('main');
   const [saving, setSaving] = useState(false);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   const milestones = useMemo(
     () =>
@@ -105,11 +110,13 @@ export const PauseSettingsModal: React.FC = () => {
   return (
     <Portal>
       <div
+        onClick={() => setPauseOpen(false)}
         className={`fixed inset-0 z-[9997] flex items-center justify-center bg-dusk-950/80 backdrop-blur-md ${
           compact ? 'p-2' : 'p-4'
         }`}
       >
         <div
+          onClick={(e) => e.stopPropagation()}
           className={`flex w-full flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 text-warm-50 shadow-2xl animate-fadeIn ${
             compact
               ? 'max-h-[94dvh] max-w-3xl p-3.5'
@@ -187,27 +194,76 @@ export const PauseSettingsModal: React.FC = () => {
                     {lastSaveStatus && <span className="text-[10px] text-warm-300/80">{lastSaveStatus}</span>}
                   </button>
 
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={async () => {
+                        setSaving(true);
+                        await saveCurrentGame(true);
+                        setSaving(false);
+                        const ok = triggerLocalBackupDownload();
+                        sfxEngine.play(ok ? 'chime' : 'switch');
+                        showToast(
+                          ok
+                            ? 'Cadangan save (.json) berhasil disimpan & diunduh ke perangkat!'
+                            : 'Progres tersimpan di perangkat.',
+                        );
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-warm-200/20 bg-dusk-950/60 px-3 py-2.5 text-xs text-warm-100 transition hover:border-warm-300/50"
+                    >
+                      <Download className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                      <span>Unduh .JSON</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => backupInputRef.current?.click()}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-warm-200/20 bg-dusk-950/60 px-3 py-2.5 text-xs text-warm-100 transition hover:border-warm-300/50"
+                    >
+                      <Upload className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                      <span>Pulihkan .JSON</span>
+                    </button>
+                    <input
+                      ref={backupInputRef}
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        try {
+                          const text = await file.text();
+                          const res = importLocalBackupJson(text);
+                          if (res.ok) {
+                            reloadLocalBackupState();
+                            if (activeSlotId && useGameStore.getState().slots[activeSlotId]) {
+                              loadSlot(activeSlotId);
+                            }
+                            sfxEngine.play('chime');
+                          } else {
+                            sfxEngine.play('switch');
+                          }
+                          showToast(res.message);
+                        } catch {
+                          showToast('Berkas cadangan tidak dapat dibaca.');
+                        }
+                      }}
+                    />
+                  </div>
+
                   <button
                     type="button"
-                    disabled={saving}
-                    onClick={async () => {
-                      setSaving(true);
-                      await saveCurrentGame(true);
-                      setSaving(false);
-                      const ok = triggerLocalBackupDownload();
-                      sfxEngine.play(ok ? 'chime' : 'switch');
-                      showToast(
-                        ok
-                          ? 'Cadangan save (.json) berhasil disimpan & diunduh ke perangkat!'
-                          : 'Progres tersimpan di perangkat.',
-                      );
+                    onClick={() => {
+                      setPauseOpen(false);
+                      rideOjekToLocation('rumah_damar');
                     }}
-                    className={`flex w-full items-center gap-2.5 rounded-xl border border-warm-200/20 bg-dusk-950/60 text-warm-100 transition hover:border-warm-300/50 ${
-                      compact ? 'px-3.5 py-2.5 text-xs' : 'px-4 py-2.5 text-xs'
-                    }`}
+                    className="flex w-full items-center gap-2.5 rounded-xl border border-sky-300/25 bg-sky-950/25 px-3.5 py-2.5 text-xs text-sky-100 transition hover:border-sky-300/55"
+                    title="Pindahkan Damar dengan aman ke depan pagar Jl. Melati No. 14"
                   >
-                    <Download className="h-4 w-4 shrink-0 text-amber-300" />
-                    <span>Unduh Cadangan Save (.JSON)</span>
+                    <MapPin className="h-4 w-4 shrink-0 text-sky-300" />
+                    <span>Pindah ke Depan Pagar Rumah (Anti-Nyangkut)</span>
                   </button>
 
                   {compact && (

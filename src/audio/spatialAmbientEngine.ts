@@ -94,14 +94,42 @@ class SpatialAmbientEngine {
     const [px, py, pz] = this.lastNaturePos;
     if (py > 10) return;
 
-    // Cek kedekatan dengan Taman Kota, Lembah Sawah Barat Daya, atau Perumahan
+    // Cek kedekatan dengan Taman Kota, Lembah Sawah Barat Daya, Perumahan Melati (termasuk Timur), atau Taman Heritage/Jam Matahari
+    const inPaddyOrSouthRiver = (px < -56 && pz > 48) || Math.hypot(px - -39.4, pz - 68.5) < 16;
     const inPark = px < -56;
-    const inNeighborhood = pz > 46 && px > -36 && px < 46;
-    const inHeritage = Math.hypot(px - 79.5, pz - 35.5) < 18;
+    const inNeighborhood = pz > 46 && px > -42 && px < 52;
+    const inHeritage =
+      Math.hypot(px - 79.5, pz - 35.5) < 18 || Math.hypot(px - 80.5, pz - -40.5) < 17;
     if (!inPark && !inNeighborhood && !inHeritage) return;
-    if (Math.random() > 0.58) return;
+    if (Math.random() > 0.6) return;
 
     const now = ctx.currentTime;
+    if (
+      inPaddyOrSouthRiver &&
+      (this.lastTimeOfDay === 'sunset' || this.lastTimeOfDay === 'night' || this.lastTimeOfDay === 'rain_dusk') &&
+      Math.random() < 0.45
+    ) {
+      // Suara katak sawah/tepi sungai petang yang hangat & lembut ("krok—krok")
+      [0, 0.19].forEach((off, idx) => {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        const f = idx === 0 ? 195 : 225;
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, now + off);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.78, now + off + 0.12);
+        filter.type = 'bandpass';
+        filter.frequency.value = 520;
+        filter.Q.value = 3.2;
+        g.gain.setValueAtTime(0.0003, now + off);
+        g.gain.linearRampToValueAtTime(0.02 * this.masterVolume, now + off + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0003, now + off + 0.14);
+        osc.connect(filter).connect(g).connect(this.masterGain!);
+        osc.start(now + off);
+        osc.stop(now + off + 0.16);
+      });
+      return;
+    }
     if (inHeritage && (this.lastTimeOfDay === 'morning' || this.lastTimeOfDay === 'sunset')) {
       // Dekut lembut merpati Taman Heritage Lokomotif 1928 ("kruu—kuuk")
       [0, 0.32].forEach((off, idx) => {
@@ -196,11 +224,16 @@ class SpatialAmbientEngine {
 
     const [px, py, pz] = playerPos;
 
-    // 1. Air: jarak terdekat ke Sungai (x=-48), Danau Senja (-84, -28), atau Kincir Sawah (-62.4, 54.2)
+    // 1. Air: jarak terdekat ke Sungai (x=-48), Danau Senja, Kincir Sawah, Pancuran Bambu Timur Melati, atau Air Mancur Taman/Bundaran Utara
     const distRiver = Math.abs(px - -48);
     const distLake = Math.max(0, Math.hypot(px - -84, pz - -28) - 12);
     const distPaddy = Math.max(0, Math.hypot(px - -74, pz - 60) - 10);
-    const minWaterDist = py > 10 ? 99 : Math.min(distRiver, distLake, distPaddy);
+    const distFountains = Math.min(
+      Math.hypot(px - 46.7, pz - 73.9) * 1.45,
+      Math.hypot(px - 9.6, pz - -49.5) * 1.35,
+      Math.hypot(px - -65.5, pz - 10.5) * 1.35,
+    );
+    const minWaterDist = py > 10 ? 99 : Math.min(distRiver, distLake, distPaddy, distFountains);
     const waterLevel = Math.max(0.0001, (1 - Math.min(1, minWaterDist / 26)) * 0.28);
     this.waterGain?.gain.setTargetAtTime(waterLevel, now, 0.35);
 
