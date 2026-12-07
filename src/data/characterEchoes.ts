@@ -374,6 +374,21 @@ export const CHARACTER_ECHO_DIALOGUES: Record<string, DialogueScript> = {
       },
     },
   },
+
+  // === PAK DARMAN (KERETA JUMAT 17.40 & BU RATNA) ===
+  echo_pak_darman_1998: {
+    id: 'echo_pak_darman_1998',
+    startNodeId: 'epd_98_1',
+    nodes: {
+      epd_98_1: {
+        id: 'epd_98_1',
+        speaker: 'pak_darman',
+        emotion: 'hangat',
+        echoTag: 'Ingatan Pak Darman · Kereta Jumat 17.40 (1998)',
+        text: 'Kalau nanti malam sudah sampai di Jl. Melati, sampaikan salam Bapak buat Nadia dan Kira ya, Nak Damar. Orang yang pulang membawa cerita hangat tidak pernah benar-benar kehabisan waktu.',
+      },
+    },
+  },
 };
 
 /**
@@ -477,6 +492,12 @@ export function resolveDynamicNpcAmbient(
     }
   }
 
+  if (npcId === 'pak_darman') {
+    if (flags.includes('heard_pak_darman_1998_story')) {
+      return { dialogueId: 'echo_pak_darman_1998', sublabel: 'Ingatan Pak Darman · Kereta 17.40' };
+    }
+  }
+
   return null;
 }
 
@@ -545,6 +566,15 @@ export function buildEndingJourneyRecap(params: {
       label: 'Buku Kas "Dibayar Doa" (Pak Slamet)',
       summary:
         'Kamu menemukan bahwa kebaikan almarhum Bapakmu tahun 1998 tumbuh menjadi gerobak angkringan Pak Slamet yang mengenyangkan para perantau.',
+      tone: 'gold',
+    });
+  }
+  if (flags.includes('heard_pak_darman_1998_story')) {
+    echoCards.push({
+      id: 'ec_pak_darman_1998',
+      label: 'Kereta Jumat 17.40 & Jam Saku (Pak Darman)',
+      summary:
+        'Di Peron 1 Stasiun Senja, kisah 614 Jumat sore Pak Darman menjemput Bu Ratna mengajarkanmu pulang membawa cerita, bukan sisa beban rapat.',
       tone: 'gold',
     });
   }

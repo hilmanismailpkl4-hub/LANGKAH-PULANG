@@ -22,6 +22,7 @@ import { MOTHER_SEWING_TIN_DIALOGUES } from './motherSewingTinStory';
 import { NADIA_DIARY_DIALOGUES } from './nadiaPregnancyDiary';
 import { NAYA_CRAYON_DIALOGUES } from './nayaCrayonBoatStory';
 import { NENEK_SARI_DEEP_DIALOGUES } from './nenekSariDeepStory';
+import { PAK_DARMAN_DEEP_DIALOGUES } from './pakDarmanDeepStory';
 import { PROLOGUE_DIALOGUES } from './prologueAndChapters';
 import { SIDE_QUEST_DIALOGUES } from './sideQuests';
 import { SLAMET_BUDI_DEEP_DIALOGUES } from './slametAndBudiDeepStory';
@@ -620,6 +621,7 @@ export const ALL_DIALOGUES: Record<string, DialogueScript> = {
   ...NADIA_DIARY_DIALOGUES,
   ...NAYA_CRAYON_DIALOGUES,
   ...NENEK_SARI_DEEP_DIALOGUES,
+  ...PAK_DARMAN_DEEP_DIALOGUES,
   ...SLAMET_BUDI_DEEP_DIALOGUES,
   ...TURMERIC_RECIPE_DIALOGUES,
   ...EPILOGUE_DIALOGUES,

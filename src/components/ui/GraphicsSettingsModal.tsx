@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Activity, CloudRain, Moon, Sliders, Sparkles, Sun, Sunset, X, Zap } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { useGameStore } from '../../store/useGameStore';
@@ -33,6 +33,18 @@ export const GraphicsSettingsModal: React.FC = () => {
   const setFreeTimeOfDay = useGameStore((s) => s.setFreeTimeOfDay);
   const { isMobile, isCompactLandscape } = useMobileViewport();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, setOpen]);
+
   if (!isOpen) return null;
 
   const activeTime = screen === 'title' ? titlePreviewTime : timeOfDay;
@@ -41,10 +53,14 @@ export const GraphicsSettingsModal: React.FC = () => {
 
   return (
     <Portal>
-      {/* Panel geser kanan dengan latar tipis agar perubahan grafik 3D terlihat LIVE di kiri */}
-      <div className={`pointer-events-none fixed inset-0 z-[9998] flex justify-end ${compact ? 'p-2' : 'p-4 md:p-6'}`}>
+      {/* Panel geser kanan dengan latar bening agar perubahan grafik 3D terlihat LIVE di kiri & ketuk area kiri langsung menutup */}
+      <div
+        onClick={() => setOpen(false)}
+        className={`fixed inset-0 z-[9998] flex justify-end ${compact ? 'p-2' : 'p-4 md:p-6'}`}
+      >
         <div
-          className={`pointer-events-auto flex h-full w-full flex-col overflow-hidden rounded-2xl border border-warm-200/25 bg-dusk-950/90 text-warm-50 shadow-2xl backdrop-blur-xl animate-fadeIn ${
+          onClick={(e) => e.stopPropagation()}
+          className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border border-warm-200/25 bg-dusk-950/92 text-warm-50 shadow-2xl backdrop-blur-xl animate-fadeIn ${
             compact ? 'max-h-[95dvh] max-w-[390px]' : 'max-h-[90vh] max-w-md'
           }`}
         >

@@ -6112,6 +6112,27 @@ export const WorldInteractables: React.FC = () => {
       2.45,
     );
 
+    // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
+    consider(
+      {
+        id: 'story_pak_darman_1998_watch',
+        kind: 'story_object',
+        label: store.flags.includes('heard_pak_darman_1998_story')
+          ? 'Kenang Kembali Kisah Kereta Pukul 17.40 & Jam Saku Pak Darman'
+          : 'Periksa Buku Jadwal Kereta 1998 & Jam Saku Kuningan di Samping Pak Darman',
+        sublabel: store.flags.includes('heard_pak_darman_1998_story')
+          ? 'Kenangan Tersimpan · 614 Jumat Sore Menjemput Bu Ratna'
+          : 'Peron 1 Stasiun Kereta Tua Senja · Kisah di Balik Lapak Buku',
+        position: [76.85, 0.1, -4.85],
+        onInteract: () => {
+          playerRuntime.activeSpeakerPos = [76.2, 1.35, -4.0];
+          playerRuntime.activeSpeakerId = 'pak_darman';
+          store.startDialogue('story_pak_darman_kereta_1740');
+        },
+      },
+      2.35,
+    );
+
     // === CERITA SASTRA LEMBAH SAWAH & TERAS RUMAH: BESEK GABAH PANDANWANGI IBU (2015) ===
     consider(
       {
@@ -7427,6 +7448,34 @@ export const WorldInteractables: React.FC = () => {
         <mesh position={[0, 0.82, 0]}>
           <sphereGeometry args={[0.068, 10, 10]} />
           <meshBasicMaterial color={flags.includes('heard_pak_budi_seasons_story') ? '#86efac' : '#7dd3fc'} />
+        </mesh>
+      </group>
+
+      {/* Peti Kayu Kecil, Buku Jadwal Kereta 1998 & Jam Saku Kuningan Bu Ratna di Samping Pak Darman */}
+      <group position={[76.85, 0.1, -4.85]} rotation={[0, -0.35, 0]}>
+        <mesh position={[0, 0.19, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.38, 0.38, 0.32]} />
+          <meshStandardMaterial color="#6b4429" roughness={0.85} />
+        </mesh>
+        {/* Buku jadwal kereta tahun 1998 bersampul marun */}
+        <mesh position={[-0.03, 0.395, 0.02]} rotation={[0, 0.18, 0]} castShadow>
+          <boxGeometry args={[0.21, 0.026, 0.16]} />
+          <meshStandardMaterial color="#7f1d1d" roughness={0.72} />
+        </mesh>
+        {/* Jam saku kuningan tua tepat di atas sampul buku */}
+        <mesh position={[0.04, 0.415, -0.02]} castShadow>
+          <cylinderGeometry args={[0.045, 0.045, 0.016, 14]} />
+          <meshStandardMaterial
+            color="#eab308"
+            emissive="#f59e0b"
+            emissiveIntensity={flags.includes('heard_pak_darman_1998_story') ? 0.14 : 0.55}
+            metalness={0.8}
+            roughness={0.25}
+          />
+        </mesh>
+        <mesh position={[0, 0.74, 0]}>
+          <sphereGeometry args={[0.066, 10, 10]} />
+          <meshBasicMaterial color={flags.includes('heard_pak_darman_1998_story') ? '#86efac' : '#fbbf24'} />
         </mesh>
       </group>
 

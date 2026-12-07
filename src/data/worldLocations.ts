@@ -725,6 +725,7 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'sw_bougainvillea_bench', minX: -89.15, maxX: -88.55, minZ: 28.8, maxZ: 30.6 },
   { id: 'ne_sundial_pedestal', minX: 79.88, maxX: 81.12, minZ: -41.12, maxZ: -39.88 },
   { id: 'ne_sundial_bench', minX: 77.22, maxX: 77.95, minZ: -41.65, maxZ: -39.35 },
+  { id: 'darman_1998_crate', minX: 76.62, maxX: 77.08, minZ: -5.08, maxZ: -4.62 },
 ];
 
 /**
