@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Camera, ChevronLeft, ChevronRight, Film, Heart, MapPin, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Camera, ChevronLeft, ChevronRight, Download, Film, Heart, MapPin, Maximize2, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { MEMORY_PHOTOS, MemoryPhotoItem } from '../../data/phoneContent';
 import { useGameStore } from '../../store/useGameStore';
-import { useMobileViewport } from '../../utils/mobileUtils';
+import { triggerHaptic, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 interface AlbumPageItem {
@@ -237,9 +237,12 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
   const journalName = useGameStore((s) => s.journalName);
   const flags = useGameStore((s) => s.flags);
   const startDialogue = useGameStore((s) => s.startDialogue);
+  const hapticsEnabled = useGameStore((s) => s.settings.hapticsEnabled ?? true);
   const { isMobile, isCompactLandscape } = useMobileViewport();
 
   const [spreadIdx, setSpreadIdx] = useState(0);
+  const [zoomedItem, setZoomedItem] = useState<AlbumPageItem | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const pages = useMemo<AlbumPageItem[]>(() => {
     const captures: AlbumPageItem[] = playerPhotos.map((p) => ({
@@ -273,12 +276,23 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
   useEffect(() => {
     if (!isOpen) return;
     setSpreadIdx(0);
+    setZoomedItem(null);
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'ArrowRight') {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        if (zoomedItem) {
+          setZoomedItem(null);
+        } else {
+          setOpen(false);
+        }
+        return;
+      }
+      if (zoomedItem) return;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         setSpreadIdx((i) => {
           if (i + 1 < totalSpreads) {
             sfxEngine.play('page');
@@ -286,7 +300,7 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
           }
           return i;
         });
-      } else if (e.code === 'ArrowLeft') {
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         setSpreadIdx((i) => {
           if (i > 0) {
             sfxEngine.play('page');
@@ -298,11 +312,54 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, totalSpreads]);
+  }, [isOpen, totalSpreads, zoomedItem, setOpen]);
 
   if (!isOpen) return null;
 
   const compact = isMobile || isCompactLandscape;
+
+  const downloadCapturePhoto = (item: AlbumPageItem) => {
+    if (!item.dataUrl) return;
+    sfxEngine.play('interact');
+    triggerHaptic(10, hapticsEnabled);
+    const link = document.createElement('a');
+    const safeName = item.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    link.href = item.dataUrl;
+    link.download = `langkah-pulang-album-${safeName || 'kenangan'}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleSpreadTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleSpreadTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+
+    if (dx < 0 && safeSpread + 1 < totalSpreads) {
+      sfxEngine.play('page');
+      triggerHaptic(10, hapticsEnabled);
+      setSpreadIdx((i) => Math.min(totalSpreads - 1, i + 1));
+    } else if (dx > 0 && safeSpread > 0) {
+      sfxEngine.play('page');
+      triggerHaptic(10, hapticsEnabled);
+      setSpreadIdx((i) => Math.max(0, i - 1));
+    }
+  };
 
   const renderPhotoCard = (item: AlbumPageItem | null, pageNum: number) => {
     if (!item) {
@@ -357,13 +414,28 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
             <span className={`pointer-events-none absolute -bottom-1 -left-1 border-b-4 border-l-4 border-[#4d382c] ${compact ? 'h-3 w-3' : 'h-4 w-4'}`} />
             <span className={`pointer-events-none absolute -bottom-1 -right-1 border-b-4 border-r-4 border-[#4d382c] ${compact ? 'h-3 w-3' : 'h-4 w-4'}`} />
 
-            <div className={`w-full overflow-hidden rounded-[2px] bg-[#1e1b18] ${compact ? 'aspect-[16/9] max-h-[118px]' : 'aspect-[16/10]'}`}>
+            <button
+              type="button"
+              onClick={() => {
+                sfxEngine.play('interact');
+                triggerHaptic(8, hapticsEnabled);
+                setZoomedItem(item);
+              }}
+              title="Ketuk untuk memperbesar foto & membaca catatan penuh"
+              className={`group relative block w-full overflow-hidden rounded-[2px] bg-[#1e1b18] text-left focus:outline-none ${
+                compact ? 'aspect-[16/9] max-h-[118px]' : 'aspect-[16/10]'
+              }`}
+            >
               {item.kind === 'capture' && item.dataUrl ? (
-                <img src={item.dataUrl} alt={item.title} className="h-full w-full object-cover" />
+                <img src={item.dataUrl} alt={item.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
               ) : (
                 <AlbumMemoryArt theme={item.theme ?? 'home_night'} />
               )}
-            </div>
+              <span className="pointer-events-none absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-medium text-warm-100 opacity-85 transition group-hover:opacity-100">
+                <Maximize2 className="h-2.5 w-2.5" />
+                <span>Perbesar</span>
+              </span>
+            </button>
           </div>
 
           {/* Catatan Tangan di Bawah Foto */}
@@ -378,26 +450,40 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
             <p className={`font-serif italic leading-snug text-[#4f4034] ${compact ? 'pt-0.5 text-[10.5px] line-clamp-2' : 'pt-1 text-xs leading-relaxed'}`}>
               "{item.caption}"
             </p>
-            {item.flashbackDialogueId && (
-              <button
-                type="button"
-                onClick={() => {
-                  const fbId = item.flashbackDialogueId!;
-                  setOpen(false);
-                  startDialogue(fbId);
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-full bg-[#7a3e2c] font-semibold text-[#fdf8f0] shadow transition hover:bg-[#964f39] ${
-                  compact ? 'mt-1.5 px-2.5 py-1 text-[10px]' : 'mt-2.5 px-3.5 py-1.5 text-[11px]'
-                }`}
-              >
-                <Film className="h-3 w-3" />
-                <span>
-                  {item.flashbackFlag && flags.includes(item.flashbackFlag)
-                    ? 'Putar Ulang Kilas Balik'
-                    : 'Hidupkan Kilas Balik Sinematik'}
-                </span>
-              </button>
-            )}
+            <div className={`flex flex-wrap items-center gap-1.5 ${compact ? 'pt-1' : 'pt-2'}`}>
+              {item.flashbackDialogueId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const fbId = item.flashbackDialogueId!;
+                    setOpen(false);
+                    startDialogue(fbId);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full bg-[#7a3e2c] font-semibold text-[#fdf8f0] shadow transition hover:bg-[#964f39] ${
+                    compact ? 'px-2.5 py-1 text-[10px]' : 'px-3.5 py-1.5 text-[11px]'
+                  }`}
+                >
+                  <Film className="h-3 w-3" />
+                  <span>
+                    {item.flashbackFlag && flags.includes(item.flashbackFlag)
+                      ? 'Putar Ulang Kilas Balik'
+                      : 'Hidupkan Kilas Balik Sinematik'}
+                  </span>
+                </button>
+              )}
+              {item.kind === 'capture' && item.dataUrl && (
+                <button
+                  type="button"
+                  onClick={() => downloadCapturePhoto(item)}
+                  className={`inline-flex items-center gap-1 rounded-full border border-[#bda98e] bg-[#efe3cf] font-semibold text-[#4e3b2c] transition hover:bg-[#e4d2b7] ${
+                    compact ? 'px-2.5 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+                  }`}
+                >
+                  <Download className="h-3 w-3" />
+                  <span>Unduh .JPG</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -467,8 +553,10 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Lembaran Kertas Album 2 Halaman (tetap 2 halaman terbuka berdampingan di layar HP mendatar!) */}
+          {/* Lembaran Kertas Album 2 Halaman (mendukung usap jari kiri/kanan seperti buku asli!) */}
           <div
+            onTouchStart={handleSpreadTouchStart}
+            onTouchEnd={handleSpreadTouchEnd}
             className={`relative min-h-0 flex-1 overflow-y-auto subtle-scroll rounded-xl bg-[#f7efe0] shadow-inner ${
               compact
                 ? 'grid grid-cols-2 gap-4 p-3'
@@ -493,6 +581,7 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
               disabled={safeSpread === 0}
               onClick={() => {
                 sfxEngine.play('page');
+                triggerHaptic(10, hapticsEnabled);
                 setSpreadIdx((i) => Math.max(0, i - 1));
               }}
               className={`flex items-center gap-1 rounded-full border border-warm-200/25 bg-black/25 transition hover:bg-black/45 disabled:opacity-35 ${
@@ -503,10 +592,10 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
               <span>{compact ? 'Sebelumnya' : 'Halaman Sebelumnya'}</span>
             </button>
 
-            <span className="font-serif italic text-warm-200/80">
+            <span className="text-center font-serif italic text-warm-200/80">
               {compact
-                ? `Lembar ${safeSpread + 1} / ${totalSpreads}`
-                : `Lembar ${safeSpread + 1} dari ${totalSpreads} · Gunakan tombol panah kiri / kanan`}
+                ? `Lembar ${safeSpread + 1} / ${totalSpreads} · Usap halaman untuk membalik`
+                : `Lembar ${safeSpread + 1} dari ${totalSpreads} · Panah Kiri/Kanan atau usap layar`}
             </span>
 
             <button
@@ -514,6 +603,7 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
               disabled={safeSpread + 1 >= totalSpreads}
               onClick={() => {
                 sfxEngine.play('page');
+                triggerHaptic(10, hapticsEnabled);
                 setSpreadIdx((i) => Math.min(totalSpreads - 1, i + 1));
               }}
               className={`flex items-center gap-1 rounded-full border border-warm-200/25 bg-black/25 transition hover:bg-black/45 disabled:opacity-35 ${
@@ -525,6 +615,74 @@ export const FamilyPhotoAlbumModal: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Lightbox Perbesar Foto & Catatan Penuh (Nyaman dibaca di layar HP mendatar!) */}
+        {zoomedItem && (
+          <div
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoomedItem(null);
+            }}
+            className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md animate-fadeIn"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`flex w-full max-w-3xl flex-col overflow-y-auto subtle-scroll rounded-2xl border border-[#8e6749] bg-[#fdf7ec] text-[#2c221b] shadow-2xl ${
+                compact ? 'max-h-[93dvh] grid grid-cols-12 gap-3 p-3 items-center' : 'max-h-[90vh] p-5 space-y-4'
+              }`}
+            >
+              <div className={compact ? 'col-span-7' : 'w-full'}>
+                <div className="overflow-hidden rounded-lg border border-[#d6c6ae] bg-[#1a1714] shadow-md aspect-[16/10]">
+                  {zoomedItem.kind === 'capture' && zoomedItem.dataUrl ? (
+                    <img src={zoomedItem.dataUrl} alt={zoomedItem.title} className="h-full w-full object-cover" />
+                  ) : (
+                    <AlbumMemoryArt theme={zoomedItem.theme ?? 'home_night'} />
+                  )}
+                </div>
+              </div>
+
+              <div className={compact ? 'col-span-5 flex flex-col justify-between space-y-2' : 'space-y-2.5'}>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a725a]">
+                    <span>{zoomedItem.kind === 'capture' ? 'Jepretan Kamera' : 'Arsip Keluarga'}</span>
+                    <span>{zoomedItem.dateLabel}</span>
+                  </div>
+                  <h3 className={`font-serif font-semibold text-[#2b2019] ${compact ? 'text-base leading-snug' : 'text-xl'}`}>
+                    {zoomedItem.title}
+                  </h3>
+                  <p className="flex items-center gap-1 text-xs text-[#7c6652]">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" />
+                    <span>{zoomedItem.locationLabel}</span>
+                  </p>
+                  <p className={`font-serif italic leading-relaxed text-[#46382d] ${compact ? 'pt-1 text-xs' : 'pt-1.5 text-sm'}`}>
+                    "{zoomedItem.caption}"
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#e3d5c0]">
+                  {zoomedItem.kind === 'capture' && zoomedItem.dataUrl && (
+                    <button
+                      type="button"
+                      onClick={() => downloadCapturePhoto(zoomedItem)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#7a3e2c] px-3.5 py-1.5 text-xs font-semibold text-[#fdf8f0] shadow transition hover:bg-[#964f39]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Unduh .JPG</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setZoomedItem(null)}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#c6b399] bg-[#efe3cf] px-3.5 py-1.5 text-xs font-semibold text-[#473628] transition hover:bg-[#e2d1b6]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Tutup Foto</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Portal>
   );

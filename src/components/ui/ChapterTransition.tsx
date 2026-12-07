@@ -171,52 +171,67 @@ export const ChapterTransition: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => updateSettings({ voiceEnabled: !settings.voiceEnabled })}
+            onClick={() => {
+              const nextVoice = !settings.voiceEnabled;
+              updateSettings({ voiceEnabled: nextVoice });
+              if (!nextVoice) {
+                voiceManager.stop();
+              } else {
+                const fullSpeech = `${card.numberLabel}. ${card.title}. ${card.monologueParagraphs[0]} ${card.monologueParagraphs[1]}`;
+                voiceManager.speak(`chapter_card_${card.chapter}`, 'damar_batin', fullSpeech);
+              }
+            }}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] text-warm-200/80 transition hover:border-warm-300/50 hover:text-warm-50"
           >
             {settings.voiceEnabled ? <Volume2 className="h-3.5 w-3.5 text-amber-300" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{settings.voiceEnabled ? 'Suara Batin Aktif' : 'Suara Batin Mati'}</span>
+            <span>{settings.voiceEnabled ? 'Suara Batin Aktif' : 'Suara Batin Mati'}</span>
           </button>
         </div>
 
-        {/* Konten Tengah: Judul Sastra, Sketsa Tinta & Monolog Batin Dinamis Damar */}
-        <div className={`mx-auto my-auto w-full max-w-2xl text-center animate-fadeIn ${compact ? 'space-y-2.5 py-2' : 'space-y-5 py-4'}`}>
-          <div className="space-y-1.5">
-            <p className="font-mono text-xs font-semibold tracking-[0.42em] text-amber-300/90">
-              {card.numberLabel}
-            </p>
-            <h1
-              className={`font-serif font-medium tracking-wide text-warm-50 drop-shadow-[0_2px_18px_rgba(0,0,0,0.75)] ${
-                compact ? 'text-2xl' : 'text-4xl md:text-5xl'
-              }`}
-            >
-              {card.title}
-            </h1>
-            <p className={`font-serif italic text-warm-200/80 ${compact ? 'text-xs' : 'text-base md:text-lg'}`}>
-              {card.subtitle}
-            </p>
+        {/* Konten Tengah: Tata Letak Buku 2-Kolom di Layar HP Mendatar agar Utuh Tanpa Terpotong */}
+        <div
+          className={`mx-auto my-auto w-full animate-fadeIn ${
+            compact
+              ? 'max-w-4xl grid grid-cols-12 items-center gap-3.5 py-1.5 text-left'
+              : 'max-w-2xl space-y-5 py-4 text-center'
+          }`}
+        >
+          <div className={compact ? 'col-span-5 space-y-2 text-center' : 'space-y-4'}>
+            <div className="space-y-1">
+              <p className="font-mono text-xs font-semibold tracking-[0.42em] text-amber-300/90">
+                {card.numberLabel}
+              </p>
+              <h1
+                className={`font-serif font-medium tracking-wide text-warm-50 drop-shadow-[0_2px_18px_rgba(0,0,0,0.75)] ${
+                  compact ? 'text-xl leading-tight' : 'text-4xl md:text-5xl'
+                }`}
+              >
+                {card.title}
+              </h1>
+              <p className={`font-serif italic text-warm-200/80 ${compact ? 'text-[11px]' : 'text-base md:text-lg'}`}>
+                {card.subtitle}
+              </p>
+            </div>
+
+            <ChapterInkVignette theme={card.accentTheme} compact={compact} />
+
+            {/* Kutipan Epigraf Sastra */}
+            <blockquote className="mx-auto max-w-xl border-y border-white/10 py-2 px-2.5">
+              <p className={`font-serif italic leading-relaxed text-amber-100/85 ${compact ? 'text-[11px]' : 'text-sm md:text-[15px]'}`}>
+                “{card.epigraph}”
+              </p>
+              {!compact && (
+                <footer className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-warm-300/60">
+                  — {card.epigraphSource}
+                </footer>
+              )}
+            </blockquote>
           </div>
-
-          <ChapterInkVignette theme={card.accentTheme} compact={compact} />
-
-          {/* Kutipan Epigraf Sastra */}
-          <blockquote className="mx-auto max-w-xl border-y border-white/10 py-2.5 px-3">
-            <p className={`font-serif italic leading-relaxed text-amber-100/85 ${compact ? 'text-xs' : 'text-sm md:text-[15px]'}`}>
-              “{card.epigraph}”
-            </p>
-            {!compact && (
-              <footer className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-warm-300/60">
-                — {card.epigraphSource}
-              </footer>
-            )}
-          </blockquote>
 
           {/* Lembar Monolog Batin Personal (Menyesuaikan Pilihan Pemain!) */}
           <div
             onClick={() => !revealedAll && setRevealedAll(true)}
-            className={`rounded-2xl border border-white/12 bg-black/35 text-left shadow-2xl transition-all duration-700 ${
-              compact ? 'p-3.5 space-y-2' : 'p-5 md:p-6 space-y-3.5'
-            }`}
+            className={`${compact ? 'col-span-7 p-3 space-y-2' : 'p-5 md:p-6 space-y-3.5'} rounded-2xl border border-white/12 bg-black/35 text-left shadow-2xl transition-all duration-700`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85">

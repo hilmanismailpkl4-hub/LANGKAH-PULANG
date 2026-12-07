@@ -92,15 +92,18 @@ export function App() {
     };
   }, []);
 
-  // 3. Penjaga Tombol Back Android (Hardware / Swipe Back): tutup modal aktif atau buka Menu Jeda tanpa keluar paksa!
+  // 3. Penjaga Tombol Back Android (Hardware / Swipe Back): tutup modal aktif, lewati kartu bab, atau buka Menu Jeda tanpa keluar paksa!
   useEffect(() => {
-    if (screen !== 'playing') return;
+    if (screen !== 'playing' && screen !== 'chapter_transition') return;
     window.history.pushState({ lpBackGuard: true }, '');
 
     const onPopState = () => {
       const st = useGameStore.getState();
       if (st.screen === 'playing') {
         st.closeTopOverlayOrPause();
+        window.history.pushState({ lpBackGuard: true }, '');
+      } else if (st.screen === 'chapter_transition') {
+        st.finishChapterTransition();
         window.history.pushState({ lpBackGuard: true }, '');
       }
     };
