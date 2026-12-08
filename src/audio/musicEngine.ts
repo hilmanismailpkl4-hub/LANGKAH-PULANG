@@ -227,6 +227,7 @@ class AmbientMusicEngine {
   }
 
   private playBar() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const ctx = getAudioContext();
     if (!ctx || !this.masterGain || ctx.state !== 'running' || this.isPausedByRadio) return;
 

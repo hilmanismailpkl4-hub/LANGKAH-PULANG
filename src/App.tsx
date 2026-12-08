@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { resumeAudioFromBackground, suspendAudioForBackground } from './audio/audioContext';
+import { voiceManager } from './audio/voiceManager';
 import { BookStallModal } from './components/ui/BookStallModal';
 import { ChapterTransition } from './components/ui/ChapterTransition';
 import { CongklakMinigameModal } from './components/ui/CongklakMinigameModal';
@@ -33,6 +34,7 @@ import { TitleScreen } from './components/ui/TitleScreen';
 import { WardrobeModal } from './components/ui/WardrobeModal';
 import { ZenCinemaOverlay } from './components/ui/ZenCinemaOverlay';
 import { GameCanvas } from './components/world/GameCanvas';
+import { resetHeldTouchInputs } from './store/playerRuntime';
 import { useGameStore } from './store/useGameStore';
 
 export function App() {
@@ -64,11 +66,13 @@ export function App() {
     };
   }, [tickPlayTime, saveCurrentGame]);
 
-  // 2. Siklus Hidup Aplikasi Play Store / Mobile: Auto-save instan & jeda audio bersih saat pindah aplikasi / layar mati
+  // 2. Siklus Hidup Aplikasi Play Store / Mobile: Auto-save instan, reset input sentuh & jeda audio bersih saat pindah aplikasi / layar mati
   useEffect(() => {
     const handleVisibility = () => {
       const st = useGameStore.getState();
       if (document.visibilityState === 'hidden') {
+        resetHeldTouchInputs();
+        voiceManager.stop();
         suspendAudioForBackground();
         if (st.screen === 'playing' && st.activeSlotId) {
           void st.saveCurrentGame(true);
@@ -77,7 +81,11 @@ export function App() {
         resumeAudioFromBackground();
       }
     };
+    const handleBlur = () => {
+      resetHeldTouchInputs();
+    };
     const handlePageHide = () => {
+      resetHeldTouchInputs();
       const st = useGameStore.getState();
       if (st.screen === 'playing' && st.activeSlotId) {
         void st.saveCurrentGame(true);
@@ -85,9 +93,11 @@ export function App() {
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('blur', handleBlur);
     window.addEventListener('pagehide', handlePageHide);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('blur', handleBlur);
       window.removeEventListener('pagehide', handlePageHide);
     };
   }, []);

@@ -308,6 +308,15 @@ export function resetCompanionsToHome() {
   playerRuntime.companions.snapPending = false;
 }
 
+export function resetHeldTouchInputs() {
+  playerRuntime.touchInput.moveX = 0;
+  playerRuntime.touchInput.moveZ = 0;
+  playerRuntime.touchInput.sprint = false;
+  playerRuntime.touchInput.jumpQueued = false;
+  playerRuntime.touchInput.vehicleGasHeld = false;
+  playerRuntime.touchInput.vehicleBrakeHeld = false;
+}
+
 export function resetScooterToHome() {
   playerRuntime.scooter = {
     pos: [-15.2, 0.04, 57.5],

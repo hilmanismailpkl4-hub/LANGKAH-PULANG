@@ -34,6 +34,7 @@ export const FpsOverlay: React.FC = () => {
   const districtCulling = useGameStore((s) => s.settings.districtCulling);
   const isPhotoMode = useGameStore((s) => s.isPhotoMode);
   const isQuickGraphicsOpen = useGameStore((s) => s.isQuickGraphicsOpen);
+  const setQuickGraphicsOpen = useGameStore((s) => s.setQuickGraphicsOpen);
   const screen = useGameStore((s) => s.screen);
   const { isMobile, isCompactLandscape } = useMobileViewport();
 
@@ -83,16 +84,19 @@ export const FpsOverlay: React.FC = () => {
         : 'bg-rose-400';
 
   const positionClass = compact
-    ? 'top-1.5 left-1/2 -translate-x-1/2'
+    ? 'bottom-1.5 left-1/2 -translate-x-1/2'
     : isQuickGraphicsOpen || screen === 'title'
       ? 'bottom-4 left-5'
       : 'bottom-5 right-6';
 
   return (
     <Portal>
-      <div
-        className={`pointer-events-none fixed z-[9995] flex items-center gap-2 rounded-full border border-warm-200/20 bg-dusk-950/82 font-mono text-warm-100 shadow-lg backdrop-blur-md ${
-          compact ? 'px-2.5 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'
+      <button
+        type="button"
+        onClick={() => setQuickGraphicsOpen(true)}
+        title="Ketuk untuk membuka Pengaturan Grafis Cepat [F3]"
+        className={`pointer-events-auto fixed z-[9995] flex items-center gap-2 rounded-full border border-warm-200/20 bg-dusk-950/82 font-mono text-warm-100 shadow-lg backdrop-blur-md transition hover:border-warm-300/55 ${
+          compact ? 'px-2.5 py-0.5 text-[9.5px]' : 'px-3 py-1.5 text-[11px]'
         } ${positionClass}`}
       >
         <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
@@ -115,7 +119,7 @@ export const FpsOverlay: React.FC = () => {
             </span>
           </>
         )}
-      </div>
+      </button>
     </Portal>
   );
 };

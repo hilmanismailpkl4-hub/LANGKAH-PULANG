@@ -88,16 +88,17 @@ class SpatialAmbientEngine {
 
   private triggerNatureDetail() {
     if (!this.initialized || this.masterVolume <= 0.04) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const ctx = getAudioContext();
     if (!ctx || ctx.state !== 'running' || !this.masterGain) return;
 
     const [px, py, pz] = this.lastNaturePos;
     if (py > 10) return;
 
-    // Cek kedekatan dengan Taman Kota, Lembah Sawah Barat Daya, Perumahan Melati (termasuk Timur), atau Taman Heritage/Jam Matahari
+    // Cek kedekatan dengan Taman Kota, Lembah Sawah/Lumbung Barat Daya, Perumahan Melati (termasuk Timur & Tenggara), atau Taman Heritage/Jam Matahari
     const inPaddyOrSouthRiver = (px < -56 && pz > 48) || Math.hypot(px - -39.4, pz - 68.5) < 16;
     const inPark = px < -56;
-    const inNeighborhood = pz > 46 && px > -42 && px < 52;
+    const inNeighborhood = (pz > 46 && px > -42 && px < 52) || Math.hypot(px - 78.5, pz - 62.0) < 16;
     const inHeritage =
       Math.hypot(px - 79.5, pz - 35.5) < 18 || Math.hypot(px - 80.5, pz - -40.5) < 17;
     if (!inPark && !inNeighborhood && !inHeritage) return;
@@ -252,8 +253,11 @@ class SpatialAmbientEngine {
     const trainLevel = Math.max(0.0001, (1 - Math.min(1, distTrain / 46)) * 0.36 * speedFactor);
     this.trainGain?.gain.setTargetAtTime(trainLevel, now, 0.25);
 
-    // 5. Rimba Bambu Utara: desir halus memuncak di dekat Paviliun Teh Teduh Utara (-77.5, -51.5)
-    const distBamboo = py > 10 ? 99 : Math.hypot(px - -77.5, pz - -51.5);
+    // 5. Rimba Bambu Utara & Ikat Padi Lumbung Barat Daya: desir halus memuncak di dekat Paviliun Teh (-77.5, -51.5) & Bale Lumbung (-97.5, 62.5)
+    const distBamboo =
+      py > 10
+        ? 99
+        : Math.min(Math.hypot(px - -77.5, pz - -51.5), Math.hypot(px - -97.5, pz - 62.5) * 1.15);
     const bambooLevel = Math.max(0.0001, (1 - Math.min(1, distBamboo / 20)) * 0.12);
     this.bambooGain?.gain.setTargetAtTime(bambooLevel, now, 0.5);
   }
