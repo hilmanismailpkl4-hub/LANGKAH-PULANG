@@ -322,6 +322,7 @@ export function isPositionSheltered(x: number, y: number, z: number): boolean {
   if (x >= -90.2 && x <= -86.8 && z >= 28.0 && z <= 31.0) return true;
   if (x >= 76.7 && x <= 78.5 && z >= -42.0 && z <= -39.0) return true;
   if (x >= 76.6 && x <= 80.4 && z >= 60.3 && z <= 63.7) return true;
+  if (x >= -99.4 && x <= -95.6 && z >= 60.8 && z <= 64.2) return true;
   return false;
 }
 
@@ -342,6 +343,7 @@ export function getSurfaceAtPosition(x: number, y: number, z: number): SurfaceTy
   if (x >= 25.5 && x <= 28.9 && z >= 55.4 && z <= 58.2) return 'wood';
   if (x >= 42.8 && x <= 46.2 && z >= 72.6 && z <= 75.8) return 'wood';
   if (x >= 76.7 && x <= 80.3 && z >= 60.4 && z <= 63.6) return 'wood';
+  if (x >= -99.3 && x <= -95.7 && z >= 60.9 && z <= 64.1) return 'wood';
   if (x < -58 && !(z > -7 && z < 7)) return 'grass';
   if (z > 53 && x > -34 && x < 48 && !(x >= -27 && x <= -13 && z >= 62 && z <= 74)) {
     if (Math.abs(x - -20) > 2.2) return 'grass';
@@ -730,6 +732,10 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'darman_1998_crate', minX: 76.62, maxX: 77.08, minZ: -5.08, maxZ: -4.62 },
   { id: 'se_train_lookout_bench', minX: 77.62, maxX: 78.28, minZ: 60.92, maxZ: 63.08 },
   { id: 'se_train_lookout_east_rail', minX: 79.98, maxX: 80.32, minZ: 60.45, maxZ: 63.55 },
+  { id: 'sw_granary_west_rail', minX: -99.32, maxX: -98.96, minZ: 60.9, maxZ: 64.1 },
+  { id: 'sw_granary_bench', minX: -98.42, maxX: -97.78, minZ: 61.55, maxZ: 63.65 },
+  { id: 'sw_granary_lesung', minX: -97.05, maxX: -96.05, minZ: 61.18, maxZ: 61.72 },
+  { id: 'sw_granary_sacks', minX: -99.02, maxX: -98.25, minZ: 63.25, maxZ: 63.88 },
 ];
 
 /**
@@ -1172,6 +1178,8 @@ export function resolvePlayerMovement(
     ry = 0.22;
   } else if (rx >= -79.7 && rx <= -75.3 && rz >= -53.3 && rz <= -49.7) {
     ry = 0.16;
+  } else if (rx >= -99.3 && rx <= -95.7 && rz >= 60.9 && rz <= 64.1) {
+    ry = 0.16;
   }
 
   return [rx, ry, rz];
@@ -1262,6 +1270,8 @@ export function resolveCompanionMovement(
   } else if (rx >= -70.5 && rx <= -65.5 && rz >= 17.0 && rz <= 22.0) {
     ry = 0.22;
   } else if (rx >= -79.7 && rx <= -75.3 && rz >= -53.3 && rz <= -49.7) {
+    ry = 0.16;
+  } else if (rx >= -99.3 && rx <= -95.7 && rz >= 60.9 && rz <= 64.1) {
     ry = 0.16;
   }
 

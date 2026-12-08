@@ -605,6 +605,43 @@ export const MapJournalModal: React.FC = () => {
                           </g>
                         );
                       })()}
+                      {/* Bale Lumbung Padi & Lesung Kayu Ujung Barat Sawah (Klik untuk Pasang GPS!) */}
+                      {(() => {
+                        const lg = toSvg(-97.5, 62.5);
+                        return (
+                          <g
+                            className="cursor-pointer"
+                            onClick={() => {
+                              sfxEngine.play('interact');
+                              setCustomWaypoint({
+                                label: 'Bale Lumbung Padi & Lesung Barat',
+                                position: [-95.2, 0.08, 62.5],
+                              });
+                            }}
+                          >
+                            <rect
+                              x={lg.sx - 6}
+                              y={lg.sy - 6}
+                              width="12"
+                              height="12"
+                              rx="2.5"
+                              fill="#92400e"
+                              stroke="#fde047"
+                              strokeWidth="1.1"
+                            />
+                            <text
+                              x={lg.sx}
+                              y={lg.sy - 9}
+                              fill="rgba(254,240,138,0.92)"
+                              fontSize="6"
+                              fontWeight="600"
+                              textAnchor="middle"
+                            >
+                              LUMBUNG PADI
+                            </text>
+                          </g>
+                        );
+                      })()}
                       {/* Area Taman Bermain & Lapangan Layangan */}
                       <rect
                         x={toSvg(-89, 17).sx}

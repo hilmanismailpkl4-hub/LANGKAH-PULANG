@@ -50,6 +50,8 @@ const NE_SUNDIAL_ZEN_LINE =
   'Di atas piringan kuningan tahun 1932, bayangan matahari terus bergeser, tetapi arah pulang di dalam dada tetap sama.';
 const SE_TRAIN_LOOKOUT_ZEN_LINE =
   'Setiap jendela kereta sore yang melintas di depan anggrek bulan membawa seseorang yang sedang merindukan meja makan rumahnya.';
+const SW_PADDY_GRANARY_ZEN_LINE =
+  'Di bawah atap ijuk lumbung padi barat, bulir-bulir gabah yang sabar menunggu musim mengajarkan cara pulang tanpa tergesa.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -117,7 +119,8 @@ export const ZenCinemaOverlay: React.FC = () => {
 
   const [px, , pz] = playerRuntime.position;
   const inSouthRiverDeck = px < -37 && px > -43 && pz > 64;
-  const inPaddyValley = !inSouthRiverDeck && px < -58 && pz > 45;
+  const inSwPaddyGranary = px < -93 && pz > 57 && pz < 68;
+  const inPaddyValley = !inSouthRiverDeck && !inSwPaddyGranary && px < -58 && pz > 45;
   const inNorthBamboo = px < -68 && pz < -46;
   const inWestBoardwalk = px < -96 && pz > -38 && pz < -18;
   const inSwBougainvillea = px < -84 && pz > 24 && pz < 36;
@@ -136,7 +139,9 @@ export const ZenCinemaOverlay: React.FC = () => {
           ? 'Pergola Bougenville Taman Kota'
           : inNeSundialGarden
             ? 'Taman Jam Matahari 1932 Stasiun Utara'
-            : inPaddyValley
+            : inSwPaddyGranary
+              ? 'Bale Lumbung Padi Lembah Barat'
+              : inPaddyValley
               ? 'Lembah Sawah Senja'
               : inNorthBamboo
                 ? 'Paviliun Bambu Teduh Utara'
@@ -157,7 +162,9 @@ export const ZenCinemaOverlay: React.FC = () => {
           ? SW_BOUGAINVILLEA_ZEN_LINE
           : inNeSundialGarden
             ? NE_SUNDIAL_ZEN_LINE
-            : inPaddyValley
+            : inSwPaddyGranary
+              ? SW_PADDY_GRANARY_ZEN_LINE
+              : inPaddyValley
               ? SAWAH_ZEN_LINE
               : inNorthBamboo
                 ? BAMBOO_NORTH_ZEN_LINE

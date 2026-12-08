@@ -1905,6 +1905,7 @@ export const SmartphoneModal: React.FC = () => {
                         { label: 'Pergola Bougenville Taman Kota', pos: [-88.5, 0.06, 29.5] as [number, number, number] },
                         { label: 'Taman Jam Matahari 1932 Utara', pos: [80.5, 0.08, -40.5] as [number, number, number] },
                         { label: 'Gardu Pandang Kereta & Anggrek', pos: [78.5, 0.08, 62.0] as [number, number, number] },
+                        { label: 'Bale Lumbung Padi Lembah Barat', pos: [-95.2, 0.08, 62.5] as [number, number, number] },
                         { label: 'Saung Bambu Lembah Sawah', pos: [-68.5, 0, 54.4] as [number, number, number] },
                         { label: 'Paviliun Bambu Utara Danau', pos: [-77.5, 0.16, -49.5] as [number, number, number] },
                         { label: 'Koridor Bunga Tabebuya Stasiun', pos: [58.5, 0, 28.2] as [number, number, number] },

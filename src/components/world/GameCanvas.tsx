@@ -62,6 +62,7 @@ import { SerabiHistoryAndButterflyGarden } from './SerabiHistoryAndButterflyGard
 import { SoutheastHeritageSquareAndRuko } from './SoutheastHeritageSquareAndRuko';
 import { SoutheastTrainLookoutGarden } from './SoutheastTrainLookoutGarden';
 import { SouthRiverbankDeck } from './SouthRiverbankDeck';
+import { SouthwestPaddyGranaryNook } from './SouthwestPaddyGranaryNook';
 import { StationAndBuskerLife } from './StationAndBuskerLife';
 import { StationWarkopBirdsAndMusicBench } from './StationWarkopBirdsAndMusicBench';
 import { StreetRealismAndSate } from './StreetRealismAndSate';
@@ -134,6 +135,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   EastGazeboAndBougainvilleaNook,
   NortheastSundialGarden,
   SoutheastTrainLookoutGarden,
+  SouthwestPaddyGranaryNook,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

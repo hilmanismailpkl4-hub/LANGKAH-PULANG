@@ -166,6 +166,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_sw_paddy_granary',
+    x: -97.5,
+    z: 62.5,
+    radius: 9.5,
+    lines: [
+      { speaker: 'kira', text: 'Ayah! Bunda! Di ujung sawah ini ada rumah padi kecil, perahu kayu penumbuk beras, sama ikat padi emas yang digantung!' },
+      { speaker: 'nadia', text: 'Itu namanya lesung kayu sama bale lumbung padi, Sayang. Dulu di kampung nenek, bunyi ketukan lesung sore-sore itu tandanya satu desa sedang syukuran panen.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

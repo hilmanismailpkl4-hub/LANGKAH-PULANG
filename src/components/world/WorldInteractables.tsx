@@ -6171,6 +6171,64 @@ export const WorldInteractables: React.FC = () => {
       2.35,
     );
 
+    // === BALE LUMBUNG PADI & LESUNG KAYU LEMBAH SAWAH BARAT DAYA ([-97.5, 0, 62.5]) ===
+    consider(
+      {
+        id: 'sit_sw_paddy_granary',
+        kind: 'story_object',
+        label: 'Duduk Menatap Hamparan Padi di Bale Lumbung Barat',
+        sublabel: 'Ujung Barat Lembah Sawah Senja · Panorama Tiga Petak Sawah',
+        position: [-97.55, 0.16, 62.6],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bale Lumbung Padi Lembah Barat',
+            seatPos: [-97.95, 0.28, 62.6],
+            lookAt: [-82.0, 1.35, 62.5],
+            standPos: [-97.05, 0.16, 62.6],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk tenang di Bale Lumbung Padi sambil memandang riak padi menguning... (WASD/E berdiri)');
+        },
+      },
+      2.45,
+    );
+
+    consider(
+      {
+        id: 'activity_sw_paddy_lesung',
+        kind: 'story_object',
+        label: 'Ketuk Irama Lesung Kayu & Baca Catatan Panen Lembah',
+        sublabel: 'Bale Lumbung Padi Barat Daya · Tradisi Panen Warga Senja',
+        position: [-96.55, 0.16, 61.62],
+        onInteract: () => {
+          sfxEngine.play('chime');
+          if (!store.flags.includes('visited_sw_paddy_granary')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['visited_sw_paddy_granary'],
+              journalEntry: {
+                id: 'je_sw_paddy_granary',
+                title: 'Bale Lumbung Padi & Irama Lesung di Ujung Barat Sawah',
+                body: 'Di ujung paling barat pematang Lembah Sawah Senja berdiri bale lumbung beratap ijuk tempat petani menyimpan ikat padi emas, tampah bambu, dan lesung kayu jati tua. Setiap panen tiba, beras pulen pertama selalu dibagikan lebih dulu ke tetangga lansia di Jl. Melati.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          const lines = [
+            'Tuk-tung-tuk! Ketukan alu di atas lesung kayu jati bergema hangat melintasi tiga petak sawah Senja.',
+            'Catatan Panen Lembah: "Gabah Pandanwangi petak barat dijemur tiga pagi cerah; sekarung pertama disisihkan untuk dapur warga lansia Jl. Melati."',
+            'Wangi jerami kering dan bulir padi emas tergantung tenang di bawah atap ijuk Bale Lumbung.',
+          ];
+          store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
+        },
+      },
+      2.35,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {
@@ -7538,6 +7596,10 @@ export const WorldInteractables: React.FC = () => {
         </mesh>
       </group>
 
+      <mesh position={[-96.55, 0.92, 61.45]}>
+        <sphereGeometry args={[0.072, 10, 10]} />
+        <meshBasicMaterial color={flags.includes('visited_sw_paddy_granary') ? '#86efac' : '#facc15'} />
+      </mesh>
       {mainStepId === 'ch2_2_hujan_jembatan' && (
         <mesh position={[-48, 0.32, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.85, 1.15, 24]} />
