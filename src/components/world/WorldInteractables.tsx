@@ -3856,7 +3856,8 @@ export const WorldInteractables: React.FC = () => {
             if (store.isFamilyWalkActive) {
               store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_angkot_route_board, 'fw_angkot_route_board');
             }
-            store.showToast('Info Trayek Jl. Kenangan: K-01 (Stasiun–Taman, ±6 mnt) · K-02 (Jl. Melati–Cempaka, ±8 mnt) · Trans Senja (Rp 3.500).');
+            store.toggleMapJournal('map');
+            store.showToast('Info Trayek Jl. Kenangan: Pilih tujuan di Peta lalu gunakan [Ojek Cepat] atau [Pasang GPS]!');
           },
         },
         2.9,
