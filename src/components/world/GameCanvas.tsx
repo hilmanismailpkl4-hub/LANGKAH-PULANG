@@ -60,6 +60,7 @@ import { RooftopLakeAndRtBoard } from './RooftopLakeAndRtBoard';
 import { ScooterEntity } from './ScooterEntity';
 import { SerabiHistoryAndButterflyGarden } from './SerabiHistoryAndButterflyGarden';
 import { SoutheastHeritageSquareAndRuko } from './SoutheastHeritageSquareAndRuko';
+import { SoutheastTrainLookoutGarden } from './SoutheastTrainLookoutGarden';
 import { SouthRiverbankDeck } from './SouthRiverbankDeck';
 import { StationAndBuskerLife } from './StationAndBuskerLife';
 import { StationWarkopBirdsAndMusicBench } from './StationWarkopBirdsAndMusicBench';
@@ -132,6 +133,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   WestBoardwalkAndNorthPlaza,
   EastGazeboAndBougainvilleaNook,
   NortheastSundialGarden,
+  SoutheastTrainLookoutGarden,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

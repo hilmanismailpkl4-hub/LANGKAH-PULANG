@@ -48,6 +48,8 @@ const SW_BOUGAINVILLEA_ZEN_LINE =
   'Kelopak bunga kertas Bougenville bergoyang ringan di angin sore—tidak perlu menjadi raksasa untuk memberi teduh.';
 const NE_SUNDIAL_ZEN_LINE =
   'Di atas piringan kuningan tahun 1932, bayangan matahari terus bergeser, tetapi arah pulang di dalam dada tetap sama.';
+const SE_TRAIN_LOOKOUT_ZEN_LINE =
+  'Setiap jendela kereta sore yang melintas di depan anggrek bulan membawa seseorang yang sedang merindukan meja makan rumahnya.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -119,48 +121,53 @@ export const ZenCinemaOverlay: React.FC = () => {
   const inNorthBamboo = px < -68 && pz < -46;
   const inWestBoardwalk = px < -96 && pz > -38 && pz < -18;
   const inSwBougainvillea = px < -84 && pz > 24 && pz < 36;
-  const inEastMelatiGazebo = px > 40 && pz > 70;
+  const inEastMelatiGazebo = px > 40 && px < 60 && pz > 70;
+  const inSeTrainLookout = px > 72 && pz > 55;
   const inNeSundialGarden = px > 74 && pz < -34;
-  const inHeritageSquare = px > 73 && pz > 30;
-  const inTabebuyaCorridor = !inHeritageSquare && !inNeSundialGarden && px > 56 && px < 72 && Math.abs(pz) > 18;
+  const inHeritageSquare = !inSeTrainLookout && px > 73 && pz > 30;
+  const inTabebuyaCorridor = !inHeritageSquare && !inNeSundialGarden && !inSeTrainLookout && px > 56 && px < 72 && Math.abs(pz) > 18;
   const locTitle = inSouthRiverDeck
     ? 'Dermaga Bambu Sungai Selatan'
     : inEastMelatiGazebo
       ? 'Pendopo Pancuran Bambu Timur Melati'
-      : inSwBougainvillea
-        ? 'Pergola Bougenville Taman Kota'
-        : inNeSundialGarden
-          ? 'Taman Jam Matahari 1932 Stasiun Utara'
-          : inPaddyValley
-            ? 'Lembah Sawah Senja'
-            : inNorthBamboo
-              ? 'Paviliun Bambu Teduh Utara'
-              : inWestBoardwalk
-                ? 'Selasar Barat Danau Senja'
-                : inHeritageSquare
-                  ? 'Taman Heritage Lokomotif 1928'
-                  : inTabebuyaCorridor
-                    ? 'Koridor Tabebuya Jl. Stasiun Timur'
-                    : LOCATION_BY_ID[currentLocation].name;
+      : inSeTrainLookout
+        ? 'Gardu Pandang Kereta & Anggrek Tenggara'
+        : inSwBougainvillea
+          ? 'Pergola Bougenville Taman Kota'
+          : inNeSundialGarden
+            ? 'Taman Jam Matahari 1932 Stasiun Utara'
+            : inPaddyValley
+              ? 'Lembah Sawah Senja'
+              : inNorthBamboo
+                ? 'Paviliun Bambu Teduh Utara'
+                : inWestBoardwalk
+                  ? 'Selasar Barat Danau Senja'
+                  : inHeritageSquare
+                    ? 'Taman Heritage Lokomotif 1928'
+                    : inTabebuyaCorridor
+                      ? 'Koridor Tabebuya Jl. Stasiun Timur'
+                      : LOCATION_BY_ID[currentLocation].name;
   const poeticLine = inSouthRiverDeck
     ? SOUTH_RIVER_DECK_ZEN_LINE
     : inEastMelatiGazebo
       ? EAST_MELATI_GAZEBO_ZEN_LINE
-      : inSwBougainvillea
-        ? SW_BOUGAINVILLEA_ZEN_LINE
-        : inNeSundialGarden
-          ? NE_SUNDIAL_ZEN_LINE
-          : inPaddyValley
-            ? SAWAH_ZEN_LINE
-            : inNorthBamboo
-              ? BAMBOO_NORTH_ZEN_LINE
-              : inWestBoardwalk
-                ? WEST_BOARDWALK_ZEN_LINE
-                : inHeritageSquare
-                  ? HERITAGE_SQUARE_ZEN_LINE
-                  : inTabebuyaCorridor
-                    ? TABEBUYA_ZEN_LINE
-                    : ZEN_MONOLOGUES[currentLocation];
+      : inSeTrainLookout
+        ? SE_TRAIN_LOOKOUT_ZEN_LINE
+        : inSwBougainvillea
+          ? SW_BOUGAINVILLEA_ZEN_LINE
+          : inNeSundialGarden
+            ? NE_SUNDIAL_ZEN_LINE
+            : inPaddyValley
+              ? SAWAH_ZEN_LINE
+              : inNorthBamboo
+                ? BAMBOO_NORTH_ZEN_LINE
+                : inWestBoardwalk
+                  ? WEST_BOARDWALK_ZEN_LINE
+                  : inHeritageSquare
+                    ? HERITAGE_SQUARE_ZEN_LINE
+                    : inTabebuyaCorridor
+                      ? TABEBUYA_ZEN_LINE
+                      : ZEN_MONOLOGUES[currentLocation];
 
   return (
     <Portal>

@@ -876,6 +876,27 @@ export const MapJournalModal: React.FC = () => {
                                 </g>
                               );
                             })()}
+                            {(() => {
+                              const lp = toSvg(78.5, 62.0);
+                              return (
+                                <g
+                                  transform={`translate(${lp.sx}, ${lp.sy})`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    setCustomWaypoint({
+                                      label: 'Gardu Pandang Kereta & Anggrek Tenggara',
+                                      position: [78.5, 0.16, 62.0],
+                                    });
+                                  }}
+                                >
+                                  <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#9333ea" fillOpacity="0.82" stroke="#f5d0fe" strokeWidth="1" />
+                                  <text y="13" fill="rgba(245,208,254,0.88)" fontSize="6.8" textAnchor="middle">
+                                    Gardu Kereta
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </>
                         );
                       })()}

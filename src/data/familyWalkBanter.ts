@@ -156,6 +156,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_se_train_lookout',
+    x: 78.5,
+    z: 62.0,
+    radius: 9.5,
+    lines: [
+      { speaker: 'kira', text: 'WAAAH!! Gardu kayunya menghadap langsung ke rel kereta, Ayah!! Kalau keretanya lewat sini kita dadah-dadah ya!!' },
+      { speaker: 'nadia', text: 'Pot anggrek bulan gantungnya terawat banget ya, Mas... adem sekali duduk sore-sore di ujung tenggara kompleks ini.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

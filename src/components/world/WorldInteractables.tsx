@@ -6112,6 +6112,64 @@ export const WorldInteractables: React.FC = () => {
       2.45,
     );
 
+    // === GARDU PANDANG KERETA SENJA & TAMAN ANGGREK WARGA TENGGARA ([78.5, 0, 62.0]) ===
+    consider(
+      {
+        id: 'sit_se_train_lookout',
+        kind: 'story_object',
+        label: 'Duduk Menonton Kereta Lewat di Gardu Pandang Anggrek',
+        sublabel: 'Sudut Tenggara Perumahan Melati · Menghadap Rel Kereta Senja',
+        position: [78.35, 0.16, 62.0],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Gardu Pandang Kereta & Anggrek Tenggara',
+            seatPos: [78.0, 0.28, 62.0],
+            lookAt: [94.3, 1.8, 62.0],
+            standPos: [78.85, 0.16, 62.0],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk santai di Gardu Pandang Anggrek sambil menanti kereta komuter melintas... (WASD/E berdiri)');
+        },
+      },
+      2.45,
+    );
+
+    consider(
+      {
+        id: 'activity_se_train_lookout',
+        kind: 'story_object',
+        label: 'Bunyikan Lonceng Kecil & Cek Posisi Kereta Senja',
+        sublabel: 'Gardu Pandang Tenggara · Jadwal & Pengamat KRL Komuter',
+        position: [79.55, 0.16, 60.95],
+        onInteract: () => {
+          sfxEngine.playBicycleBell();
+          const distMeters = Math.round(Math.abs(playerRuntime.trainZ - 62.0));
+          if (!store.flags.includes('visited_se_train_lookout')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['visited_se_train_lookout'],
+              journalEntry: {
+                id: 'je_se_train_lookout',
+                title: 'Gardu Pandang Kereta & Anggrek Bulan di Ujung Tenggara',
+                body: 'Di sudut paling tenggara dekat jalur rel selatan, warga membangun gardu kayu kecil berhias pot gantung anggrek bulan untuk duduk menonton kereta sore melintas. Di papan kecilnya tertulis: "Setiap jendela kereta yang menyala membawa seseorang yang sedang rindu rumah."',
+                chapter: store.chapter,
+              },
+            });
+          }
+          store.showToast(
+            distMeters < 22
+              ? `Ting! KRL Komuter Senja sedang melintas tepat di depan Gardu Pandang (${distMeters} m)!`
+              : `Ting! Posisi KRL Komuter saat ini ~${distMeters} m dari Gardu Pandang Anggrek Tenggara.`,
+          );
+        },
+      },
+      2.35,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {

@@ -68,17 +68,21 @@ export function evaluateJourneyMilestones(input: MilestoneEvalInput): JourneyMil
       title: 'Kehangatan Dapur Rumah',
       description: 'Menyeduh teh atau memasak hidangan hangat di Dapur Jl. Melati No. 14.',
       category: 'Keluarga',
-      unlocked: input.homeStoveLit || input.flags.includes('read_turmeric_recipe_book'),
+      unlocked:
+        input.homeStoveLit ||
+        input.flags.includes('read_turmeric_recipe_book') ||
+        input.flags.some((f) => f.startsWith('cooked_')),
     },
     {
       id: 'ms_congklak_sketch',
       title: 'Waktu Bermain Bersama Kira',
-      description: 'Bermain Congklak, menggambar bintang, atau memberikan kejutan kecil untuk Kira.',
+      description: 'Bermain Congklak, menggambar bintang, membacakan dongeng, atau memberikan kejutan kecil untuk Kira.',
       category: 'Keluarga',
       unlocked:
         input.flags.includes('played_home_congklak') ||
         input.flags.includes('drew_with_kira_corner') ||
-        input.flags.includes('gave_gift_kira'),
+        input.flags.includes('gave_gift_kira') ||
+        input.flags.includes('gave_kira_ratna_fable'),
     },
     {
       id: 'ms_neighbors',
@@ -97,10 +101,12 @@ export function evaluateJourneyMilestones(input: MilestoneEvalInput): JourneyMil
     {
       id: 'ms_waterside',
       title: 'Jeda di Tepi Air',
-      description: 'Rebahan di hammock barat Danau Senja, memancing santai, atau melayarkan perahu kertas.',
+      description: 'Rebahan di hammock barat Danau Senja, memancing santai, atau melayarkan perahu kertas & lentera air.',
       category: 'Eksplorasi',
       unlocked:
         input.flags.includes('relaxed_west_lake_hammock') ||
+        input.flags.includes('launched_paper_boat') ||
+        input.flags.includes('launched_water_lantern') ||
         input.paperBoatsLaunched > 0 ||
         input.flags.includes('fed_koi_lake'),
     },

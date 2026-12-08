@@ -92,18 +92,27 @@ export const TitleScreen: React.FC = () => {
     const slotsArr = SLOT_IDS.map((id) => slots[id]).filter(Boolean);
     const mergedFlags = Array.from(new Set(slotsArr.flatMap((s) => s.flags || [])));
     const mergedEggs = Array.from(new Set(slotsArr.flatMap((s) => s.discoveredEasterEggs || [])));
+    const mergedPhotos = slotsArr.flatMap((s) => s.playerPhotos || []);
+    const mergedQuests: Record<string, { status: 'active' | 'completed'; stage: number }> = {};
+    for (const s of slotsArr) {
+      for (const [qid, prog] of Object.entries(s.sideQuests ?? {})) {
+        if (!mergedQuests[qid] || prog.status === 'completed') {
+          mergedQuests[qid] = prog;
+        }
+      }
+    }
     const maxChap = slotsArr.reduce((m, s) => (s.chapter > m ? s.chapter : m), 1 as 1 | 2 | 3);
     const maxSteps = slotsArr.reduce((m, s) => Math.max(m, s.stepCount ?? 0), 0);
     return evaluateJourneyMilestones({
       chapter: maxChap,
       flags: mergedFlags,
-      sideQuests: slotsArr[0]?.sideQuests ?? {},
+      sideQuests: mergedQuests,
       discoveredEasterEggs: mergedEggs,
       unlockedEndings,
-      playerPhotos: [],
+      playerPhotos: mergedPhotos,
       stepCount: maxSteps,
       paperBoatsLaunched: mergedFlags.includes('launched_paper_boat') ? 1 : 0,
-      homeStoveLit: false,
+      homeStoveLit: mergedFlags.some((f) => f.startsWith('cooked_')),
     });
   }, [slots, unlockedEndings]);
   const unlockedTitleMilestones = titleMilestones.filter((m) => m.unlocked).length;
