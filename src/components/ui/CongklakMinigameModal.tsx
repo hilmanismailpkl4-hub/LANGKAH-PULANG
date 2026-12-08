@@ -218,6 +218,21 @@ export const CongklakMinigameModal: React.FC = () => {
     });
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key >= '1' && e.key <= '5') {
+        const idx = parseInt(e.key, 10) - 1;
+        if (!isAnimating && !gameOver && turn === 'damar' && pits[idx] > 0) {
+          e.preventDefault();
+          runMove(pits, idx, 'damar');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   if (!isOpen) return null;
 
   const handleClose = () => {
@@ -234,10 +249,12 @@ export const CongklakMinigameModal: React.FC = () => {
         className={`fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/85 backdrop-blur-md ${
           compact ? 'p-2' : 'p-3'
         }`}
+        onClick={handleClose}
       >
         <div
+          onClick={(e) => e.stopPropagation()}
           className={`max-h-[94dvh] w-full max-w-2xl overflow-y-auto subtle-scroll rounded-3xl border border-amber-300/30 bg-[#1c140e]/96 text-warm-50 shadow-2xl animate-fadeIn ${
-            compact ? 'p-3' : 'p-6'
+            compact ? 'px-4 py-2.5' : 'p-6'
           }`}
         >
           {/* Header */}
@@ -288,36 +305,44 @@ export const CongklakMinigameModal: React.FC = () => {
 
           {/* Papan Congklak Kayu Jati Ukiran */}
           <div
-            className={`rounded-[38px] border-2 border-amber-500/40 bg-gradient-to-b from-[#5e371e] via-[#4a2a16] to-[#381e0f] shadow-inner ${
-              compact ? 'mt-2.5 p-2.5' : 'mt-4 p-3.5 sm:p-5'
+            className={`rounded-[34px] border-2 border-amber-500/40 bg-gradient-to-b from-[#5e371e] via-[#4a2a16] to-[#381e0f] shadow-inner ${
+              compact ? 'mt-2 px-3 py-2' : 'mt-4 p-3.5 sm:p-5'
             }`}
           >
-            <div className="grid grid-cols-7 items-center gap-2 sm:gap-3">
+            <div className={`grid grid-cols-7 items-center ${compact ? 'gap-2' : 'gap-2 sm:gap-3'}`}>
               {/* Lumbung Kira (Kiri - Indeks 11) */}
               <div
-                className={`flex h-28 sm:h-36 flex-col items-center justify-center rounded-3xl border-2 bg-[#2b160b]/90 shadow-inner transition ${
+                className={`flex flex-col items-center justify-center rounded-3xl border-2 bg-[#2b160b]/90 shadow-inner transition ${
+                  compact ? 'h-24' : 'h-28 sm:h-36'
+                } ${
                   activePit === 11 ? 'border-amber-300 ring-2 ring-amber-300/50' : 'border-amber-700/50'
                 }`}
               >
                 <span className="text-[9px] font-bold uppercase tracking-wider text-rose-300">Kira</span>
-                <span className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-warm-50">{pits[11]}</span>
+                <span className={`mt-0.5 font-serif font-bold text-warm-50 ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}>
+                  {pits[11]}
+                </span>
                 <span className="text-[9px] text-warm-300/70">kerang</span>
               </div>
 
               {/* 5 Kolom Tengah (Atas: Kira 10..6, Bawah: Ayah 0..4) */}
-              <div className="col-span-5 flex flex-col gap-3 sm:gap-4">
+              <div className={`col-span-5 flex flex-col ${compact ? 'gap-1.5' : 'gap-3 sm:gap-4'}`}>
                 {/* Baris Atas: Lubang Kira (10 ke 6 dari kiri ke kanan) */}
-                <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+                <div className={`grid grid-cols-5 ${compact ? 'gap-1.5' : 'gap-1.5 sm:gap-2.5'}`}>
                   {[10, 9, 8, 7, 6].map((idx) => (
                     <div
                       key={`pit-k-${idx}`}
-                      className={`flex h-12 sm:h-16 flex-col items-center justify-center rounded-full border bg-[#2c170c]/85 shadow-inner transition ${
+                      className={`flex flex-col items-center justify-center rounded-full border bg-[#2c170c]/85 shadow-inner transition ${
+                        compact ? 'h-11' : 'h-12 sm:h-16'
+                      } ${
                         activePit === idx
                           ? 'border-rose-300 bg-rose-950/60 scale-105'
                           : 'border-amber-700/45'
                       }`}
                     >
-                      <span className="text-sm sm:text-base font-bold text-rose-100">{pits[idx]}</span>
+                      <span className={`font-bold text-rose-100 ${compact ? 'text-xs' : 'text-sm sm:text-base'}`}>
+                        {pits[idx]}
+                      </span>
                       <div className="mt-0.5 flex gap-0.5">
                         {Array.from({ length: Math.min(4, pits[idx]) }).map((_, si) => (
                           <span key={si} className="h-1.5 w-1.5 rounded-full bg-amber-100/85" />
@@ -335,7 +360,7 @@ export const CongklakMinigameModal: React.FC = () => {
                 </div>
 
                 {/* Baris Bawah: Lubang Ayah / Damar (0 ke 4 dari kiri ke kanan, Bisa Diklik!) */}
-                <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+                <div className={`grid grid-cols-5 ${compact ? 'gap-1.5' : 'gap-1.5 sm:gap-2.5'}`}>
                   {[0, 1, 2, 3, 4].map((idx) => {
                     const clickable = !isAnimating && !gameOver && turn === 'damar' && pits[idx] > 0;
                     return (
@@ -347,7 +372,9 @@ export const CongklakMinigameModal: React.FC = () => {
                           triggerHaptic(10, hapticsEnabled);
                           runMove(pits, idx, 'damar');
                         }}
-                        className={`flex h-12 sm:h-16 flex-col items-center justify-center rounded-full border shadow-inner transition ${
+                        className={`flex flex-col items-center justify-center rounded-full border shadow-inner transition ${
+                          compact ? 'h-11' : 'h-12 sm:h-16'
+                        } ${
                           activePit === idx
                             ? 'border-amber-200 bg-amber-500/35 scale-105'
                             : clickable
@@ -355,7 +382,9 @@ export const CongklakMinigameModal: React.FC = () => {
                               : 'border-amber-800/40 bg-[#25130a]/75 opacity-65'
                         }`}
                       >
-                        <span className="text-sm sm:text-base font-bold text-amber-100">{pits[idx]}</span>
+                        <span className={`font-bold text-amber-100 ${compact ? 'text-xs' : 'text-sm sm:text-base'}`}>
+                          {pits[idx]}
+                        </span>
                         <div className="mt-0.5 flex gap-0.5">
                           {Array.from({ length: Math.min(4, pits[idx]) }).map((_, si) => (
                             <span key={si} className="h-1.5 w-1.5 rounded-full bg-amber-200" />
@@ -369,19 +398,23 @@ export const CongklakMinigameModal: React.FC = () => {
 
               {/* Lumbung Ayah / Damar (Kanan - Indeks 5) */}
               <div
-                className={`flex h-28 sm:h-36 flex-col items-center justify-center rounded-3xl border-2 bg-[#2b160b]/90 shadow-inner transition ${
+                className={`flex flex-col items-center justify-center rounded-3xl border-2 bg-[#2b160b]/90 shadow-inner transition ${
+                  compact ? 'h-24' : 'h-28 sm:h-36'
+                } ${
                   activePit === 5 ? 'border-amber-300 ring-2 ring-amber-300/50' : 'border-amber-600/60'
                 }`}
               >
                 <span className="text-[9px] font-bold uppercase tracking-wider text-amber-300">Ayah</span>
-                <span className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-warm-50">{pits[5]}</span>
+                <span className={`mt-0.5 font-serif font-bold text-warm-50 ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}>
+                  {pits[5]}
+                </span>
                 <span className="text-[9px] text-warm-300/70">kerang</span>
               </div>
             </div>
           </div>
 
           {/* Footer Aturan Singkat */}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-warm-200/75">
+          <div className={`flex flex-wrap items-center justify-between gap-2 text-[11px] text-warm-200/75 ${compact ? 'mt-2' : 'mt-3'}`}>
             <span className="flex items-center gap-1.5">
               {gameOver ? (
                 <>
@@ -391,7 +424,11 @@ export const CongklakMinigameModal: React.FC = () => {
               ) : (
                 <>
                   <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                  <span>Jatuh di Lumbung Kanan = Jalan Lagi · Jatuh di Lubang Kosong Sendiri = Tembak Seberang!</span>
+                  <span>
+                    {compact
+                      ? 'Lumbung Kanan = Jalan Lagi · Lubang Kosong Sendiri = Tembak Seberang!'
+                      : 'Jatuh di Lumbung Kanan = Jalan Lagi · Jatuh di Lubang Kosong Sendiri = Tembak Seberang!'}
+                  </span>
                 </>
               )}
             </span>
@@ -400,7 +437,7 @@ export const CongklakMinigameModal: React.FC = () => {
               onClick={handleClose}
               className="rounded-xl bg-warm-400 px-3.5 py-1.5 text-xs font-semibold text-dusk-950 hover:bg-warm-300"
             >
-              Selesai [Esc]
+              {isMobile ? 'Selesai' : 'Selesai [Esc]'}
             </button>
           </div>
         </div>

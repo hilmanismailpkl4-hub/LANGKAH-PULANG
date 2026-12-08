@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Feather, Heart, MailOpen, Music, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
@@ -65,6 +65,21 @@ export const NadiaLetterModal: React.FC = () => {
       }),
     [chapter, timeOfDay, activeEnding, emotions, flags, sideQuests, discoveredEasterEggs],
   );
+
+  useEffect(() => {
+    if (!isOpen) {
+      voiceManager.stop();
+      setIsReadingAloud(false);
+      setUnfolded(false);
+      setChosenWhisper(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return voiceManager.onSpeakingChange((speaking) => {
+      if (!speaking) setIsReadingAloud(false);
+    });
+  }, []);
 
   if (!isOpen) return null;
 
@@ -149,7 +164,15 @@ export const NadiaLetterModal: React.FC = () => {
                   className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/15 px-3 py-1 text-[11px] font-medium text-amber-100 transition hover:bg-amber-400/25"
                 >
                   {isReadingAloud ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                  <span className="hidden sm:inline">{isReadingAloud ? 'Hentikan Suara' : 'Dengar Suara Nadia'}</span>
+                  <span>
+                    {isReadingAloud
+                      ? compact
+                        ? 'Hentikan'
+                        : 'Hentikan Suara'
+                      : compact
+                        ? 'Suara Nadia'
+                        : 'Dengar Suara Nadia'}
+                  </span>
                 </button>
               )}
               <button
@@ -165,23 +188,33 @@ export const NadiaLetterModal: React.FC = () => {
           {/* Konten Amplop Terlipat ATAU Lembar Surat Kertas Krem Hangat */}
           <div className={`flex-1 overflow-y-auto subtle-scroll ${compact ? 'p-3.5' : 'p-6 md:p-8'}`}>
             {!unfolded ? (
-              <div className="mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border-2 border-[#d4c2a3] bg-gradient-to-b from-[#f7efe0] to-[#ecdec4] p-7 text-center shadow-xl">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#a84e3d]/40 bg-[#9b4434] text-[#fdf6ea] shadow-md">
-                  <Heart className="h-6 w-6 fill-current" />
+              <div
+                className={`mx-auto flex max-w-md flex-col items-center justify-center rounded-2xl border-2 border-[#d4c2a3] bg-gradient-to-b from-[#f7efe0] to-[#ecdec4] text-center shadow-xl ${
+                  compact ? 'p-4' : 'p-7'
+                }`}
+              >
+                <div
+                  className={`flex items-center justify-center rounded-full border-2 border-[#a84e3d]/40 bg-[#9b4434] text-[#fdf6ea] shadow-md ${
+                    compact ? 'h-10 w-10' : 'h-14 w-14'
+                  }`}
+                >
+                  <Heart className={compact ? 'h-4 w-4 fill-current' : 'h-6 w-6 fill-current'} />
                 </div>
-                <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-[#8a6f55]">
+                <p className={`font-mono text-[10px] uppercase tracking-[0.22em] text-[#8a6f55] ${compact ? 'mt-2.5' : 'mt-4'}`}>
                   {letter.dateLine}
                 </p>
-                <h3 className="mt-2 font-serif text-2xl font-medium text-[#2c2017]">
+                <h3 className={`font-serif font-medium text-[#2c2017] ${compact ? 'mt-1 text-lg' : 'mt-2 text-2xl'}`}>
                   Untuk Mas Damar
                 </h3>
-                <p className="mt-2 font-serif text-xs italic leading-relaxed text-[#6b5542]">
+                <p className={`font-serif text-xs italic leading-relaxed text-[#6b5542] ${compact ? 'mt-1.5' : 'mt-2'}`}>
                   Amplop krem beraroma bunga melati ini diletakkan rapi di samping gelas teh hangat di meja makan. Isinya ditulis khusus untuk perjalananmu hari ini.
                 </p>
                 <button
                   type="button"
                   onClick={handleUnfold}
-                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#7c3d2b] px-6 py-2.5 text-xs font-semibold text-[#fdf8f0] shadow-lg transition hover:bg-[#964b36]"
+                  className={`inline-flex items-center gap-2 rounded-full bg-[#7c3d2b] px-6 text-xs font-semibold text-[#fdf8f0] shadow-lg transition hover:bg-[#964b36] ${
+                    compact ? 'mt-3.5 py-2' : 'mt-6 py-2.5'
+                  }`}
                 >
                   <MailOpen className="h-4 w-4" />
                   <span>Buka Lipatan Surat Nadia</span>

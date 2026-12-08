@@ -194,6 +194,9 @@ export const GuitarMinigameModal: React.FC = () => {
       if (e.key >= '1' && e.key <= '6') {
         e.preventDefault();
         playChord(parseInt(e.key, 10) - 1);
+      } else if (e.code === 'Space' && mode !== 'free' && !completedSong) {
+        e.preventDefault();
+        setAutoPlay((v) => !v);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -233,8 +236,13 @@ export const GuitarMinigameModal: React.FC = () => {
         className={`fixed inset-0 z-[10000] flex items-center justify-center bg-[#09080c]/88 backdrop-blur-md ${
           compact ? 'p-2' : 'p-4'
         }`}
+        onClick={() => {
+          stopAutoPlay();
+          setOpen(false);
+        }}
       >
         <div
+          onClick={(e) => e.stopPropagation()}
           className={`flex max-h-[94dvh] w-full flex-col overflow-hidden rounded-2xl border border-amber-300/30 bg-gradient-to-b from-[#1a1412] to-dusk-950 text-warm-50 shadow-[0_28px_80px_rgba(0,0,0,0.85)] animate-fadeIn ${
             compact ? 'max-w-4xl' : 'max-w-2xl'
           }`}
@@ -346,7 +354,7 @@ export const GuitarMinigameModal: React.FC = () => {
           </div>
 
           {/* Badan Gitar Mahoni + Panggung Lirik Interaktif */}
-          <div className={`overflow-y-auto subtle-scroll ${compact ? 'space-y-2.5 px-4 py-3' : 'space-y-4 px-6 pb-6 pt-5'}`}>
+          <div className={`overflow-y-auto subtle-scroll ${compact ? 'space-y-2 px-3.5 py-2.5' : 'space-y-4 px-6 pb-6 pt-5'}`}>
             <div className={compact ? 'grid grid-cols-12 items-stretch gap-3' : 'space-y-4'}>
               {/* Badan Gitar Mahoni dengan Kilau Senar & Not Melayang */}
               <div
@@ -512,7 +520,7 @@ export const GuitarMinigameModal: React.FC = () => {
                     type="button"
                     onClick={() => playChord(ch.idx)}
                     className={`relative flex flex-col items-center justify-center rounded-xl border transition active:scale-95 ${
-                      compact ? 'py-2' : 'py-3'
+                      compact ? 'py-1.5' : 'py-3'
                     } ${
                       isTarget
                         ? 'border-amber-300 bg-amber-400/25 text-amber-50 shadow-[0_0_20px_rgba(251,191,36,0.35)]'
@@ -524,7 +532,7 @@ export const GuitarMinigameModal: React.FC = () => {
                     {isTarget && (
                       <Sparkles className="absolute right-1.5 top-1.5 h-3 w-3 animate-pulse text-amber-300" />
                     )}
-                    <span className="font-mono text-[10px] text-amber-300/80">[{ch.key}]</span>
+                    {!isMobile && <span className="font-mono text-[10px] text-amber-300/80">[{ch.key}]</span>}
                     <span className={`font-serif font-semibold ${compact ? 'text-xs' : 'text-sm'}`}>
                       {ch.name}
                     </span>
