@@ -343,13 +343,23 @@ export const SmartphoneModal: React.FC = () => {
   const { isCompactLandscape } = useMobileViewport();
 
   useEffect(() => {
-    if (app === 'chat' && threadId && chatScrollRef.current) {
+    if (app === 'chat' && (threadId || isCompactLandscape) && chatScrollRef.current) {
       chatScrollRef.current.scrollTo({
         top: chatScrollRef.current.scrollHeight,
         behavior: 'smooth',
       });
     }
-  }, [app, threadId, repliedPhonePrompts, typingThread]);
+  }, [app, threadId, isCompactLandscape, repliedPhonePrompts, typingThread]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      voiceManager.stop();
+      setActiveCall(null);
+      setPlayingVoiceId(null);
+      setSelectedMemory(null);
+      setSelectedCaptureUrl(null);
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!activeCall) return;
@@ -373,6 +383,15 @@ export const SmartphoneModal: React.FC = () => {
 
   const isPromptUnlocked = (p: { chapterMin: number; requiredFlag?: string }) =>
     p.chapterMin <= chapter && (!p.requiredFlag || flags.includes(p.requiredFlag));
+
+  const firstUnreadThread =
+    PHONE_THREADS.find((th) =>
+      th.prompts.some((p) => isPromptUnlocked(p) && !repliedPhonePrompts[p.id]),
+    ) ?? PHONE_THREADS[0];
+
+  const effectiveChatThread = isCompactLandscape
+    ? activeThread ?? firstUnreadThread
+    : activeThread;
 
   // Hitung total chat yang memiliki prompt balasan belum dijawab pada bab/progres saat ini
   const pendingReplyCount = PHONE_THREADS.reduce((sum, th) => {
@@ -781,8 +800,192 @@ export const SmartphoneModal: React.FC = () => {
                 </div>
               ))}
 
-            {/* === 1. APLIKASI PESAN (WHATSAPP-STYLE INTERAKTIF) === */}
-            {app === 'chat' && !activeThread && (
+            {/* === 1. APLIKASI PESAN (WHATSAPP-STYLE INTERAKTIF · SPLIT 2-KOLOM DI LANDSCAPE HP) === */}
+            {app === 'chat' && isCompactLandscape && (
+              <div className="grid h-full grid-cols-12 overflow-hidden bg-dusk-950/92">
+                {/* Kolom Kiri (4/12): Daftar Kontak & Unread Badge */}
+                <div className="col-span-4 flex flex-col overflow-hidden border-r border-white/10 bg-dusk-950/95">
+                  <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+                    <h3 className="font-serif text-xs font-semibold text-warm-50">Pesan</h3>
+                    <span className="text-[9.5px] text-emerald-300">
+                      {pendingReplyCount > 0 ? `${pendingReplyCount} baru` : 'Terbaca'}
+                    </span>
+                  </div>
+                  <div className="flex-1 divide-y divide-white/5 overflow-y-auto subtle-scroll">
+                    {PHONE_THREADS.map((th) => {
+                      const visibleMsgs = th.messages.filter((m) => isPromptUnlocked(m));
+                      const lastMsg = visibleMsgs[visibleMsgs.length - 1];
+                      const pendingCount = th.prompts.filter(
+                        (p) => isPromptUnlocked(p) && !repliedPhonePrompts[p.id],
+                      ).length;
+                      const selected = effectiveChatThread?.id === th.id;
+                      return (
+                        <button
+                          key={th.id}
+                          type="button"
+                          onClick={() => {
+                            sfxEngine.play('interact');
+                            markPhoneThreadRead(th.id);
+                            openPhone('chat', th.id);
+                          }}
+                          className={`flex w-full items-center gap-2 px-2.5 py-2 text-left transition ${
+                            selected ? 'bg-emerald-500/15' : 'hover:bg-white/5'
+                          }`}
+                        >
+                          <div
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white shadow"
+                            style={{ backgroundColor: th.avatarColor }}
+                          >
+                            {th.initials}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[11px] font-semibold text-warm-50">{th.name}</p>
+                            <p className="truncate text-[9.5px] text-warm-200/65">{lastMsg?.text}</p>
+                          </div>
+                          {pendingCount > 0 && (
+                            <span className="flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-dusk-950">
+                              {pendingCount}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Kolom Kanan (8/12): Isi Percakapan & Balasan Cepat 2-Kolom */}
+                {effectiveChatThread && (
+                  <div className="col-span-8 flex flex-col overflow-hidden bg-[#0e141f]">
+                    <div className="flex items-center justify-between border-b border-white/10 bg-dusk-900/90 px-3 py-1.5">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                          style={{ backgroundColor: effectiveChatThread.avatarColor }}
+                        >
+                          {effectiveChatThread.initials}
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold text-warm-50">{effectiveChatThread.name}</p>
+                          <p className="text-[9.5px] text-emerald-300/80">
+                            {typingThread === effectiveChatThread.id
+                              ? 'sedang mengetik...'
+                              : effectiveChatThread.relation}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => startQuickCall(effectiveChatThread)}
+                        className="rounded-full bg-emerald-500/20 p-1.5 text-emerald-300 hover:bg-emerald-500/30"
+                        title="Telepon langsung"
+                      >
+                        <PhoneCall className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div ref={chatScrollRef} className="flex-1 space-y-2 overflow-y-auto subtle-scroll p-2.5 text-[11px]">
+                      {effectiveChatThread.messages
+                        .filter((m) => isPromptUnlocked(m))
+                        .map((m) => (
+                          <div key={m.id} className="flex justify-start">
+                            <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-dusk-800/95 px-3 py-2 text-warm-100 shadow">
+                              <p className="leading-snug">{m.text}</p>
+                              <p className="mt-0.5 text-right text-[8.5px] text-warm-200/45">{m.time}</p>
+                            </div>
+                          </div>
+                        ))}
+
+                      {effectiveChatThread.prompts
+                        .filter((p) => isPromptUnlocked(p) && repliedPhonePrompts[p.id])
+                        .map((p, idx, arr) => {
+                          const chosen = p.options.find((o) => o.id === repliedPhonePrompts[p.id]);
+                          if (!chosen) return null;
+                          const isLatestTyping = typingThread === effectiveChatThread.id && idx === arr.length - 1;
+                          return (
+                            <React.Fragment key={p.id}>
+                              <div className="flex justify-end">
+                                <div className="max-w-[88%] rounded-2xl rounded-tr-sm bg-emerald-700/85 px-3 py-2 text-white shadow">
+                                  <p className="leading-snug">{chosen.text}</p>
+                                  <div className="mt-0.5 flex items-center justify-end gap-1 text-[8.5px] text-emerald-100/75">
+                                    <span>{chosen.toneLabel}</span>
+                                    <span>·</span>
+                                    <span className="text-sky-200">Dibaca ✓✓</span>
+                                  </div>
+                                </div>
+                              </div>
+                              {!isLatestTyping && (
+                                <div className="flex justify-start animate-fadeIn">
+                                  <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-dusk-800/95 px-3 py-2 text-warm-100 shadow">
+                                    <p className="leading-snug">{chosen.replyFromThem}</p>
+                                    <p className="mt-0.5 text-right text-[8.5px] text-warm-200/45">{chosen.replyTime}</p>
+                                  </div>
+                                </div>
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
+
+                      {typingThread === effectiveChatThread.id && (
+                        <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-tl-sm bg-dusk-800/90 px-3 py-1.5 text-[10.5px] italic text-emerald-200/90">
+                          <span>sedang mengetik...</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {(() => {
+                      const nextPrompt = effectiveChatThread.prompts.find(
+                        (p) => isPromptUnlocked(p) && !repliedPhonePrompts[p.id],
+                      );
+                      if (!nextPrompt) {
+                        return (
+                          <div className="border-t border-white/10 bg-dusk-900/80 px-3 py-1.5 text-center text-[10px] text-warm-200/50">
+                            Semua pesan di obrolan ini sudah kamu balas.
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="max-h-[45%] space-y-1 overflow-y-auto subtle-scroll border-t border-white/10 bg-dusk-900/95 p-2">
+                          <div className="flex items-center justify-between gap-2 px-0.5">
+                            <p className="text-[9.5px] font-semibold uppercase tracking-wider text-warm-300">
+                              Pilih Balasan Damar
+                            </p>
+                            {nextPrompt.contextHint && (
+                              <span className="truncate text-[9px] italic text-warm-200/60">
+                                {nextPrompt.contextHint}
+                              </span>
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {nextPrompt.options.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleSendReply(nextPrompt.id, opt, effectiveChatThread)}
+                                className="group flex items-start justify-between gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-950/35 px-2.5 py-1.5 text-left text-[10px] text-warm-50 transition hover:border-emerald-300/60 hover:bg-emerald-900/50"
+                              >
+                                <div className="space-y-0.5">
+                                  <span
+                                    className={`inline-block rounded-full border px-1.5 py-0.5 text-[8.5px] font-semibold leading-none ${
+                                      TONE_BADGE_CLASS[opt.toneLabel]
+                                    }`}
+                                  >
+                                    {opt.toneLabel}
+                                  </span>
+                                  <p className="leading-snug">{opt.text}</p>
+                                </div>
+                                <Send className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {app === 'chat' && !isCompactLandscape && !activeThread && (
               <div className="flex h-full flex-col bg-dusk-950/92">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                   <h3 className="font-serif text-base text-warm-50">Pesan Masuk</h3>
@@ -835,8 +1038,8 @@ export const SmartphoneModal: React.FC = () => {
               </div>
             )}
 
-            {/* DETAIL CHAT THREAD + BALASAN INTERAKTIF */}
-            {app === 'chat' && activeThread && (
+            {/* DETAIL CHAT THREAD + BALASAN INTERAKTIF (MODE PORTRAIT / DESKTOP) */}
+            {app === 'chat' && !isCompactLandscape && activeThread && (
               <div className="flex h-full flex-col bg-[#0e141f]">
                 <div className="flex items-center justify-between border-b border-white/10 bg-dusk-900/90 px-3 py-2.5">
                   <div className="flex items-center gap-2.5">
@@ -979,15 +1182,25 @@ export const SmartphoneModal: React.FC = () => {
             {/* === 2. APLIKASI TELEPON & PESAN SUARA (VOICE NOTES) === */}
             {app === 'calls' && (
               <div className="flex h-full flex-col bg-dusk-950/92">
-                <div className="border-b border-white/10 px-4 py-3">
-                  <h3 className="font-serif text-base text-warm-50">Telepon & Pesan Suara</h3>
-                  <p className="text-[11px] text-warm-200/60">
-                    Dengarkan pesan suara keluarga atau telepon kontak langsung
-                  </p>
+                <div className={`border-b border-white/10 px-4 ${isCompactLandscape ? 'py-2' : 'py-3'}`}>
+                  <h3 className={`font-serif text-warm-50 ${isCompactLandscape ? 'text-sm' : 'text-base'}`}>
+                    Telepon &amp; Pesan Suara
+                  </h3>
+                  {!isCompactLandscape && (
+                    <p className="text-[11px] text-warm-200/60">
+                      Dengarkan pesan suara keluarga atau telepon kontak langsung
+                    </p>
+                  )}
                 </div>
-                <div className="flex-1 space-y-4 overflow-y-auto subtle-scroll p-4">
+                <div
+                  className={
+                    isCompactLandscape
+                      ? 'grid flex-1 grid-cols-12 gap-3 overflow-hidden p-3'
+                      : 'flex-1 space-y-4 overflow-y-auto subtle-scroll p-4'
+                  }
+                >
                   {/* Voice Notes */}
-                  <div className="space-y-2">
+                  <div className={isCompactLandscape ? 'col-span-7 space-y-2 overflow-y-auto subtle-scroll pr-1' : 'space-y-2'}>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-warm-300">
                       Pesan Suara Tersimpan
                     </p>
@@ -998,7 +1211,7 @@ export const SmartphoneModal: React.FC = () => {
                       return (
                         <div
                           key={vn.id}
-                          className="rounded-xl border border-white/10 bg-dusk-900/80 p-3"
+                          className={`rounded-xl border border-white/10 bg-dusk-900/80 ${isCompactLandscape ? 'p-2.5' : 'p-3'}`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2.5">
@@ -1013,9 +1226,9 @@ export const SmartphoneModal: React.FC = () => {
                                     voiceManager.speak(vn.id, vn.speakerId, vn.transcript);
                                   }
                                 }}
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-warm-400 text-dusk-950 hover:bg-warm-300"
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warm-400 text-dusk-950 hover:bg-warm-300"
                               >
-                                {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+                                {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 ml-0.5" />}
                               </button>
                               <div>
                                 <p className="text-xs font-semibold text-warm-50">{vn.title}</p>
@@ -1037,31 +1250,33 @@ export const SmartphoneModal: React.FC = () => {
                   </div>
 
                   {/* Panggilan Cepat */}
-                  <div className="space-y-2">
+                  <div className={isCompactLandscape ? 'col-span-5 space-y-1.5 overflow-y-auto subtle-scroll pr-1' : 'space-y-2'}>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-warm-300">
                       Panggilan Cepat
                     </p>
                     {PHONE_THREADS.map((c) => (
                       <div
                         key={c.id}
-                        className="flex items-center justify-between rounded-xl border border-white/10 bg-dusk-900/65 px-3 py-2.5"
+                        className={`flex items-center justify-between rounded-xl border border-white/10 bg-dusk-900/65 px-3 ${
+                          isCompactLandscape ? 'py-2' : 'py-2.5'
+                        }`}
                       >
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2">
                           <div
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
                             style={{ backgroundColor: c.avatarColor }}
                           >
                             {c.initials}
                           </div>
-                          <div>
-                            <p className="text-xs font-medium text-warm-50">{c.name}</p>
-                            <p className="text-[10px] text-warm-200/55">{c.relation}</p>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-warm-50">{c.name}</p>
+                            <p className="truncate text-[10px] text-warm-200/55">{c.relation}</p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => startQuickCall(c)}
-                          className="rounded-full bg-emerald-500/20 p-2 text-emerald-300 hover:bg-emerald-500/35"
+                          className="shrink-0 rounded-full bg-emerald-500/20 p-2 text-emerald-300 hover:bg-emerald-500/35"
                         >
                           <PhoneCall className="h-3.5 w-3.5" />
                         </button>
@@ -1075,8 +1290,8 @@ export const SmartphoneModal: React.FC = () => {
             {/* === 3. APLIKASI GALERI KENANGAN & JEPRETAN FOTO === */}
             {app === 'gallery' && (
               <div className="flex h-full flex-col bg-dusk-950/92">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                  <h3 className="font-serif text-base text-warm-50">Galeri Foto</h3>
+                <div className={`flex items-center justify-between border-b border-white/10 px-4 ${isCompactLandscape ? 'py-2' : 'py-3'}`}>
+                  <h3 className={`font-serif text-warm-50 ${isCompactLandscape ? 'text-sm' : 'text-base'}`}>Galeri Foto</h3>
                   <div className="flex gap-1 rounded-lg bg-dusk-900 p-0.5 text-[10px]">
                     <button
                       type="button"
@@ -1099,49 +1314,55 @@ export const SmartphoneModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto subtle-scroll p-3.5">
+                <div className={`flex-1 overflow-y-auto subtle-scroll ${isCompactLandscape ? 'p-3' : 'p-3.5'}`}>
                   {selectedMemory ? (
-                    <div className="space-y-3 animate-fadeIn">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMemory(null)}
-                        className="flex items-center gap-1 text-xs text-warm-300"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Album
-                      </button>
-                      <MemoryIllustration theme={selectedMemory.theme} large />
-                      <div>
-                        <h4 className="font-serif text-base text-warm-50">{selectedMemory.title}</h4>
-                        <p className="text-[10px] text-warm-300/80">
-                          {selectedMemory.dateLabel} · {selectedMemory.locationLabel}
-                        </p>
-                        <p className="mt-2 text-xs leading-relaxed text-warm-100/85">
-                          {selectedMemory.caption}
-                        </p>
-                      </div>
-                      {selectedMemory.flashbackDialogueId && (
+                    <div className={isCompactLandscape ? 'grid grid-cols-12 items-start gap-3 animate-fadeIn' : 'space-y-3 animate-fadeIn'}>
+                      <div className={isCompactLandscape ? 'col-span-5 space-y-2' : 'space-y-3'}>
                         <button
                           type="button"
-                          onClick={() => {
-                            const fbId = selectedMemory.flashbackDialogueId!;
-                            setSelectedMemory(null);
-                            closePhone();
-                            startDialogue(fbId);
-                          }}
-                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300/50 bg-gradient-to-r from-amber-500/85 to-warm-400 px-4 py-2.5 text-xs font-semibold text-dusk-950 shadow-lg transition hover:brightness-105"
+                          onClick={() => setSelectedMemory(null)}
+                          className="flex items-center gap-1 text-xs text-warm-300 hover:text-warm-100"
                         >
-                          <Film className="h-4 w-4" />
-                          <span>
-                            {selectedMemory.flashbackFlag && flags.includes(selectedMemory.flashbackFlag)
-                              ? 'Putar Ulang Kilas Balik Sinematik'
-                              : 'Hidupkan Kilas Balik Sinematik'}
-                          </span>
+                          <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Album
                         </button>
-                      )}
+                        <MemoryIllustration theme={selectedMemory.theme} large={!isCompactLandscape} />
+                      </div>
+                      <div className={isCompactLandscape ? 'col-span-7 space-y-2.5' : 'space-y-3'}>
+                        <div>
+                          <h4 className={`font-serif text-warm-50 ${isCompactLandscape ? 'text-sm' : 'text-base'}`}>
+                            {selectedMemory.title}
+                          </h4>
+                          <p className="text-[10px] text-warm-300/80">
+                            {selectedMemory.dateLabel} · {selectedMemory.locationLabel}
+                          </p>
+                          <p className={`mt-1.5 leading-relaxed text-warm-100/85 ${isCompactLandscape ? 'text-[11px]' : 'text-xs'}`}>
+                            {selectedMemory.caption}
+                          </p>
+                        </div>
+                        {selectedMemory.flashbackDialogueId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const fbId = selectedMemory.flashbackDialogueId!;
+                              setSelectedMemory(null);
+                              closePhone();
+                              startDialogue(fbId);
+                            }}
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300/50 bg-gradient-to-r from-amber-500/85 to-warm-400 px-3.5 py-2 text-xs font-semibold text-dusk-950 shadow-lg transition hover:brightness-105"
+                          >
+                            <Film className="h-4 w-4" />
+                            <span>
+                              {selectedMemory.flashbackFlag && flags.includes(selectedMemory.flashbackFlag)
+                                ? 'Putar Ulang Kilas Balik Sinematik'
+                                : 'Hidupkan Kilas Balik Sinematik'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ) : selectedCaptureUrl ? (
-                    <div className="space-y-3 animate-fadeIn">
-                      <div className="flex items-center justify-between gap-2">
+                    <div className={isCompactLandscape ? 'grid grid-cols-12 items-start gap-3 animate-fadeIn' : 'space-y-3 animate-fadeIn'}>
+                      <div className={isCompactLandscape ? 'col-span-6 space-y-2' : 'space-y-2'}>
                         <button
                           type="button"
                           onClick={() => setSelectedCaptureUrl(null)}
@@ -1149,6 +1370,19 @@ export const SmartphoneModal: React.FC = () => {
                         >
                           <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Jepretan
                         </button>
+                        <img
+                          src={selectedCaptureUrl.url}
+                          alt={selectedCaptureUrl.title}
+                          className={`w-full rounded-xl border border-white/15 object-cover ${
+                            isCompactLandscape ? 'max-h-40' : ''
+                          }`}
+                        />
+                      </div>
+                      <div className={isCompactLandscape ? 'col-span-6 space-y-2.5 pt-5' : 'space-y-2'}>
+                        <div>
+                          <h4 className="font-serif text-sm text-warm-50">{selectedCaptureUrl.title}</h4>
+                          <p className="mt-1 text-xs text-warm-200/75">{selectedCaptureUrl.caption}</p>
+                        </div>
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -1160,10 +1394,10 @@ export const SmartphoneModal: React.FC = () => {
                               a.click();
                               showToast('Foto jepretan diunduh ke perangkatmu!');
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-warm-400 px-2.5 py-1 text-[10.5px] font-semibold text-dusk-950 hover:bg-warm-300"
+                            className="inline-flex items-center gap-1 rounded-lg bg-warm-400 px-3 py-1.5 text-[11px] font-semibold text-dusk-950 hover:bg-warm-300"
                           >
-                            <Download className="h-3 w-3" />
-                            <span>Unduh</span>
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Unduh .JPG</span>
                           </button>
                           <button
                             type="button"
@@ -1173,33 +1407,25 @@ export const SmartphoneModal: React.FC = () => {
                               setSelectedCaptureUrl(null);
                               showToast('Foto dihapus dari Galeri HP.');
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-red-400/30 bg-red-950/35 px-2 py-1 text-[10.5px] text-red-200 hover:bg-red-500/20"
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-400/30 bg-red-950/35 px-2.5 py-1.5 text-[11px] text-red-200 hover:bg-red-500/20"
                             title="Hapus foto ini"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Hapus</span>
                           </button>
                         </div>
                       </div>
-                      <img
-                        src={selectedCaptureUrl.url}
-                        alt={selectedCaptureUrl.title}
-                        className="w-full rounded-xl border border-white/15"
-                      />
-                      <div>
-                        <h4 className="font-serif text-sm text-warm-50">{selectedCaptureUrl.title}</h4>
-                        <p className="mt-1 text-xs text-warm-200/75">{selectedCaptureUrl.caption}</p>
-                      </div>
                     </div>
                   ) : galleryTab === 'memories' ? (
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between rounded-xl border border-amber-300/25 bg-amber-500/10 px-3 py-2 text-[10.5px] text-amber-100/90">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between rounded-xl border border-amber-300/25 bg-amber-500/10 px-3 py-1.5 text-[10.5px] text-amber-100/90">
                         <span className="flex items-center gap-1.5">
                           <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                           <span>Foto bertanda <strong>Kilas Balik</strong> dapat dihidupkan!</span>
                         </span>
                         <span className="font-mono text-amber-300">{flashbacksCompletedCount}/5</span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2.5">
+                      <div className={`grid gap-2.5 ${isCompactLandscape ? 'grid-cols-3' : 'grid-cols-2'}`}>
                         {MEMORY_PHOTOS.filter((m) => m.chapterMin <= chapter).map((m) => {
                           const hasFb = Boolean(m.flashbackDialogueId);
                           const fbDone = Boolean(m.flashbackFlag && flags.includes(m.flashbackFlag));
@@ -1240,10 +1466,10 @@ export const SmartphoneModal: React.FC = () => {
                       </div>
                     </div>
                   ) : playerPhotos.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center space-y-3 py-10 text-center">
-                      <Camera className="h-9 w-9 text-warm-300/50" />
-                      <p className="text-xs text-warm-200/70">
-                        Belum ada foto jepretanmu. Tekan <strong>[P]</strong> untuk membuka Mode Foto dan abadikan sudut kota!
+                    <div className={`flex h-full flex-col items-center justify-center space-y-2.5 text-center ${isCompactLandscape ? 'py-4' : 'py-10'}`}>
+                      <Camera className="h-8 w-8 text-warm-300/50" />
+                      <p className="max-w-xs text-xs text-warm-200/70">
+                        Belum ada foto jepretanmu. Buka Mode Foto untuk mengabadikan sudut kota Senja!
                       </p>
                       <button
                         type="button"
@@ -1257,7 +1483,7 @@ export const SmartphoneModal: React.FC = () => {
                       </button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className={`grid gap-2.5 ${isCompactLandscape ? 'grid-cols-3' : 'grid-cols-2'}`}>
                       {playerPhotos.map((p) => (
                         <button
                           key={p.id}
@@ -1286,18 +1512,32 @@ export const SmartphoneModal: React.FC = () => {
             {/* === 4. APLIKASI NADA & RADIO KOTA (PEMUTAR MUSIK LIVE) === */}
             {app === 'radio' && (
               <div className="flex h-full flex-col bg-dusk-950/92">
-                <div className="border-b border-white/10 px-4 py-3">
-                  <h3 className="font-serif text-base text-warm-50">Nada & Radio Kota</h3>
-                  <p className="text-[11px] text-warm-200/60">
-                    Pilih suasana musik latar sambil menjelajahi kota
-                  </p>
+                <div className={`border-b border-white/10 px-4 ${isCompactLandscape ? 'py-2' : 'py-3'}`}>
+                  <h3 className={`font-serif text-warm-50 ${isCompactLandscape ? 'text-sm' : 'text-base'}`}>
+                    Nada &amp; Radio Kota
+                  </h3>
+                  {!isCompactLandscape && (
+                    <p className="text-[11px] text-warm-200/60">
+                      Pilih suasana musik latar sambil menjelajahi kota
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex-1 space-y-3 overflow-y-auto subtle-scroll p-4">
+                <div
+                  className={
+                    isCompactLandscape
+                      ? 'grid flex-1 grid-cols-12 gap-3 overflow-hidden p-3'
+                      : 'flex-1 space-y-3 overflow-y-auto subtle-scroll p-4'
+                  }
+                >
                   {/* Kartu Now Playing */}
-                  <div className="rounded-2xl border border-violet-300/25 bg-gradient-to-br from-violet-950/60 to-dusk-900 p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
+                  <div
+                    className={`rounded-2xl border border-violet-300/25 bg-gradient-to-br from-violet-950/60 to-dusk-900 ${
+                      isCompactLandscape ? 'col-span-5 flex flex-col justify-between p-3' : 'p-4'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
                         <p className="text-[10px] uppercase tracking-wider text-violet-300">
                           {radioPaused ? 'Dijeda' : 'Sedang Diputar'}
                         </p>
@@ -1311,7 +1551,7 @@ export const SmartphoneModal: React.FC = () => {
                           sfxEngine.play('switch');
                           setRadioPaused(!radioPaused);
                         }}
-                        className="flex h-10 w-10 items-center justify-center rounded-full bg-warm-400 text-dusk-950 hover:bg-warm-300"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warm-400 text-dusk-950 hover:bg-warm-300"
                       >
                         {radioPaused ? <Play className="h-4 w-4 ml-0.5" /> : <Pause className="h-4 w-4" />}
                       </button>
@@ -1334,7 +1574,7 @@ export const SmartphoneModal: React.FC = () => {
                   </div>
 
                   {/* Daftar Stasiun / Kaset */}
-                  <div className="space-y-2">
+                  <div className={isCompactLandscape ? 'col-span-7 space-y-1.5 overflow-y-auto subtle-scroll pr-1' : 'space-y-2'}>
                     {RADIO_STATIONS.map((st) => {
                       const active = radioStation === st.id;
                       return (
@@ -1345,7 +1585,9 @@ export const SmartphoneModal: React.FC = () => {
                             sfxEngine.play('switch');
                             setRadioStation(st.id);
                           }}
-                          className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                          className={`flex w-full items-center justify-between rounded-xl border px-3.5 text-left transition ${
+                            isCompactLandscape ? 'py-2' : 'py-2.5'
+                          } ${
                             active
                               ? 'border-warm-300/60 bg-warm-400/15'
                               : 'border-white/10 bg-dusk-900/65 hover:border-white/25'
@@ -1367,13 +1609,23 @@ export const SmartphoneModal: React.FC = () => {
             {/* === 5. APLIKASI CATATAN & JANJI KECIL === */}
             {app === 'notes' && (
               <div className="flex h-full flex-col bg-dusk-950/92">
-                <div className="border-b border-white/10 px-4 py-3">
-                  <h3 className="font-serif text-base text-warm-50">Catatan & Janji Kecil</h3>
-                  <p className="text-[11px] text-warm-200/60">Tulis pengingat pribadimu di HP Damar</p>
+                <div className={`border-b border-white/10 px-4 ${isCompactLandscape ? 'py-2' : 'py-3'}`}>
+                  <h3 className={`font-serif text-warm-50 ${isCompactLandscape ? 'text-sm' : 'text-base'}`}>
+                    Catatan &amp; Janji Kecil
+                  </h3>
+                  {!isCompactLandscape && (
+                    <p className="text-[11px] text-warm-200/60">Tulis pengingat pribadimu di HP Damar</p>
+                  )}
                 </div>
-                <div className="flex-1 space-y-4 overflow-y-auto subtle-scroll p-4 text-xs">
+                <div
+                  className={
+                    isCompactLandscape
+                      ? 'grid flex-1 grid-cols-12 gap-3 overflow-hidden p-3 text-xs'
+                      : 'flex-1 space-y-4 overflow-y-auto subtle-scroll p-4 text-xs'
+                  }
+                >
                   {/* Daftar Janji Otomatis */}
-                  <div className="space-y-1.5">
+                  <div className={isCompactLandscape ? 'col-span-6 space-y-1.5 overflow-y-auto subtle-scroll pr-1' : 'space-y-1.5'}>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-warm-300">
                       Pengingat Hari Ini
                     </p>
@@ -1395,7 +1647,7 @@ export const SmartphoneModal: React.FC = () => {
                   </div>
 
                   {/* Catatan Pribadi yang Bisa Ditulis Pemain */}
-                  <div className="space-y-2">
+                  <div className={isCompactLandscape ? 'col-span-6 space-y-2 overflow-y-auto subtle-scroll pr-1' : 'space-y-2'}>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-warm-300">
                       Catatan Pribadimu
                     </p>
@@ -1652,6 +1904,7 @@ export const SmartphoneModal: React.FC = () => {
                         { label: 'Pendopo Pancuran Timur Melati', pos: [44.5, 0.14, 74.2] as [number, number, number] },
                         { label: 'Pergola Bougenville Taman Kota', pos: [-88.5, 0.06, 29.5] as [number, number, number] },
                         { label: 'Taman Jam Matahari 1932 Utara', pos: [80.5, 0.08, -40.5] as [number, number, number] },
+                        { label: 'Gardu Pandang Kereta & Anggrek', pos: [78.5, 0.08, 62.0] as [number, number, number] },
                         { label: 'Saung Bambu Lembah Sawah', pos: [-68.5, 0, 54.4] as [number, number, number] },
                         { label: 'Paviliun Bambu Utara Danau', pos: [-77.5, 0.16, -49.5] as [number, number, number] },
                         { label: 'Koridor Bunga Tabebuya Stasiun', pos: [58.5, 0, 28.2] as [number, number, number] },
@@ -1688,7 +1941,8 @@ export const SmartphoneModal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                if (activeThread) openPhone('chat', '');
+                if (activeCall) endQuickCall();
+                else if (activeThread && !isCompactLandscape) openPhone('chat', '');
                 else if (selectedMemory) setSelectedMemory(null);
                 else if (selectedCaptureUrl) setSelectedCaptureUrl(null);
                 else if (app !== 'home') openPhone('home');
