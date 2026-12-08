@@ -19,6 +19,11 @@ import { EndingId } from '../../types/game';
 import { requestLandscapeFullscreen, toggleFullscreenLandscape, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 const SLOT_IDS = ['slot_1', 'slot_2', 'slot_3'];
 
 function formatPlayTime(sec: number): string {
@@ -55,6 +60,8 @@ export const TitleScreen: React.FC = () => {
   const [showcaseTab, setShowcaseTab] = useState<'endings' | 'milestones'>('endings');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<string | null>(null);
+  const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auth form state
@@ -100,6 +107,46 @@ export const TitleScreen: React.FC = () => {
     });
   }, [slots, unlockedEndings]);
   const unlockedTitleMilestones = titleMilestones.filter((m) => m.unlocked).length;
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPromptEvent(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (screen !== 'title') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return;
+      if (confirmDeleteSlotId) {
+        e.preventDefault();
+        setConfirmDeleteSlotId(null);
+      } else if (creatingSlotId) {
+        e.preventDefault();
+        setCreatingSlotId(null);
+      } else if (showAuthModal) {
+        e.preventDefault();
+        setShowAuthModal(false);
+      } else if (showEndingsModal) {
+        e.preventDefault();
+        setShowEndingsModal(false);
+      } else if (showSlotPanel) {
+        e.preventDefault();
+        setShowSlotPanel(false);
+        setBackupNotice(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen, confirmDeleteSlotId, creatingSlotId, showAuthModal, showEndingsModal, showSlotPanel]);
 
   if (screen !== 'title') return null;
 
@@ -268,6 +315,26 @@ export const TitleScreen: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+            {installPromptEvent && (
+              <button
+                type="button"
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  handleStartInteraction();
+                  try {
+                    await installPromptEvent.prompt();
+                    await installPromptEvent.userChoice;
+                  } catch {
+                    // Abaikan jika dialog instalasi dibatalkan
+                  }
+                  setInstallPromptEvent(null);
+                }}
+                className="flex items-center gap-1.5 rounded-full border border-emerald-300/45 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-semibold text-emerald-100 backdrop-blur-md transition hover:bg-emerald-500/30"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-300" />
+                <span>Pasang Aplikasi</span>
+              </button>
+            )}
             {isMobile && (
               <button
                 type="button"
@@ -458,10 +525,21 @@ export const TitleScreen: React.FC = () => {
           </span>
         </div>
 
-        {/* MODAL PILIH / BUAT SAVE SLOT + CADANGAN LOKAL .JSON (Aman Scroll di HP Landscape!) */}
+        {/* MODAL PILIH / BUAT SAVE SLOT + CADANGAN LOKAL .JSON (Aman Scroll & Anti-Terhapus di HP Landscape!) */}
         {showSlotPanel && (
-          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md">
-            <div className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-4 sm:p-6 shadow-2xl animate-fadeIn">
+          <div
+            onClick={() => {
+              setShowSlotPanel(false);
+              setCreatingSlotId(null);
+              setConfirmDeleteSlotId(null);
+              setBackupNotice(null);
+            }}
+            className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-4 sm:p-6 shadow-2xl animate-fadeIn"
+            >
               <div className="flex shrink-0 flex-wrap items-start justify-between gap-2 border-b border-warm-100/10 pb-3">
                 <div>
                   <h2 className="font-serif text-lg sm:text-xl text-warm-50">Arsip Catatan Harian</h2>
@@ -500,6 +578,7 @@ export const TitleScreen: React.FC = () => {
                     onClick={() => {
                       setShowSlotPanel(false);
                       setCreatingSlotId(null);
+                      setConfirmDeleteSlotId(null);
                       setBackupNotice(null);
                     }}
                     className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
@@ -584,26 +663,55 @@ export const TitleScreen: React.FC = () => {
 
                         <div className="flex items-center gap-2 shrink-0">
                           {data ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  sfxEngine.play('interact');
-                                  loadSlot(slotId);
-                                }}
-                                className="rounded-lg bg-warm-400 px-4 py-2 text-xs font-semibold text-dusk-950 hover:bg-warm-300"
-                              >
-                                Lanjutkan
-                              </button>
-                              <button
-                                type="button"
-                                title="Hapus arsip"
-                                onClick={() => void deleteSlot(slotId)}
-                                className="rounded-lg border border-red-400/25 p-2 text-red-300/80 hover:bg-red-500/15"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
+                            confirmDeleteSlotId === slotId ? (
+                              <div className="flex items-center gap-1.5 rounded-xl border border-red-400/40 bg-red-950/45 px-2.5 py-1.5">
+                                <span className="text-[11px] font-medium text-red-200">Hapus?</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConfirmDeleteSlotId(null);
+                                    sfxEngine.play('switch');
+                                    void deleteSlot(slotId);
+                                    showToast(`Slot ${index + 1} telah dihapus.`);
+                                  }}
+                                  className="rounded-md bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-400"
+                                >
+                                  Ya
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteSlotId(null)}
+                                  className="rounded-md border border-warm-200/25 px-2 py-1 text-[11px] text-warm-100 hover:bg-white/10"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    if (isMobile) void requestLandscapeFullscreen();
+                                    loadSlot(slotId);
+                                  }}
+                                  className="rounded-lg bg-warm-400 px-4 py-2 text-xs font-semibold text-dusk-950 hover:bg-warm-300"
+                                >
+                                  Lanjutkan
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Hapus arsip (dengan konfirmasi aman)"
+                                  onClick={() => {
+                                    sfxEngine.play('switch');
+                                    setConfirmDeleteSlotId(slotId);
+                                  }}
+                                  className="rounded-lg border border-red-400/25 p-2 text-red-300/80 hover:bg-red-500/15"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            )
                           ) : (
                             <button
                               type="button"
@@ -629,8 +737,14 @@ export const TitleScreen: React.FC = () => {
 
         {/* MODAL GALERI ENDING & PENCAPAIAN JEJAK LANGKAH (Aman Scroll di HP Landscape!) */}
         {showEndingsModal && (
-          <div className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md">
-            <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 shadow-2xl animate-fadeIn">
+          <div
+            onClick={() => setShowEndingsModal(false)}
+            className="fixed inset-0 z-[9995] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 shadow-2xl animate-fadeIn"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-warm-100/10 pb-3.5">
                 <div className="flex items-center gap-1.5">
                   <button
@@ -727,8 +841,14 @@ export const TitleScreen: React.FC = () => {
 
         {/* MODAL AKUN CLOUD OPSIONAL (Aman Scroll di HP Landscape!) */}
         {showAuthModal && cloudReady && (
-          <div className="fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md">
-            <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto subtle-scroll rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 sm:p-6 shadow-2xl animate-fadeIn">
+          <div
+            onClick={() => setShowAuthModal(false)}
+            className="fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/80 p-3 backdrop-blur-md"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[92dvh] w-full max-w-md overflow-y-auto subtle-scroll rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 sm:p-6 shadow-2xl animate-fadeIn"
+            >
               <div className="flex items-center justify-between border-b border-warm-100/10 pb-3.5">
                 <h2 className="font-serif text-lg text-warm-50">
                   {authMode === 'login' ? 'Masuk Sinkronisasi Akun' : 'Daftar Akun Baru'}
