@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Compass, Film, Heart, Home, MailOpen, MessageCircle, Music, Sparkles, Sunrise } from 'lucide-react';
+import { BookOpen, Compass, Film, Heart, Home, MailOpen, MessageCircle, Music, Sparkles, Sunrise, Volume2, VolumeX } from 'lucide-react';
+import { voiceManager } from '../../audio/voiceManager';
 import { buildEndingJourneyRecap } from '../../data/characterEchoes';
 import { EASTER_EGGS } from '../../data/easterEggs';
 import { ENDINGS } from '../../data/endings';
@@ -243,10 +244,15 @@ export const EndingScreen: React.FC = () => {
   const stepCount = useGameStore((s) => s.stepCount);
   const [revealedCount, setRevealedCount] = useState(1);
   const [selectedHintEnding, setSelectedHintEnding] = useState<EndingId | null>(null);
+  const [isNarrating, setIsNarrating] = useState(false);
   const { isCompactLandscape } = useMobileViewport();
 
   useEffect(() => {
-    if (screen !== 'ending') return;
+    if (screen !== 'ending') {
+      voiceManager.stop();
+      setIsNarrating(false);
+      return;
+    }
     setRevealedCount(1);
     setSelectedHintEnding(null);
     const id = window.setInterval(() => {
@@ -254,6 +260,30 @@ export const EndingScreen: React.FC = () => {
     }, 2600);
     return () => window.clearInterval(id);
   }, [screen, activeEnding]);
+
+  useEffect(() => {
+    return voiceManager.onSpeakingChange((speaking) => {
+      if (!speaking) setIsNarrating(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (screen !== 'ending') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        const st = useGameStore.getState();
+        if (st.isNadiaLetterOpen) {
+          e.preventDefault();
+          st.setNadiaLetterOpen(false);
+        } else if (st.isGuitarOpen) {
+          e.preventDefault();
+          st.setGuitarOpen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [screen]);
 
   const recap = useMemo(() => {
     if (!activeEnding) return null;
@@ -313,6 +343,29 @@ export const EndingScreen: React.FC = () => {
               {def.title}
             </h1>
             <p className="mx-auto max-w-xl text-xs sm:text-sm text-warm-200/75">{def.subtitle}</p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isNarrating) {
+                    voiceManager.stop();
+                    setIsNarrating(false);
+                  } else {
+                    setRevealedCount(def.epilogueParagraphs.length);
+                    setIsNarrating(true);
+                    voiceManager.speak(
+                      `ending_epilogue_${activeEnding}`,
+                      'damar',
+                      def.epilogueParagraphs.join(' '),
+                    );
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-warm-200/25 bg-black/30 px-3.5 py-1 text-xs font-medium text-warm-100 transition hover:border-warm-300/60 hover:bg-black/45"
+              >
+                {isNarrating ? <VolumeX className="h-3.5 w-3.5 text-amber-300" /> : <Volume2 className="h-3.5 w-3.5 text-amber-300" />}
+                <span>{isNarrating ? 'Hentikan Suara Narasi' : 'Dengarkan Suara Narasi Epilog'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Bingkai Ilustrasi Epilog Sinematik Widescreen (proporsional di layar HP mendatar!) */}
@@ -488,7 +541,11 @@ export const EndingScreen: React.FC = () => {
               {/* Epilog Playable 3D "Pagi Setelah Pulang" */}
               <button
                 type="button"
-                onClick={startPlayableEpilogue}
+                onClick={() => {
+                  voiceManager.stop();
+                  setIsNarrating(false);
+                  startPlayableEpilogue();
+                }}
                 className="flex w-full flex-col items-center justify-center gap-0.5 rounded-2xl border border-amber-300/65 bg-gradient-to-r from-amber-500/85 via-warm-400 to-amber-500/85 px-6 py-3.5 text-center text-dusk-950 shadow-[0_12px_36px_rgba(245,194,107,0.3)] transition hover:brightness-105"
               >
                 <span className="inline-flex items-center gap-2 font-serif text-base font-semibold md:text-lg">
@@ -504,7 +561,11 @@ export const EndingScreen: React.FC = () => {
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={() => setNadiaLetterOpen(true)}
+                  onClick={() => {
+                    voiceManager.stop();
+                    setIsNarrating(false);
+                    setNadiaLetterOpen(true);
+                  }}
                   className="flex items-center justify-center gap-2 rounded-xl border border-rose-300/40 bg-rose-500/15 px-5 py-3 text-sm font-medium text-rose-100 shadow transition hover:border-rose-300/75 hover:bg-rose-500/25"
                 >
                   <MailOpen className="h-4 w-4 text-rose-300" />
@@ -512,7 +573,11 @@ export const EndingScreen: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setGuitarOpen(true)}
+                  onClick={() => {
+                    voiceManager.stop();
+                    setIsNarrating(false);
+                    setGuitarOpen(true);
+                  }}
                   className="flex items-center justify-center gap-2 rounded-xl border border-amber-300/45 bg-amber-500/15 px-5 py-3 text-sm font-medium text-amber-100 shadow transition hover:border-amber-300/80 hover:bg-amber-500/25"
                 >
                   <Music className="h-4 w-4 text-amber-300" />
@@ -524,7 +589,11 @@ export const EndingScreen: React.FC = () => {
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
-                  onClick={() => finishChapterTransition()}
+                  onClick={() => {
+                    voiceManager.stop();
+                    setIsNarrating(false);
+                    finishChapterTransition();
+                  }}
                   className="flex items-center gap-2 rounded-xl border border-warm-300/40 bg-dusk-900 px-5 py-3 text-sm text-warm-100 transition hover:bg-dusk-800"
                 >
                   <Compass className="h-4 w-4 text-warm-300" />
@@ -532,7 +601,11 @@ export const EndingScreen: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => returnToTitle()}
+                  onClick={() => {
+                    voiceManager.stop();
+                    setIsNarrating(false);
+                    returnToTitle();
+                  }}
                   className="flex items-center gap-2 rounded-xl bg-warm-400 px-6 py-3 text-sm font-semibold text-dusk-950 transition hover:bg-warm-300"
                 >
                   <Home className="h-4 w-4" />

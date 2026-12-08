@@ -92,9 +92,9 @@ export function App() {
     };
   }, []);
 
-  // 3. Penjaga Tombol Back Android (Hardware / Swipe Back): tutup modal aktif, lewati kartu bab, atau buka Menu Jeda tanpa keluar paksa!
+  // 3. Penjaga Tombol Back Android (Hardware / Swipe Back): tutup modal aktif, lewati kartu bab, atau jaga layar Ending tanpa keluar paksa!
   useEffect(() => {
-    if (screen !== 'playing' && screen !== 'chapter_transition') return;
+    if (screen !== 'playing' && screen !== 'chapter_transition' && screen !== 'ending') return;
     window.history.pushState({ lpBackGuard: true }, '');
 
     const onPopState = () => {
@@ -104,6 +104,13 @@ export function App() {
         window.history.pushState({ lpBackGuard: true }, '');
       } else if (st.screen === 'chapter_transition') {
         st.finishChapterTransition();
+        window.history.pushState({ lpBackGuard: true }, '');
+      } else if (st.screen === 'ending') {
+        if (st.isNadiaLetterOpen) {
+          st.setNadiaLetterOpen(false);
+        } else if (st.isGuitarOpen) {
+          st.setGuitarOpen(false);
+        }
         window.history.pushState({ lpBackGuard: true }, '');
       }
     };

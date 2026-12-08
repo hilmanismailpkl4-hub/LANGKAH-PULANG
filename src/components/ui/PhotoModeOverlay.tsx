@@ -12,7 +12,7 @@ import {
 import { LOCATION_BY_ID } from '../../data/worldLocations';
 import { DamarPhotoPose, playerRuntime } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
-import { detectIsMobileDevice, useMobileViewport } from '../../utils/mobileUtils';
+import { detectIsMobileDevice, triggerHaptic, useMobileViewport } from '../../utils/mobileUtils';
 import { Portal } from './Portal';
 
 const PHOTO_POSE_OPTIONS: { id: DamarPhotoPose; label: string }[] = [
@@ -216,9 +216,11 @@ export const PhotoModeOverlay: React.FC = () => {
   const showToast = useGameStore((s) => s.showToast);
   const isFamilyWalkActive = useGameStore((s) => s.isFamilyWalkActive);
   const playFamilyBanter = useGameStore((s) => s.playFamilyBanter);
+  const hapticsEnabled = useGameStore((s) => s.settings.hapticsEnabled ?? true);
 
   const [showGrid, setShowGrid] = useState(false);
   const [hideControls, setHideControls] = useState(false);
+  const [shutterFlash, setShutterFlash] = useState(false);
   const [pose, setPose] = useState<DamarPhotoPose>(() => playerRuntime.photoPose);
   const { isCompactLandscape: isCompact } = useMobileViewport();
   const isMobile = detectIsMobileDevice();
@@ -248,6 +250,9 @@ export const PhotoModeOverlay: React.FC = () => {
     if (!canvas) return;
     try {
       sfxEngine.play('chime');
+      triggerHaptic(18, hapticsEnabled);
+      setShutterFlash(true);
+      window.setTimeout(() => setShutterFlash(false), 180);
 
       // 1. Thumbnail JPEG ringan untuk Galeri HP Damar (sudah menyatu dengan filter & bingkai!)
       const thumbCanvas = composeFramedPhoto(
@@ -306,6 +311,11 @@ export const PhotoModeOverlay: React.FC = () => {
 
   return (
     <Portal>
+      {/* Kilat Rana Kamera Halus Saat Menjepret */}
+      {shutterFlash && (
+        <div className="pointer-events-none fixed inset-0 z-[9995] bg-warm-50/75 transition-opacity duration-150" />
+      )}
+
       {/* Pratinjau Langsung Grid Rule-of-Thirds */}
       {showGrid && (
         <div className="pointer-events-none fixed inset-0 z-[9991]">
@@ -346,27 +356,45 @@ export const PhotoModeOverlay: React.FC = () => {
 
       {photoFrame === 'film35mm' && (
         <div className="pointer-events-none fixed inset-0 z-[9992] flex flex-col justify-between">
-          <div className="flex h-12 items-center justify-between border-b border-amber-300/20 bg-[#111216]/92 px-6">
+          <div
+            className={`flex items-center justify-between border-b border-amber-300/20 bg-[#111216]/92 px-6 ${
+              isCompact ? 'h-8' : 'h-12'
+            }`}
+          >
             <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-amber-300/75">
               LP 400 · {activeFilter.label.toUpperCase()}
             </span>
             <div className="hidden items-center gap-4 sm:flex">
               {Array.from({ length: 10 }).map((_, i) => (
-                <span key={`sp-t-${i}`} className="h-4 w-7 rounded-[3px] bg-warm-100/20" />
+                <span
+                  key={`sp-t-${i}`}
+                  className={`rounded-[3px] bg-warm-100/20 ${isCompact ? 'h-2.5 w-5' : 'h-4 w-7'}`}
+                />
               ))}
             </div>
             <span className="font-mono text-[10px] text-amber-300/65">35MM</span>
           </div>
 
-          <div className="relative flex-1 mx-4 border-x border-amber-300/15">
-            <span className="absolute bottom-24 right-4 font-mono text-xs font-bold tracking-wider text-orange-400/95 drop-shadow">
+          <div className="relative mx-4 flex-1 border-x border-amber-300/15">
+            <span
+              className={`absolute right-4 font-mono text-xs font-bold tracking-wider text-orange-400/95 drop-shadow ${
+                isCompact ? 'bottom-16' : 'bottom-24'
+              }`}
+            >
               {loc.name.toUpperCase()} · {timeLabel.toUpperCase()}
             </span>
           </div>
 
-          <div className="flex h-12 items-center justify-center gap-4 border-t border-amber-300/20 bg-[#111216]/92 px-6">
+          <div
+            className={`flex items-center justify-center gap-4 border-t border-amber-300/20 bg-[#111216]/92 px-6 ${
+              isCompact ? 'h-8' : 'h-12'
+            }`}
+          >
             {Array.from({ length: 12 }).map((_, i) => (
-              <span key={`sp-b-${i}`} className="h-4 w-7 rounded-[3px] bg-warm-100/20" />
+              <span
+                key={`sp-b-${i}`}
+                className={`rounded-[3px] bg-warm-100/20 ${isCompact ? 'h-2.5 w-5' : 'h-4 w-7'}`}
+              />
             ))}
           </div>
         </div>
@@ -451,9 +479,15 @@ export const PhotoModeOverlay: React.FC = () => {
         {/* Panel Bawah: Pilihan Pose, Filter Film, Bingkai Foto & Tombol Jepret */}
         {!hideControls ? (
           <div className={`flex flex-col items-center ${isCompact ? 'gap-1.5' : 'gap-2.5'}`}>
-            {/* Bar Pilihan Pose, Filter & Bingkai (bisa geser horizontal di layar HP kompak) */}
-            <div className="pointer-events-auto max-w-[96vw] overflow-x-auto rounded-2xl border border-warm-200/20 bg-dusk-950/84 px-3 py-1.5 backdrop-blur-md shadow-xl">
-              <div className="flex w-max items-center gap-2 sm:w-auto sm:flex-wrap sm:justify-center">
+            {/* Bar Pilihan Pose, Filter & Bingkai (1 baris geser horizontal mulus di layar HP landscape!) */}
+            <div className="pointer-events-auto max-w-[96vw] overflow-x-auto subtle-scroll rounded-2xl border border-warm-200/20 bg-dusk-950/84 px-3 py-1.5 backdrop-blur-md shadow-xl">
+              <div
+                className={
+                  isCompact
+                    ? 'flex w-max items-center gap-2'
+                    : 'flex w-max items-center gap-2 sm:w-auto sm:flex-wrap sm:justify-center'
+                }
+              >
                 <div className="flex items-center gap-1">
                   <span className="mr-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warm-300/80">
                     <User className="h-3 w-3" /> Pose:
