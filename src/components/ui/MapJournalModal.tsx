@@ -232,8 +232,10 @@ export const MapJournalModal: React.FC = () => {
         className={`fixed inset-0 z-[9996] flex items-center justify-center bg-dusk-950/84 backdrop-blur-md ${
           compact ? 'p-2' : 'p-4 md:p-7'
         }`}
+        onClick={closeMapJournal}
       >
         <div
+          onClick={(e) => e.stopPropagation()}
           className={`flex w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-warm-200/20 bg-dusk-900/96 text-warm-50 shadow-2xl animate-fadeIn ${
             compact ? 'h-[94dvh]' : 'h-[88vh]'
           }`}
@@ -1575,9 +1577,9 @@ export const MapJournalModal: React.FC = () => {
 
                 {/* === SUBTAB 3A: BUKU HARIAN BERILUSTRASI & PERKEMBANGAN HATI === */}
                 {journalSubTab === 'diary' && (
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                    {/* Kolom Kiri (4/12): Perkembangan Hati Damar dari Pagi hingga Malam */}
-                    <div className="space-y-3.5 lg:col-span-4">
+                  <div className={compact ? 'grid grid-cols-12 gap-3' : 'grid grid-cols-1 gap-4 lg:grid-cols-12'}>
+                    {/* Kolom Kiri: Perkembangan Hati Damar dari Pagi hingga Malam */}
+                    <div className={compact ? 'col-span-5 space-y-2.5' : 'space-y-3.5 lg:col-span-4'}>
                       <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-b from-[#201914]/95 to-dusk-950/90 p-4 shadow-lg">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300/85">
                           {heartMoodNote.phaseLabel}
@@ -1643,8 +1645,8 @@ export const MapJournalModal: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Kolom Kanan (8/12): Lembaran Catatan Harian Berilustrasi Sketsa Tinta */}
-                    <div className="space-y-3 lg:col-span-8">
+                    {/* Kolom Kanan: Lembaran Catatan Harian Berilustrasi Sketsa Tinta */}
+                    <div className={compact ? 'col-span-7 space-y-2.5' : 'space-y-3 lg:col-span-8'}>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <BookOpen className="h-4 w-4 text-amber-300" />
@@ -1689,8 +1691,8 @@ export const MapJournalModal: React.FC = () => {
 
                 {/* === SUBTAB 3B: PETA CABANG CERITA (GARIS WAKTU KEPUTUSAN BAB 1-3) === */}
                 {journalSubTab === 'timeline' && (
-                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                    <div className="space-y-4 lg:col-span-8">
+                  <div className={compact ? 'grid grid-cols-12 gap-3' : 'grid grid-cols-1 gap-5 lg:grid-cols-12'}>
+                    <div className={compact ? 'col-span-7 space-y-3' : 'space-y-4 lg:col-span-8'}>
                       <div>
                         <h3 className="font-serif text-lg text-warm-50">
                           Garis Waktu &amp; Cabang Keputusan Damar
@@ -1781,8 +1783,8 @@ export const MapJournalModal: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Panel Kanan (4/12): Cabang Gema Spesial yang Aktif */}
-                    <div className="space-y-3 lg:col-span-4">
+                    {/* Panel Kanan: Cabang Gema Spesial yang Aktif */}
+                    <div className={compact ? 'col-span-5 space-y-3' : 'space-y-3 lg:col-span-4'}>
                       <div className="rounded-2xl border border-amber-300/25 bg-dusk-950/75 p-4">
                         <div className="flex items-center gap-2 text-amber-300">
                           <Sparkles className="h-4 w-4" />
@@ -2753,6 +2755,59 @@ export const MapJournalModal: React.FC = () => {
                           )}
                         </div>
                       </div>
+
+                      <div className="flex flex-col justify-between rounded-2xl border border-amber-300/30 bg-gradient-to-b from-[#2b1f16]/95 to-dusk-950 p-4 shadow-lg">
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-amber-300">
+                              LAPAK BUKU STASIUN · PAK DARMAN
+                            </span>
+                            {flags.includes('heard_pak_darman_1998_story') && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                <CheckCircle2 className="h-3 w-3" /> Terkenang
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="mt-1.5 font-serif text-base text-amber-50">
+                            Kereta Jumat Pukul 17.40 &amp; Jam Saku Bu Ratna (1998)
+                          </h4>
+                          <p className="mt-1 text-xs leading-relaxed text-warm-200/80">
+                            {flags.includes('heard_pak_darman_1998_story')
+                              ? 'Kisah 614 Jumat sore Pak Darman menjemput almarhumah Bu Ratna di Peron 1 Stasiun Senja dan jam saku kuningan yang tetap ia putar setiap senja.'
+                              : 'Periksa peti kayu berisi buku jadwal kereta tahun 1998 & jam saku kuningan tepat di samping lapak buku Pak Darman di Peron Stasiun Senja.'}
+                          </p>
+                        </div>
+                        <div className="mt-3">
+                          {flags.includes('heard_pak_darman_1998_story') ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                closeMapJournal();
+                                startDialogue('story_pak_darman_kereta_1740');
+                              }}
+                              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-400/95 px-3.5 py-2 text-xs font-semibold text-dusk-950 shadow transition hover:bg-amber-300"
+                            >
+                              <Play className="h-3.5 w-3.5 fill-current" />
+                              <span>Kenang Ulang Kisah</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomWaypoint({
+                                  label: 'Jam Saku 1998 Pak Darman (Stasiun Senja)',
+                                  position: [76.85, 0.1, -4.85],
+                                });
+                                closeMapJournal();
+                              }}
+                              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/25"
+                            >
+                              <Navigation className="h-3.5 w-3.5" />
+                              <span>GPS ke Peron Pak Darman</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2766,7 +2821,7 @@ export const MapJournalModal: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       {JOURNAL_FLASHBACK_REELS.map((reel, idx) => {
                         const seen = flags.includes(reel.flag);
                         const cardBg =
