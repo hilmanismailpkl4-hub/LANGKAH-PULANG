@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronRight, Film, History, RotateCcw, Sparkles, Type, Volume2, VolumeX, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Film, History, Pause, Play, RotateCcw, Sparkles, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { voiceManager } from '../../audio/voiceManager';
 import { CHARACTERS } from '../../data/characters';
 import { useGameStore } from '../../store/useGameStore';
@@ -19,6 +19,8 @@ export const DialogueOverlay: React.FC = () => {
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  const [autoAdvance, setAutoAdvance] = useState(false);
+  const hadSpokenNodeRef = useRef<string | null>(null);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
 
@@ -33,8 +35,34 @@ export const DialogueOverlay: React.FC = () => {
     : [];
 
   useEffect(() => {
-    if (!activeDialogue) setShowLog(false);
+    if (!activeDialogue) {
+      setShowLog(false);
+      setAutoAdvance(false);
+      hadSpokenNodeRef.current = null;
+    }
   }, [activeDialogue]);
+
+  useEffect(() => {
+    if (isSpeaking && activeNodeId) {
+      hadSpokenNodeRef.current = activeNodeId;
+    }
+  }, [isSpeaking, activeNodeId]);
+
+  // Mode Baca / Lanjut Otomatis (Auto): menunggu suara selesai (atau durasi baca proporsional) dan berhenti otomatis saat ada pilihan!
+  useEffect(() => {
+    if (!autoAdvance || !node || showLog || visibleChoices.length > 0) return;
+    if (isSpeaking) return;
+
+    const justFinishedVoice = hadSpokenNodeRef.current === activeNodeId;
+    const delayMs = justFinishedVoice
+      ? 950
+      : Math.max(2500, Math.min(7000, 1450 + node.text.length * 38));
+
+    const timer = window.setTimeout(() => {
+      advanceDialogue();
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [autoAdvance, node, activeNodeId, isSpeaking, showLog, visibleChoices.length, advanceDialogue]);
 
   useEffect(() => {
     if (!node) return;
@@ -42,6 +70,11 @@ export const DialogueOverlay: React.FC = () => {
       if (e.code === 'KeyL') {
         e.preventDefault();
         setShowLog((v) => !v);
+        return;
+      }
+      if (e.code === 'KeyA' && visibleChoices.length === 0 && !showLog) {
+        e.preventDefault();
+        setAutoAdvance((v) => !v);
         return;
       }
       if (showLog) {
@@ -207,53 +240,62 @@ export const DialogueOverlay: React.FC = () => {
             flashback ? (compact ? 'px-4 pb-2 space-y-1.5' : 'px-4 pb-5 md:px-8 space-y-3') : compact ? 'space-y-1.5' : 'space-y-3'
           }`}
         >
-          {/* Pilihan Dialog Bercabang (jika ada) */}
+          {/* Pilihan Dialog Bercabang (2-Kolom Rapi Tanpa Scroll di HP Landscape!) */}
           {visibleChoices.length > 0 && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`space-y-1.5 pb-0.5 ${compact ? 'max-h-[42dvh] overflow-y-auto subtle-scroll' : ''}`}
+              className={
+                compact && visibleChoices.length >= 2
+                  ? 'grid max-h-[44dvh] grid-cols-2 gap-1.5 overflow-y-auto subtle-scroll pb-0.5'
+                  : `space-y-1.5 pb-0.5 ${compact ? 'max-h-[42dvh] overflow-y-auto subtle-scroll' : ''}`
+              }
             >
-              {visibleChoices.map((choice, idx) => (
-                <button
-                  key={choice.id}
-                  type="button"
-                  onClick={() => chooseDialogueOption(choice)}
-                  className={`group flex w-full items-center justify-between gap-3 rounded-xl border text-left shadow-lg backdrop-blur-md transition ${
-                    flashback
-                      ? 'border-amber-300/35 bg-[#1b140f]/92 hover:border-amber-300/85 hover:bg-[#2a1f16]/95'
-                      : 'border-warm-200/25 bg-dusk-900/92 hover:border-warm-300/75 hover:bg-dusk-800/95'
-                  } ${compact ? 'px-3.5 py-2' : 'px-5 py-3.5'}`}
-                >
-                  <div>
-                    {choice.echoBadge && (
-                      <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-amber-300/45 bg-amber-500/20 px-2 py-0.5 text-[9.5px] font-semibold tracking-wide text-amber-200">
-                        <Sparkles className="h-2.5 w-2.5" />
-                        {choice.echoBadge}
-                      </span>
-                    )}
-                    <p
-                      className={`font-medium ${
-                        flashback ? 'text-amber-50 group-hover:text-amber-200' : 'text-warm-50 group-hover:text-warm-200'
-                      } ${
-                        settings.largeText
-                          ? compact
-                            ? 'text-sm'
-                            : 'text-base'
-                          : compact
-                            ? 'text-xs'
-                            : 'text-sm'
-                      }`}
-                    >
-                      <span className="mr-2 text-xs text-warm-300/80">{idx + 1}.</span>
-                      {choice.text}
-                    </p>
-                    {choice.subtext && (
-                      <p className="mt-0.5 pl-4 text-[10px] italic text-warm-200/65">{choice.subtext}</p>
-                    )}
-                  </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-warm-300/60 transition group-hover:translate-x-0.5 group-hover:text-warm-300" />
-                </button>
-              ))}
+              {visibleChoices.map((choice, idx) => {
+                const spanFull = compact && visibleChoices.length === 3 && idx === 2;
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    onClick={() => chooseDialogueOption(choice)}
+                    className={`group flex w-full items-center justify-between gap-2.5 rounded-xl border text-left shadow-lg backdrop-blur-md transition ${
+                      spanFull ? 'col-span-2' : ''
+                    } ${
+                      flashback
+                        ? 'border-amber-300/35 bg-[#1b140f]/92 hover:border-amber-300/85 hover:bg-[#2a1f16]/95'
+                        : 'border-warm-200/25 bg-dusk-900/92 hover:border-warm-300/75 hover:bg-dusk-800/95'
+                    } ${compact ? 'px-3 py-1.5' : 'px-5 py-3.5'}`}
+                  >
+                    <div className="min-w-0">
+                      {choice.echoBadge && (
+                        <span className="mb-0.5 inline-flex items-center gap-1 rounded-full border border-amber-300/45 bg-amber-500/20 px-2 py-0.5 text-[9px] font-semibold tracking-wide text-amber-200">
+                          <Sparkles className="h-2.5 w-2.5" />
+                          {choice.echoBadge}
+                        </span>
+                      )}
+                      <p
+                        className={`font-medium leading-snug ${
+                          flashback ? 'text-amber-50 group-hover:text-amber-200' : 'text-warm-50 group-hover:text-warm-200'
+                        } ${
+                          settings.largeText
+                            ? compact
+                              ? 'text-xs sm:text-sm'
+                              : 'text-base'
+                            : compact
+                              ? 'text-[11.5px]'
+                              : 'text-sm'
+                        }`}
+                      >
+                        <span className="mr-1.5 text-[11px] text-warm-300/80">{idx + 1}.</span>
+                        {choice.text}
+                      </p>
+                      {choice.subtext && (
+                        <p className="mt-0.5 pl-3.5 text-[9.5px] italic text-warm-200/65">{choice.subtext}</p>
+                      )}
+                    </div>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-warm-300/60 transition group-hover:translate-x-0.5 group-hover:text-warm-300" />
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -360,6 +402,19 @@ export const DialogueOverlay: React.FC = () => {
               <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
+                  title="Mode Lanjut Otomatis (berhenti otomatis saat ada pilihan cerita) [A]"
+                  onClick={() => setAutoAdvance((v) => !v)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-medium transition ${
+                    autoAdvance
+                      ? 'bg-amber-400 font-semibold text-dusk-950 shadow'
+                      : 'text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-100'
+                  }`}
+                >
+                  {autoAdvance ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  <span>Auto</span>
+                </button>
+                <button
+                  type="button"
                   title="Riwayat percakapan (cek kalimat yang terlewat) [L]"
                   onClick={() => setShowLog((v) => !v)}
                   className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-medium transition ${
@@ -446,7 +501,13 @@ export const DialogueOverlay: React.FC = () => {
                   flashback ? 'text-amber-300/85' : 'text-warm-300/75'
                 } ${compact ? 'mt-2' : 'mt-4'}`}
               >
-                <span>{isMobile ? 'Ketuk layar di mana saja untuk lanjut' : 'Klik layar atau tekan [Spasi] untuk lanjut'}</span>
+                <span>
+                  {autoAdvance
+                    ? 'Mode Auto aktif · otomatis berhenti saat tiba di pilihan cerita'
+                    : isMobile
+                      ? 'Ketuk layar di mana saja untuk lanjut'
+                      : 'Klik layar atau tekan [Spasi] untuk lanjut · [A] Auto'}
+                </span>
                 <ChevronRight className="h-3.5 w-3.5" />
               </div>
             )}
