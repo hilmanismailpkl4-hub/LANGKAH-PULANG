@@ -54,6 +54,8 @@ const SW_PADDY_GRANARY_ZEN_LINE =
   'Di bawah atap ijuk lumbung padi barat, bulir-bulir gabah yang sabar menunggu musim mengajarkan cara pulang tanpa tergesa.';
 const NW_WIND_GAZEBO_ZEN_LINE =
   'Tujuh tabung bambu wulung di punggung bukit barat laut tidak pernah memaksa angin datang—ia hanya siap berdenting saat angin menyapa.';
+const SOUTH_MELATI_HYDRO_ZEN_LINE =
+  'Di halaman belakang kompleks yang hening, gemericik kolam warga dan barisan sayur hijau mengingatkan bahwa ketenteraman dirawat sedikit demi sedikit setiap hari.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -128,6 +130,7 @@ export const ZenCinemaOverlay: React.FC = () => {
   const inWestBoardwalk = px < -96 && pz > -38 && pz < -18;
   const inSwBougainvillea = px < -84 && pz > 24 && pz < 36;
   const inEastMelatiGazebo = px > 40 && px < 60 && pz > 70;
+  const inSouthMelatiHydro = px > 21 && px <= 36 && pz > 77;
   const inSeTrainLookout = px > 72 && pz > 55;
   const inNeSundialGarden = px > 74 && pz < -34;
   const inHeritageSquare = !inSeTrainLookout && px > 73 && pz > 30;
@@ -136,7 +139,9 @@ export const ZenCinemaOverlay: React.FC = () => {
     ? 'Dermaga Bambu Sungai Selatan'
     : inEastMelatiGazebo
       ? 'Pendopo Pancuran Bambu Timur Melati'
-      : inSeTrainLookout
+      : inSouthMelatiHydro
+        ? 'Kolam Nila & Kebun Hidroponik RT 04'
+        : inSeTrainLookout
         ? 'Gardu Pandang Kereta & Anggrek Tenggara'
         : inSwBougainvillea
           ? 'Pergola Bougenville Taman Kota'
@@ -161,7 +166,9 @@ export const ZenCinemaOverlay: React.FC = () => {
     ? SOUTH_RIVER_DECK_ZEN_LINE
     : inEastMelatiGazebo
       ? EAST_MELATI_GAZEBO_ZEN_LINE
-      : inSeTrainLookout
+      : inSouthMelatiHydro
+        ? SOUTH_MELATI_HYDRO_ZEN_LINE
+        : inSeTrainLookout
         ? SE_TRAIN_LOOKOUT_ZEN_LINE
         : inSwBougainvillea
           ? SW_BOUGAINVILLEA_ZEN_LINE

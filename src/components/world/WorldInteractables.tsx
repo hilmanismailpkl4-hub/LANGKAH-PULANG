@@ -6288,6 +6288,65 @@ export const WorldInteractables: React.FC = () => {
       2.45,
     );
 
+    // === KOLAM IKAN NILA & KEBUN HIDROPONIK WARGA RT 04 MELATI SELATAN ([27.5, 0, 81.5]) ===
+    consider(
+      {
+        id: 'sit_south_melati_hydroponic',
+        kind: 'story_object',
+        label: 'Duduk Santai di Pergola Kolam Nila & Hidroponik RT 04',
+        sublabel: 'Halaman Belakang Selatan Melati · Gemericik Kolam Warga',
+        position: [26.9, 0, 80.25],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Pergola Kolam Nila & Hidroponik RT 04',
+            seatPos: [26.9, 0.12, 79.92],
+            lookAt: [28.2, 0.55, 82.1],
+            standPos: [26.9, 0, 80.68],
+            seatYaw: 0,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk teduh menikmati gemericik kolam ikan nila & rak sayur hidroponik warga... (WASD/E berdiri)');
+        },
+      },
+      2.35,
+    );
+
+    consider(
+      {
+        id: 'activity_south_melati_fishpond',
+        kind: 'story_object',
+        label: 'Tabur Pakan Ikan Nila & Cek Panen Hidroponik RT 04',
+        sublabel: 'Kebun Mandiri Warga Selatan · Pakcoy, Selada & Kolam Nila',
+        position: [28.18, 0, 80.85],
+        onInteract: () => {
+          sfxEngine.play('chime');
+          playerRuntime.melatiFishFeedTimer = 4.5;
+          if (!store.flags.includes('visited_south_melati_hydroponic')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['visited_south_melati_hydroponic'],
+              journalEntry: {
+                id: 'je_south_melati_hydroponic',
+                title: 'Kolam Nila & Rak Pipa Hidroponik di Belakang Gang Melati',
+                body: 'Menyusuri batu pijakan di sela rumah warga RT 04 membawaku ke kebun belakang bersama: tiga pipa paralon berisi pakcoy segar dan kolam batu ikan nila merah hasil kerja bakti bapak-bapak serta ibu-ibu PKK. Setiap panen hari Minggu, sayurnya dibagi rata dari pintu ke pintu.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          const lines = [
+            'Plup-plup! Enam ikan nila merah & mas koki langsung berkumpul lincah menyambar pelet di bawah pancuran bambu!',
+            'Buku Panen PKK RT 04: "Pakcoy pipa tingkat dua siap dipetik Minggu pagi untuk tumis sayur warga blok selatan."',
+            'Gemericik pancuran bambu aerator menjaga air kolam warga tetap sejuk dan jernih sepanjang sore.',
+          ];
+          store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
+        },
+      },
+      2.35,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {
@@ -7662,6 +7721,10 @@ export const WorldInteractables: React.FC = () => {
       <mesh position={[-99.15, 1.38, -53.15]}>
         <sphereGeometry args={[0.072, 10, 10]} />
         <meshBasicMaterial color={flags.includes('visited_nw_wind_gazebo') ? '#86efac' : '#67e8f9'} />
+      </mesh>
+      <mesh position={[28.18, 0.86, 80.96]}>
+        <sphereGeometry args={[0.07, 10, 10]} />
+        <meshBasicMaterial color={flags.includes('visited_south_melati_hydroponic') ? '#86efac' : '#fb923c'} />
       </mesh>
       {mainStepId === 'ch2_2_hujan_jembatan' && (
         <mesh position={[-48, 0.32, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>

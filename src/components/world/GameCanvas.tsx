@@ -62,6 +62,7 @@ import { ScooterEntity } from './ScooterEntity';
 import { SerabiHistoryAndButterflyGarden } from './SerabiHistoryAndButterflyGarden';
 import { SoutheastHeritageSquareAndRuko } from './SoutheastHeritageSquareAndRuko';
 import { SoutheastTrainLookoutGarden } from './SoutheastTrainLookoutGarden';
+import { SouthMelatiHydroponicPond } from './SouthMelatiHydroponicPond';
 import { SouthRiverbankDeck } from './SouthRiverbankDeck';
 import { SouthwestPaddyGranaryNook } from './SouthwestPaddyGranaryNook';
 import { StationAndBuskerLife } from './StationAndBuskerLife';
@@ -138,6 +139,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   SoutheastTrainLookoutGarden,
   SouthwestPaddyGranaryNook,
   NorthwestWindChimeGazebo,
+  SouthMelatiHydroponicPond,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

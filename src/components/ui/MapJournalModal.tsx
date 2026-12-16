@@ -972,6 +972,28 @@ export const MapJournalModal: React.FC = () => {
                                 </g>
                               );
                             })()}
+                            {(() => {
+                              const hp = toSvg(27.5, 81.5);
+                              return (
+                                <g
+                                  transform={`translate(${hp.sx}, ${hp.sy})`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    setCustomWaypoint({
+                                      label: 'Kolam Nila & Hidroponik RT 04',
+                                      position: [26.8, 0, 80.2],
+                                    });
+                                  }}
+                                >
+                                  <rect x="-6" y="-4" width="12" height="8" rx="2" fill="#0f5c6e" stroke="#86efac" strokeWidth="1" />
+                                  <circle cx="1.5" cy="0" r="1.6" fill="#fb923c" />
+                                  <text y="12" fill="rgba(187,247,208,0.88)" fontSize="6.3" textAnchor="middle">
+                                    Kolam &amp; Hidroponik
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </>
                         );
                       })()}

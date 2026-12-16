@@ -231,6 +231,7 @@ class SpatialAmbientEngine {
     const distPaddy = Math.max(0, Math.hypot(px - -74, pz - 60) - 10);
     const distFountains = Math.min(
       Math.hypot(px - 46.7, pz - 73.9) * 1.45,
+      Math.hypot(px - 29.2, pz - 81.7) * 1.45,
       Math.hypot(px - 9.6, pz - -49.5) * 1.35,
       Math.hypot(px - -65.5, pz - 10.5) * 1.35,
     );

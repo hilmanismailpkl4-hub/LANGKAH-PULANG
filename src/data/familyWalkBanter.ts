@@ -186,6 +186,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_south_melati_hydroponic',
+    x: 27.5,
+    z: 81.5,
+    radius: 8.5,
+    lines: [
+      { speaker: 'kira', text: 'Waaah!! Di belakang rumah warga ada kolam ikan oranye sama sayur yang tumbuh di dalam pipa putih tanpa tanah, Ayah!! Ayo kita kasih makan ikannya!' },
+      { speaker: 'nadia', text: 'Subur banget pakcoy hidroponik sama kolam ikan nila RT 04 ini ya, Mas. Minggu lalu Bu Wati sempat bagi seikat selada segar dari sini ke dapur kita.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,
