@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
   BookOpen,
   Camera,
   ChevronDown,
+  Coffee,
   Compass,
   Heart,
   Map as MapIcon,
@@ -21,6 +22,7 @@ import {
   Umbrella,
   X,
 } from 'lucide-react';
+import { sfxEngine } from '../../audio/sfxEngine';
 import { CHARACTERS } from '../../data/characters';
 import { MAIN_STEP_BY_ID } from '../../data/dialogues';
 import { EPILOGUE_MORNING_META } from '../../data/epilogueMorning';
@@ -91,6 +93,8 @@ export const GameHUD: React.FC = () => {
   const isCongklakOpen = useGameStore((s) => s.isCongklakOpen);
   const { isMobile, isCompactLandscape, isFullscreen } = useMobileViewport();
   const heldDrink = useGameStore((s) => s.heldDrink);
+  const clearHeldDrink = useGameStore((s) => s.clearHeldDrink);
+  const showToast = useGameStore((s) => s.showToast);
   const isRidingScooter = useGameStore((s) => s.isRidingScooter);
   const isRidingBicycle = useGameStore((s) => s.isRidingBicycle);
   const setBagOpen = useGameStore((s) => s.setBagOpen);
@@ -124,6 +128,7 @@ export const GameHUD: React.FC = () => {
   const [missionExpanded, setMissionExpanded] = useState(false);
   const [moreToolsOpen, setMoreToolsOpen] = useState(false);
   const [guideDismissed, setGuideDismissed] = useState(false);
+  const lastHudTapMsRef = useRef(0);
 
   const [compassState, setCompassState] = useState({
     offsetPercent: 50,
@@ -886,7 +891,16 @@ export const GameHUD: React.FC = () => {
                 {fishingBiteReady ? (
                   <button
                     type="button"
-                    onClick={reelFishingCatch}
+                    onTouchEnd={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      lastHudTapMsRef.current = performance.now();
+                      reelFishingCatch();
+                    }}
+                    onClick={() => {
+                      if (performance.now() - lastHudTapMsRef.current < 420) return;
+                      reelFishingCatch();
+                    }}
                     className="rounded-full border border-emerald-300 bg-emerald-500/90 px-5 py-2 text-xs font-bold text-dusk-950 shadow-2xl animate-pulse hover:bg-emerald-400"
                   >
                     {compact ? 'Ada Tarikan! Ketuk Tarik Kail!' : 'Ada Tarikan Halus di Pelampung! Tekan [Spasi] atau Klik Sekarang!'}
@@ -916,11 +930,37 @@ export const GameHUD: React.FC = () => {
               </div>
             )}
 
+            {!isRidingScooter && !isRidingBicycle && !isFishing && !isFlyingKite && !isSitting && heldDrink && (
+              <button
+                type="button"
+                onClick={() => {
+                  sfxEngine.play(heldDrink.isHot ? 'coffee' : 'chime');
+                  showToast(`Menikmati tegukan hangat ${heldDrink.label} sambil melangkah.`);
+                  clearHeldDrink();
+                }}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-dusk-950/82 px-3 py-1 text-[10.5px] font-medium text-amber-100 shadow-lg backdrop-blur-md transition hover:border-amber-300/75 hover:bg-dusk-900 animate-fadeIn"
+                title="Ketuk untuk meneguk & menghabiskan minuman/jajanan di tangan"
+              >
+                <Coffee className="h-3 w-3 text-amber-300" />
+                <span>{heldDrink.label}</span>
+                <span className="text-amber-300/80">· Teguk</span>
+              </button>
+            )}
+
             {!isRidingScooter && !isRidingBicycle && !isFishing && !isFlyingKite && !isSitting && interactPrompt && (
               <div className="pointer-events-auto animate-fadeIn">
                 <button
                   type="button"
-                  onClick={() => playerRuntime.nearestInteractable?.onInteract()}
+                  onTouchEnd={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    lastHudTapMsRef.current = performance.now();
+                    playerRuntime.nearestInteractable?.onInteract();
+                  }}
+                  onClick={() => {
+                    if (performance.now() - lastHudTapMsRef.current < 420) return;
+                    playerRuntime.nearestInteractable?.onInteract();
+                  }}
                   className={`flex items-center gap-2.5 rounded-full border border-warm-300/45 bg-dusk-950/85 shadow-xl backdrop-blur-md transition hover:bg-dusk-900 ${
                     compact ? 'px-3.5 py-1.5' : 'px-5 py-2.5'
                   }`}

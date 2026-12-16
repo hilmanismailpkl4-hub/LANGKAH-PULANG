@@ -36,6 +36,7 @@ function resolveShortActionVerb(label?: string): string {
   if (low.includes('baca') || low.includes('lihat surat')) return 'Baca';
   if (low.includes('buka') || low.includes('masuk')) return 'Buka';
   if (low.includes('main') || low.includes('petik') || low.includes('pancing')) return 'Main';
+  if (low.includes('ketuk') || low.includes('sentuh') || low.includes('bunyikan')) return 'Sentuh';
   return 'Periksa';
 }
 
@@ -97,6 +98,7 @@ export const MobileTouchControls: React.FC = () => {
 
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const activeTouchIdRef = useRef<number | null>(null);
+  const lastFastTapMsRef = useRef(0);
   const maxRadius = 40;
 
   const isBlocked =
@@ -231,6 +233,22 @@ export const MobileTouchControls: React.FC = () => {
   const inVehicle = isRidingScooter || isRidingBicycle;
   const inActivity = isSitting || isFishing || isFlyingKite;
 
+  // Respons sentuh instan saat multi-touch (ibu jari kiri tetap menggoyang joystick sambil ibu jari kanan mengetuk tombol aksi!)
+  const bindFastTap = (fn: () => void) => ({
+    onTouchEnd: (e: React.TouchEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastFastTapMsRef.current < 150) return;
+      lastFastTapMsRef.current = now;
+      fn();
+    },
+    onClick: () => {
+      if (performance.now() - lastFastTapMsRef.current < 420) return;
+      fn();
+    },
+  });
+
   return (
     <Portal>
       <div className="pointer-events-none fixed inset-0 z-[9992] select-none">
@@ -341,7 +359,7 @@ export const MobileTouchControls: React.FC = () => {
               {timeOfDay === 'rain_dusk' && !inVehicle && (
                 <button
                   type="button"
-                  onClick={toggleUmbrella}
+                  {...bindFastTap(toggleUmbrella)}
                   className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md active:scale-90 ${
                     umbrellaForcedOff
                       ? 'border-warm-100/20 bg-dusk-950/65 text-warm-200/80'
@@ -356,7 +374,7 @@ export const MobileTouchControls: React.FC = () => {
               {isFamilyWalkActive && !inVehicle && (
                 <button
                   type="button"
-                  onClick={triggerCasualFamilyChat}
+                  {...bindFastTap(triggerCasualFamilyChat)}
                   className="flex h-10 w-10 items-center justify-center rounded-full border border-rose-300/50 bg-rose-950/75 text-rose-200 shadow backdrop-blur-md active:scale-90"
                   aria-label="Ngobrol Keluarga"
                 >
@@ -368,10 +386,10 @@ export const MobileTouchControls: React.FC = () => {
                 <>
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindFastTap(() => {
                       triggerHaptic(8, hapticsEnabled);
                       dispatchVirtualKey('KeyC');
-                    }}
+                    })}
                     className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/65 text-warm-100 shadow backdrop-blur-md active:scale-90"
                     aria-label="Pusatkan Kamera di Belakang Damar"
                     title="Pusatkan Kamera"
@@ -380,7 +398,7 @@ export const MobileTouchControls: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => dispatchVirtualKey('KeyF')}
+                    {...bindFastTap(() => dispatchVirtualKey('KeyF'))}
                     className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/65 text-warm-100 shadow backdrop-blur-md active:scale-90"
                     aria-label="Lambaikan Tangan"
                   >
@@ -415,10 +433,10 @@ export const MobileTouchControls: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindFastTap(() => {
                       triggerHaptic(8, hapticsEnabled);
                       dispatchVirtualKey('KeyC');
-                    }}
+                    })}
                     className="flex h-10 w-10 items-center justify-center rounded-full border border-warm-100/25 bg-dusk-950/75 text-warm-100 shadow backdrop-blur-md active:scale-90"
                     aria-label="Pusatkan Kamera Kendaraan"
                     title="Pusatkan Kamera"
@@ -427,10 +445,10 @@ export const MobileTouchControls: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindFastTap(() => {
                       triggerHaptic(10, hapticsEnabled);
                       dispatchVirtualKey('Space');
-                    }}
+                    })}
                     className="flex h-10 items-center gap-1.5 rounded-full border border-amber-300/55 bg-dusk-950/80 px-3 text-[11px] font-semibold text-amber-200 shadow-lg backdrop-blur-md active:scale-95"
                   >
                     <Bell className="h-3.5 w-3.5" />
@@ -438,10 +456,10 @@ export const MobileTouchControls: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindFastTap(() => {
                       triggerHaptic(14, hapticsEnabled);
                       dispatchVirtualKey('KeyE');
-                    }}
+                    })}
                     className="flex h-10 items-center gap-1.5 rounded-full border border-warm-300/60 bg-dusk-950/85 px-3 text-[11px] font-bold text-warm-100 shadow-lg backdrop-blur-md active:scale-95"
                   >
                     <Bike className="h-3.5 w-3.5 text-warm-300" />
@@ -497,7 +515,7 @@ export const MobileTouchControls: React.FC = () => {
             {isFishing && (
               <button
                 type="button"
-                onClick={reelFishingCatch}
+                {...bindFastTap(reelFishingCatch)}
                 className={`flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold shadow-lg active:scale-95 ${
                   fishingBiteReady
                     ? 'border-emerald-300 bg-emerald-400 text-dusk-950 animate-pulse'
@@ -512,7 +530,7 @@ export const MobileTouchControls: React.FC = () => {
             {isFlyingKite && (
               <button
                 type="button"
-                onClick={() => dispatchVirtualKey('Space')}
+                {...bindFastTap(() => dispatchVirtualKey('Space'))}
                 className="flex items-center gap-1.5 rounded-full border border-amber-300/65 bg-amber-400 px-4 py-2 text-xs font-bold text-dusk-950 shadow-lg active:scale-95"
               >
                 <Wind className="h-3.5 w-3.5" />
@@ -571,7 +589,7 @@ export const MobileTouchControls: React.FC = () => {
           ) : inActivity ? (
             <button
               type="button"
-              onClick={() => dispatchVirtualKey('KeyE')}
+              {...bindFastTap(() => dispatchVirtualKey('KeyE'))}
               className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 border-warm-300/75 bg-warm-400/90 text-dusk-950 shadow-2xl active:scale-95"
             >
               <LogOut className="h-5 w-5" />
@@ -583,10 +601,11 @@ export const MobileTouchControls: React.FC = () => {
             <button
               type="button"
               disabled={!interactPrompt}
-              onClick={() => {
+              {...bindFastTap(() => {
+                if (!interactPrompt) return;
                 triggerHaptic(14, hapticsEnabled);
                 playerRuntime.nearestInteractable?.onInteract();
-              }}
+              })}
               className={`flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 shadow-2xl backdrop-blur-md transition active:scale-95 ${
                 interactPrompt
                   ? 'border-warm-200 bg-warm-400/95 text-dusk-950 ring-4 ring-warm-300/30'
