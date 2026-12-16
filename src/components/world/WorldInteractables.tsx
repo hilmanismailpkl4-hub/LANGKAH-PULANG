@@ -6229,6 +6229,65 @@ export const WorldInteractables: React.FC = () => {
       2.35,
     );
 
+    // === PENDOPO LONCENG ANGIN BAMBU WULUNG & BATU REFLEKSI BARAT LAUT DANAU ([-100.5, 0, -54.5]) ===
+    consider(
+      {
+        id: 'sit_nw_wind_gazebo',
+        kind: 'story_object',
+        label: 'Duduk Mendengar Lonceng Angin di Pendopo Barat Laut',
+        sublabel: 'Punggung Bukit Cemara Utara Danau · Panorama Danau Senja',
+        position: [-100.45, 0.16, -54.5],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Pendopo Lonceng Angin Barat Laut',
+            seatPos: [-100.92, 0.28, -54.92],
+            lookAt: [-85.0, 1.25, -38.0],
+            standPos: [-100.05, 0.16, -54.05],
+            seatYaw: Math.PI * 0.25,
+          };
+          store.setSitting(true);
+          store.showToast('Duduk santai di bawah lonceng bambu wulung menghadap Danau Senja... (WASD/E berdiri)');
+        },
+      },
+      2.45,
+    );
+
+    consider(
+      {
+        id: 'activity_nw_bamboo_chimes',
+        kind: 'story_object',
+        label: 'Sentuh Lonceng Bambu Wulung & Tapaki Batu Refleksi Taman',
+        sublabel: 'Sudut Barat Laut Taman Kota · Nada Pentatonik Angin Danau',
+        position: [-99.15, 0.16, -53.15],
+        onInteract: () => {
+          sfxEngine.play('chime');
+          playerRuntime.windChimeTimer = 3.5;
+          if (!store.flags.includes('visited_nw_wind_gazebo')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['visited_nw_wind_gazebo'],
+              journalEntry: {
+                id: 'je_nw_wind_gazebo',
+                title: 'Lonceng Bambu Wulung & Batu Refleksi Bukit Barat Laut',
+                body: 'Di sudut paling barat laut di atas punggung bukit cemara Danau Senja, warga lansia menata jalur batu refleksi kaki dan menggantung lonceng angin tujuh tabung bambu wulung. Saat angin danau berembus, denting pentatoniknya menyapu penat seolah mengingatkan agar langkah tidak selalu terburu-buru.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          const lines = [
+            'Kling-klung-ting! Tujuh tabung bambu wulung berdenting lembut mengikuti embusan angin dari Danau Senja.',
+            'Batu-batu koral bulat di jalur refleksi taman terasa sejuk dan memijat telapak langkah yang lelah.',
+            'Aroma daun cemara dan riak air Danau Senja berpadu tenang di sudut paling barat laut kota.',
+          ];
+          store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
+        },
+      },
+      2.45,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {
@@ -7599,6 +7658,10 @@ export const WorldInteractables: React.FC = () => {
       <mesh position={[-96.55, 0.92, 61.45]}>
         <sphereGeometry args={[0.072, 10, 10]} />
         <meshBasicMaterial color={flags.includes('visited_sw_paddy_granary') ? '#86efac' : '#facc15'} />
+      </mesh>
+      <mesh position={[-99.15, 1.38, -53.15]}>
+        <sphereGeometry args={[0.072, 10, 10]} />
+        <meshBasicMaterial color={flags.includes('visited_nw_wind_gazebo') ? '#86efac' : '#67e8f9'} />
       </mesh>
       {mainStepId === 'ch2_2_hujan_jembatan' && (
         <mesh position={[-48, 0.32, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>

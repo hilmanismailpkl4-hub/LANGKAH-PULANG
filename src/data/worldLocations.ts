@@ -323,6 +323,7 @@ export function isPositionSheltered(x: number, y: number, z: number): boolean {
   if (x >= 76.7 && x <= 78.5 && z >= -42.0 && z <= -39.0) return true;
   if (x >= 76.6 && x <= 80.4 && z >= 60.3 && z <= 63.7) return true;
   if (x >= -99.4 && x <= -95.6 && z >= 60.8 && z <= 64.2) return true;
+  if (x >= -102.3 && x <= -98.7 && z >= -56.3 && z <= -52.7) return true;
   return false;
 }
 
@@ -344,6 +345,7 @@ export function getSurfaceAtPosition(x: number, y: number, z: number): SurfaceTy
   if (x >= 42.8 && x <= 46.2 && z >= 72.6 && z <= 75.8) return 'wood';
   if (x >= 76.7 && x <= 80.3 && z >= 60.4 && z <= 63.6) return 'wood';
   if (x >= -99.3 && x <= -95.7 && z >= 60.9 && z <= 64.1) return 'wood';
+  if (x >= -102.2 && x <= -98.8 && z >= -56.2 && z <= -52.8) return 'wood';
   if (x < -58 && !(z > -7 && z < 7)) return 'grass';
   if (z > 53 && x > -34 && x < 48 && !(x >= -27 && x <= -13 && z >= 62 && z <= 74)) {
     if (Math.abs(x - -20) > 2.2) return 'grass';
@@ -736,6 +738,9 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'sw_granary_bench', minX: -98.42, maxX: -97.78, minZ: 61.55, maxZ: 63.65 },
   { id: 'sw_granary_lesung', minX: -97.05, maxX: -96.05, minZ: 61.18, maxZ: 61.72 },
   { id: 'sw_granary_sacks', minX: -99.02, maxX: -98.25, minZ: 63.25, maxZ: 63.88 },
+  { id: 'nw_wind_gazebo_west_rail', minX: -102.18, maxX: -101.86, minZ: -56.1, maxZ: -52.9 },
+  { id: 'nw_wind_gazebo_north_rail', minX: -102.1, maxX: -98.9, minZ: -56.18, maxZ: -55.86 },
+  { id: 'nw_wind_gazebo_bench', minX: -101.65, maxX: -100.45, minZ: -55.65, maxZ: -54.45 },
 ];
 
 /**
@@ -751,8 +756,9 @@ export const CAMERA_WALL_COLLIDERS: ColliderBox[] = GROUND_COLLIDERS.filter((b) 
  * tiang lampu lalu lintas, tiang stasiun, semak bunga, dan kucing "Sore".
  */
 export const STATIC_CIRCLE_COLLIDERS: { x: number; z: number; r: number }[] = [
-  // 34 Batang Pohon Kota
+  // 34 Batang Pohon Kota + 2 Cemara Danau Pendopo Barat Laut
   ...([
+    [-103.2, -56.8], [-98.2, -57.6],
     [-65, -4], [-74, -4], [-86, -6], [-98, -14], [-102, -28], [-99, -44],
     [-84, -49], [-68, -45], [-63, -34], [-64, -16], [-74, 12], [-90, 10],
     [-66, 28], [-78, 38], [-31, 56], [-10, 56], [5, 56], [21, 56],
@@ -1180,6 +1186,8 @@ export function resolvePlayerMovement(
     ry = 0.16;
   } else if (rx >= -99.3 && rx <= -95.7 && rz >= 60.9 && rz <= 64.1) {
     ry = 0.16;
+  } else if (rx >= -102.2 && rx <= -98.8 && rz >= -56.2 && rz <= -52.8) {
+    ry = 0.16;
   }
 
   return [rx, ry, rz];
@@ -1272,6 +1280,8 @@ export function resolveCompanionMovement(
   } else if (rx >= -79.7 && rx <= -75.3 && rz >= -53.3 && rz <= -49.7) {
     ry = 0.16;
   } else if (rx >= -99.3 && rx <= -95.7 && rz >= 60.9 && rz <= 64.1) {
+    ry = 0.16;
+  } else if (rx >= -102.2 && rx <= -98.8 && rz >= -56.2 && rz <= -52.8) {
     ry = 0.16;
   }
 

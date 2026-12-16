@@ -176,6 +176,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_nw_wind_gazebo',
+    x: -100.5,
+    z: -54.5,
+    radius: 9.5,
+    lines: [
+      { speaker: 'kira', text: 'Kling-klung-kling!! Dengar deh Ayah, bambu gantungnya bunyi sendiri ditiup angin danau! Terus batunya geli-geli enak di telapak kaki!' },
+      { speaker: 'nadia', text: 'Jalur batu refleksi sama lonceng bambu wulung di bawah pohon cemara ini bikin napas lega banget ya, Mas. Kelihatan seluruh Danau Senja dari sini.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

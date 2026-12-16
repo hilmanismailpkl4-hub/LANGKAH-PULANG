@@ -453,6 +453,42 @@ export const MapJournalModal: React.FC = () => {
                         );
                       })()}
 
+                      {/* Pendopo Lonceng Angin & Batu Refleksi Barat Laut (Klik untuk Pasang GPS!) */}
+                      {(() => {
+                        const nwg = toSvg(-100.5, -54.5);
+                        return (
+                          <g
+                            className="cursor-pointer"
+                            onClick={() => {
+                              sfxEngine.play('interact');
+                              setCustomWaypoint({
+                                label: 'Pendopo Lonceng Angin Barat Laut',
+                                position: [-98.2, 0.08, -53.0],
+                              });
+                            }}
+                          >
+                            <circle
+                              cx={nwg.sx}
+                              cy={nwg.sy}
+                              r="6.5"
+                              fill="#1e4631"
+                              stroke="#67e8f9"
+                              strokeWidth="1.1"
+                            />
+                            <text
+                              x={nwg.sx + 4}
+                              y={nwg.sy - 9}
+                              fill="rgba(165,243,252,0.92)"
+                              fontSize="5.9"
+                              fontWeight="600"
+                              textAnchor="middle"
+                            >
+                              LONCENG ANGIN
+                            </text>
+                          </g>
+                        );
+                      })()}
+
                       {/* Zona Taman Heritage Lokomotif 1928 di Tenggara Stasiun (Klik untuk Pasang GPS!) */}
                       {(() => {
                         const hz = toSvg(79.5, 35.5);

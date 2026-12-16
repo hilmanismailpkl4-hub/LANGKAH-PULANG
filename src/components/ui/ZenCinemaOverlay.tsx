@@ -52,6 +52,8 @@ const SE_TRAIN_LOOKOUT_ZEN_LINE =
   'Setiap jendela kereta sore yang melintas di depan anggrek bulan membawa seseorang yang sedang merindukan meja makan rumahnya.';
 const SW_PADDY_GRANARY_ZEN_LINE =
   'Di bawah atap ijuk lumbung padi barat, bulir-bulir gabah yang sabar menunggu musim mengajarkan cara pulang tanpa tergesa.';
+const NW_WIND_GAZEBO_ZEN_LINE =
+  'Tujuh tabung bambu wulung di punggung bukit barat laut tidak pernah memaksa angin datang—ia hanya siap berdenting saat angin menyapa.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -121,7 +123,8 @@ export const ZenCinemaOverlay: React.FC = () => {
   const inSouthRiverDeck = px < -37 && px > -43 && pz > 64;
   const inSwPaddyGranary = px < -93 && pz > 57 && pz < 68;
   const inPaddyValley = !inSouthRiverDeck && !inSwPaddyGranary && px < -58 && pz > 45;
-  const inNorthBamboo = px < -68 && pz < -46;
+  const inNwWindGazebo = px < -94 && pz < -48;
+  const inNorthBamboo = !inNwWindGazebo && px < -68 && pz < -46;
   const inWestBoardwalk = px < -96 && pz > -38 && pz < -18;
   const inSwBougainvillea = px < -84 && pz > 24 && pz < 36;
   const inEastMelatiGazebo = px > 40 && px < 60 && pz > 70;
@@ -141,7 +144,9 @@ export const ZenCinemaOverlay: React.FC = () => {
             ? 'Taman Jam Matahari 1932 Stasiun Utara'
             : inSwPaddyGranary
               ? 'Bale Lumbung Padi Lembah Barat'
-              : inPaddyValley
+              : inNwWindGazebo
+                ? 'Pendopo Lonceng Angin Barat Laut'
+                : inPaddyValley
               ? 'Lembah Sawah Senja'
               : inNorthBamboo
                 ? 'Paviliun Bambu Teduh Utara'
@@ -164,7 +169,9 @@ export const ZenCinemaOverlay: React.FC = () => {
             ? NE_SUNDIAL_ZEN_LINE
             : inSwPaddyGranary
               ? SW_PADDY_GRANARY_ZEN_LINE
-              : inPaddyValley
+              : inNwWindGazebo
+                ? NW_WIND_GAZEBO_ZEN_LINE
+                : inPaddyValley
               ? SAWAH_ZEN_LINE
               : inNorthBamboo
                 ? BAMBOO_NORTH_ZEN_LINE

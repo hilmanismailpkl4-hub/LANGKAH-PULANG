@@ -253,11 +253,15 @@ class SpatialAmbientEngine {
     const trainLevel = Math.max(0.0001, (1 - Math.min(1, distTrain / 46)) * 0.36 * speedFactor);
     this.trainGain?.gain.setTargetAtTime(trainLevel, now, 0.25);
 
-    // 5. Rimba Bambu Utara & Ikat Padi Lumbung Barat Daya: desir halus memuncak di dekat Paviliun Teh (-77.5, -51.5) & Bale Lumbung (-97.5, 62.5)
+    // 5. Rimba Bambu Utara, Lonceng Bambu Barat Laut & Lumbung Barat Daya: desir halus memuncak di dekat (-77.5, -51.5), (-100.5, -54.5) & (-97.5, 62.5)
     const distBamboo =
       py > 10
         ? 99
-        : Math.min(Math.hypot(px - -77.5, pz - -51.5), Math.hypot(px - -97.5, pz - 62.5) * 1.15);
+        : Math.min(
+            Math.hypot(px - -77.5, pz - -51.5),
+            Math.hypot(px - -100.5, pz - -54.5),
+            Math.hypot(px - -97.5, pz - 62.5) * 1.15,
+          );
     const bambooLevel = Math.max(0.0001, (1 - Math.min(1, distBamboo / 20)) * 0.12);
     this.bambooGain?.gain.setTargetAtTime(bambooLevel, now, 0.5);
   }

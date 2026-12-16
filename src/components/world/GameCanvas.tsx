@@ -43,6 +43,7 @@ import { NightDiningAtmAndOpang } from './NightDiningAtmAndOpang';
 import { NightNeighborhoodAndClock } from './NightNeighborhoodAndClock';
 import { NortheastSundialGarden } from './NortheastSundialGarden';
 import { NorthwestRiverPocketPark } from './NorthwestRiverPocketPark';
+import { NorthwestWindChimeGazebo } from './NorthwestWindChimeGazebo';
 import { OfficeLobbyLife } from './OfficeLobbyLife';
 import { ParkFountainPicnicAndJoggers } from './ParkFountainPicnicAndJoggers';
 import { ParkJasukeWaterAndWayfinder } from './ParkJasukeWaterAndWayfinder';
@@ -136,6 +137,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   NortheastSundialGarden,
   SoutheastTrainLookoutGarden,
   SouthwestPaddyGranaryNook,
+  NorthwestWindChimeGazebo,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;
