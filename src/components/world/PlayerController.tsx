@@ -16,7 +16,7 @@ import {
   isPositionSheltered,
   resolvePlayerMovement,
 } from '../../data/worldLocations';
-import { playerRuntime } from '../../store/playerRuntime';
+import { playerRuntime, resetHeldTouchInputs } from '../../store/playerRuntime';
 import { useGameStore } from '../../store/useGameStore';
 import { detectIsMobileDevice, triggerHaptic } from '../../utils/mobileUtils';
 import { HumanModel } from './HumanModel';
@@ -668,8 +668,7 @@ export const PlayerController: React.FC = () => {
       isDraggingRef.current = false;
       touchCamIdRef.current = null;
       pinchDistRef.current = null;
-      playerRuntime.touchInput.moveX = 0;
-      playerRuntime.touchInput.moveZ = 0;
+      resetHeldTouchInputs();
     };
 
     const isCameraBlockedForTouch = isCameraBlockedByModal;
@@ -689,7 +688,13 @@ export const PlayerController: React.FC = () => {
         const t = e.changedTouches[0];
         const nowTap = performance.now();
         if (nowTap - lastTouchTapMsRef.current < 270 && t.clientX > window.innerWidth * 0.36) {
-          playerRuntime.cameraYaw = playerRuntime.rotationY + Math.PI;
+          const stNow = useGameStore.getState();
+          const baseYaw = stNow.isRidingScooter
+            ? playerRuntime.scooter.yaw
+            : stNow.isRidingBicycle
+              ? playerRuntime.bicycle.yaw
+              : playerRuntime.rotationY;
+          playerRuntime.cameraYaw = baseYaw + Math.PI;
           playerRuntime.cameraPitch = 0.28;
           lastTouchTapMsRef.current = 0;
         } else {
@@ -1585,9 +1590,47 @@ export const PlayerController: React.FC = () => {
       const dist = Math.max(0.8, Math.hypot(dx, dz));
       const sideX = -dz / dist;
       const sideZ = dx / dist;
-      const camX = px - (dx / dist) * 1.9 + sideX * 1.85;
+      const baseBackX = px - (dx / dist) * 1.9;
+      const baseBackZ = pz - (dz / dist) * 1.9;
+
+      const candAX = baseBackX + sideX * 1.85;
+      const candAZ = baseBackZ + sideZ * 1.85;
+      const candBX = baseBackX - sideX * 1.85;
+      const candBZ = baseBackZ - sideZ * 1.85;
+
+      let camX = candAX;
+      let camZ = candAZ;
+
+      // Cegah kamera dialog menembus tembok ruangan (otomatis pindah bahu ke sisi ruang yang lega atau maju halus)
+      if (py < 14) {
+        const wallCount = CAMERA_WALL_COLLIDERS.length;
+        const measureClearFrac = (txGoal: number, tzGoal: number): number => {
+          for (let s = 1; s <= 10; s++) {
+            const frac = s / 10;
+            const tx = midX + (txGoal - midX) * frac;
+            const tz = midZ + (tzGoal - midZ) * frac;
+            for (let wi = 0; wi < wallCount; wi++) {
+              const b = CAMERA_WALL_COLLIDERS[wi];
+              if (tx > b.minX - 0.22 && tx < b.maxX + 0.22 && tz > b.minZ - 0.22 && tz < b.maxZ + 0.22) {
+                return Math.max(0.32, (s - 1) / 10);
+              }
+            }
+          }
+          return 1.0;
+        };
+
+        const clearA = measureClearFrac(candAX, candAZ);
+        const clearB = measureClearFrac(candBX, candBZ);
+        if (clearB > clearA + 0.12) {
+          camX = midX + (candBX - midX) * clearB;
+          camZ = midZ + (candBZ - midZ) * clearB;
+        } else {
+          camX = midX + (candAX - midX) * clearA;
+          camZ = midZ + (candAZ - midZ) * clearA;
+        }
+      }
+
       const camY = py + 1.95;
-      const camZ = pz - (dz / dist) * 1.9 + sideZ * 1.85;
 
       camDesiredVec.current.set(camX, camY, camZ);
       camera.position.lerp(camDesiredVec.current, Math.min(1, dt * 4.5));
@@ -1605,19 +1648,19 @@ export const PlayerController: React.FC = () => {
         const dirX = Math.sin(yaw) * Math.cos(pitch);
         const dirZ = Math.cos(yaw) * Math.cos(pitch);
         const wallCount = CAMERA_WALL_COLLIDERS.length;
-        for (let step = 1.6; step <= desiredDist; step += 0.42) {
+        for (let step = 0.78; step <= desiredDist; step += 0.24) {
           const tx = px + dirX * step;
           const tz = pz + dirZ * step;
           let insideWall = false;
           for (let wi = 0; wi < wallCount; wi++) {
             const b = CAMERA_WALL_COLLIDERS[wi];
-            if (tx > b.minX - 0.16 && tx < b.maxX + 0.16 && tz > b.minZ - 0.16 && tz < b.maxZ + 0.16) {
+            if (tx > b.minX - 0.18 && tx < b.maxX + 0.18 && tz > b.minZ - 0.18 && tz < b.maxZ + 0.18) {
               insideWall = true;
               break;
             }
           }
           if (insideWall) {
-            desiredDist = Math.max(1.65, step - 0.35);
+            desiredDist = Math.max(1.25, step - 0.24);
             break;
           }
         }
