@@ -207,13 +207,35 @@ function lucideBarrelOptimizerPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [lucideBarrelOptimizerPlugin(), react(), langkahPulangBuildMetaPlugin()],
+export default defineConfig(({ command }) => ({
+  plugins: [
+    lucideBarrelOptimizerPlugin(),
+    ...(command === 'serve' ? [react()] : []),
+    langkahPulangBuildMetaPlugin(),
+  ],
+  esbuild: {
+    jsx: 'automatic',
+  },
+  resolve:
+    command === 'build'
+      ? {
+          alias: [
+            {
+              find: /^three$/,
+              replacement: path.resolve(
+                process.cwd(),
+                'node_modules/three/build/three.module.min.js',
+              ),
+            },
+          ],
+        }
+      : undefined,
   build: {
     target: 'es2020',
     reportCompressedSize: false,
     chunkSizeWarningLimit: 2800,
     rollupOptions: {
+      cache: false,
       maxParallelFileOps: 2,
       output: {
         manualChunks(id) {
@@ -229,4 +251,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

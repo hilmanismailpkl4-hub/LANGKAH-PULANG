@@ -15,8 +15,13 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
+    "types": ["vite/client"],
     "paths": {
-      "lucide-react": ["./src/types/lucide-used.d.ts"]
+      "lucide-react": ["./src/types/lucide-used.d.ts"],
+      "@react-three/drei/core/Environment": ["./src/types/drei-environment.d.ts"],
+      "@react-three/drei/core/Lightformer": ["./src/types/drei-lightformer.d.ts"],
+      "@react-three/postprocessing": ["./src/types/r3f-postprocessing.d.ts"],
+      "ws": ["./src/types/ws-browser.d.ts"]
     }
   },
   "include": ["src"],

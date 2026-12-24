@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Download, Home, Keyboard, MapPin, Play, Save, Sliders, Smartphone, Upload, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
+import { voiceManager } from '../../audio/voiceManager';
 import { evaluateJourneyMilestones } from '../../data/journeyMilestones';
 import { importLocalBackupJson, triggerLocalBackupDownload } from '../../services/saveManager';
 import { useGameStore } from '../../store/useGameStore';
@@ -23,17 +24,17 @@ const DESKTOP_CONTROLS: [string, string][] = [
   ['U', 'Buka / lipat Payung Hujan Bening saat sedang hujan di luar ruangan'],
   ['P', 'Mode Foto Sinematik (kamera bebas & simpan tangkapan layar PNG)'],
   ['M / Tab / J', 'Membuka Peta Kota, Daftar Misi, & Catatan Harian'],
-  ['Spasi / Enter / 1–4', 'Lanjutkan dialog atau pilih opsi 1–4; tekan [L] untuk Riwayat Dialog'],
+  ['Spasi / Enter / 1–4', 'Lanjut dialog atau pilih opsi 1–4; [A] Baca Auto · [L] Riwayat Dialog'],
   ['Esc / Tombol Back HP', 'Tutup jendela aktif atau buka Menu Jeda tanpa keluar aplikasi'],
 ];
 
 const MOBILE_CONTROLS: [string, string][] = [
   ['Joystick Kiri (360°)', 'Berjalan/kemudi; dorong penuh ke tepi untuk otomatis berlari'],
-  ['Geser Layar Kanan', 'Memutar sudut kamera bebas 360°; tombol (⊕) pusatkan kamera'],
+  ['Geser / Ketuk 2x Kanan', 'Memutar sudut kamera bebas 360°; ketuk 2x atau (⊕) pusatkan kamera'],
   ['Cubit 2 Jari (Pinch)', 'Mendekatkan atau menjauhkan jarak kamera dari Damar'],
-  ['Tombol Aksi Utama', 'Kontekstual otomatis: Bicara, Duduk, Naik, Pesan, Baca, Buka, Periksa'],
+  ['Tombol Aksi Utama', 'Kontekstual otomatis (multi-touch): Bicara, Duduk, Naik, Pesan, Buka'],
   ['Pedal GAS/KAYUH & REM', 'Muncul di kanan bawah saat mengendarai skuter atau sepeda kota'],
-  ['Tombol Sapa / Ngobrol', 'Melambaikan tangan ke warga (warga membalas!) atau ngobrol keluarga'],
+  ['Mode Baca Auto & Teks', 'Tombol [Auto], [Riwayat] & perbesar huruf [T] di kanan atas dialog'],
   ['Usap Jari (Album/Lensa)', 'Usap kiri/kanan untuk membalik halaman Album Foto & Teropong Rooftop'],
   ['Ikon Layar Penuh', 'Mengaktifkan mode fullscreen landscape agar ruang sentuh maksimal'],
 ];
@@ -95,6 +96,12 @@ export const PauseSettingsModal: React.FC = () => {
   );
   const unlockedMilestoneCount = milestones.filter((m) => m.unlocked).length;
 
+  useEffect(() => {
+    if (!isOpen) {
+      setSection('main');
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const compact = isMobile || isCompactLandscape;
@@ -144,7 +151,7 @@ export const PauseSettingsModal: React.FC = () => {
               </h2>
             </div>
             <div className="flex items-center gap-1.5">
-              {compact && section !== 'main' && (
+              {section !== 'main' && (
                 <button
                   type="button"
                   onClick={() => setSection('main')}
@@ -463,7 +470,11 @@ export const PauseSettingsModal: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={settings.voiceEnabled}
-                        onChange={(e) => updateSettings({ voiceEnabled: e.target.checked })}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          updateSettings({ voiceEnabled: next });
+                          if (!next) voiceManager.stop();
+                        }}
                         className="h-4 w-4 accent-warm-400"
                       />
                     </label>
