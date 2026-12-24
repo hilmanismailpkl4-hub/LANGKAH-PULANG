@@ -41,6 +41,7 @@ import { NeighborhoodIceCreamFruitAndPortal } from './NeighborhoodIceCreamFruitA
 import { NeighborhoodMorningAndFridge } from './NeighborhoodMorningAndFridge';
 import { NightDiningAtmAndOpang } from './NightDiningAtmAndOpang';
 import { NightNeighborhoodAndClock } from './NightNeighborhoodAndClock';
+import { NorthCourtyardAngklungPark } from './NorthCourtyardAngklungPark';
 import { NortheastSundialGarden } from './NortheastSundialGarden';
 import { NorthwestRiverPocketPark } from './NorthwestRiverPocketPark';
 import { NorthwestWindChimeGazebo } from './NorthwestWindChimeGazebo';
@@ -140,6 +141,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   SouthwestPaddyGranaryNook,
   NorthwestWindChimeGazebo,
   SouthMelatiHydroponicPond,
+  NorthCourtyardAngklungPark,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

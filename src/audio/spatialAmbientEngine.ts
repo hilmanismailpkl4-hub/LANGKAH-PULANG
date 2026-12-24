@@ -232,6 +232,7 @@ class SpatialAmbientEngine {
     const distFountains = Math.min(
       Math.hypot(px - 46.7, pz - 73.9) * 1.45,
       Math.hypot(px - 29.2, pz - 81.7) * 1.45,
+      Math.hypot(px - 28.6, pz - -53.5) * 1.45,
       Math.hypot(px - 9.6, pz - -49.5) * 1.35,
       Math.hypot(px - -65.5, pz - 10.5) * 1.35,
     );
@@ -262,6 +263,7 @@ class SpatialAmbientEngine {
             Math.hypot(px - -77.5, pz - -51.5),
             Math.hypot(px - -100.5, pz - -54.5),
             Math.hypot(px - -97.5, pz - 62.5) * 1.15,
+            Math.hypot(px - 35.2, pz - -54.6) * 1.25,
           );
     const bambooLevel = Math.max(0.0001, (1 - Math.min(1, distBamboo / 20)) * 0.12);
     this.bambooGain?.gain.setTargetAtTime(bambooLevel, now, 0.5);

@@ -325,6 +325,7 @@ export function isPositionSheltered(x: number, y: number, z: number): boolean {
   if (x >= -99.4 && x <= -95.6 && z >= 60.8 && z <= 64.2) return true;
   if (x >= -102.3 && x <= -98.7 && z >= -56.3 && z <= -52.7) return true;
   if (x >= 25.4 && x <= 28.4 && z >= 78.8 && z <= 80.8) return true;
+  if (x >= 30.2 && x <= 36.8 && z >= -56.1 && z <= -51.1) return true;
   return false;
 }
 
@@ -745,6 +746,9 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'south_melati_fishpond', minX: 27.85, maxX: 30.55, minZ: 80.75, maxZ: 82.65 },
   { id: 'south_melati_hydro_rack', minX: 24.12, maxX: 26.48, minZ: 82.12, maxZ: 83.08 },
   { id: 'south_melati_hydro_bench', minX: 25.95, maxX: 27.85, minZ: 79.55, maxZ: 80.15 },
+  { id: 'north_courtyard_bench', minX: 31.05, maxX: 33.15, minZ: -55.45, maxZ: -54.75 },
+  { id: 'north_courtyard_angklung', minX: 34.45, maxX: 35.95, minZ: -54.95, maxZ: -54.25 },
+  { id: 'north_courtyard_lotus_pool', minX: 27.38, maxX: 29.82, minZ: -54.82, maxZ: -52.18 },
 ];
 
 /**
@@ -986,6 +990,10 @@ export const STATIC_CIRCLE_COLLIDERS: { x: number; z: number; r: number }[] = [
   { x: 51.85, z: 54.0, r: 0.36 },
   { x: 79.5, z: 31.3, r: 0.22 },
   { x: 79.5, z: 39.7, r: 0.22 },
+  { x: 30.5, z: -55.8, r: 0.2 },
+  { x: 36.5, z: -55.8, r: 0.2 },
+  { x: 30.5, z: -51.4, r: 0.2 },
+  { x: 36.5, z: -51.4, r: 0.2 },
   ...([
     [-39.75, 9.5], [-39.75, 19.5], [-39.75, 29.5], [-39.75, 39.5],
     [-39.75, -9.5], [-39.75, -19.5], [-39.75, -29.5],
@@ -1192,6 +1200,8 @@ export function resolvePlayerMovement(
     ry = 0.16;
   } else if (rx >= -102.2 && rx <= -98.8 && rz >= -56.2 && rz <= -52.8) {
     ry = 0.16;
+  } else if (rx >= 29.6 && rx <= 37.4 && rz >= -56.4 && rz <= -50.6) {
+    ry = 0.08;
   }
 
   return [rx, ry, rz];
@@ -1287,6 +1297,8 @@ export function resolveCompanionMovement(
     ry = 0.16;
   } else if (rx >= -102.2 && rx <= -98.8 && rz >= -56.2 && rz <= -52.8) {
     ry = 0.16;
+  } else if (rx >= 29.6 && rx <= 37.4 && rz >= -56.4 && rz <= -50.6) {
+    ry = 0.08;
   }
 
   return [rx, ry, rz];

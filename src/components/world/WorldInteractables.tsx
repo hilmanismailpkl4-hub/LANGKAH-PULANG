@@ -6347,6 +6347,69 @@ export const WorldInteractables: React.FC = () => {
       2.35,
     );
 
+    // === PELATARAN UTARA MENARA NUSANTARA: PERGOLA TEDUH, ANGKLUNG BAMBU PUBLIK & KOLAM TERATAI ===
+    consider(
+      {
+        id: 'sit_north_courtyard_pergola',
+        kind: 'story_object',
+        label: 'Duduk Santai di Bangku Jati Pelataran Utara',
+        sublabel: 'Taman Harmoni Pelataran Utara · Kolam Teratai & Pergola Teduh',
+        position: [32.1, 0.08, -54.35],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bangku Pelataran Utara Menara',
+            seatPos: [32.1, 0.24, -55.02],
+            lookAt: [32.1, 1.38, -45.5],
+            standPos: [32.1, 0.08, -53.95],
+            seatYaw: 0,
+          };
+          store.setSitting(true);
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_bench, 'fw_north_courtyard_bench');
+          }
+          store.showToast(
+            'Duduk tenang di bawah lampu hangat Pelataran Utara sambil mendengar gemericik kolam teratai... (WASD/E berdiri)',
+          );
+        },
+      },
+      2.35,
+    );
+
+    consider(
+      {
+        id: 'activity_north_courtyard_angklung',
+        kind: 'story_object',
+        label: 'Goyangkan Angklung Bambu Pentatonis Taman Kota',
+        sublabel: 'Taman Harmoni Pelataran Utara · 5 Tabung Nada Nusantara',
+        position: [35.2, 0.08, -53.85],
+        onInteract: () => {
+          sfxEngine.playAngklungChord();
+          playerRuntime.northAngklungTimer = 4.2;
+          if (!store.flags.includes('visited_north_courtyard_angklung')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              setFlags: ['visited_north_courtyard_angklung'],
+              journalEntry: {
+                id: 'je_north_courtyard_angklung',
+                title: 'Getar Angklung Bambu di Pelataran Utara Menara',
+                body: 'Di halaman belakang Menara Nusantara yang jauh dari tergesa-gesanya lobi depan, berdiri lima pasang tabung angklung bambu di samping kolam teratai. Satu tabung sendirian hanya menghasilkan satu bunyi, tetapi ketika digoyangkan berurutan dengan sabar, lahirlah harmoni yang menghangatkan sore.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          const lines = [
+            'Klung-klung-klang! Lima pasang tabung angklung bambu bergetar merdu mengalunkan akor pentatonis hangat di pelataran utara.',
+            'Plakat Kayu Taman Harmoni: "Setiap tabung bambu punya satu nada; kebersamaanlah yang menjadikannya lagu."',
+            'Gemericik pancuran kolam teratai berpadu indah dengan resonansi bambu angklung di sela gedung kota.',
+          ];
+          store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
+        },
+      },
+      2.35,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {
@@ -7725,6 +7788,10 @@ export const WorldInteractables: React.FC = () => {
       <mesh position={[28.18, 0.86, 80.96]}>
         <sphereGeometry args={[0.07, 10, 10]} />
         <meshBasicMaterial color={flags.includes('visited_south_melati_hydroponic') ? '#86efac' : '#fb923c'} />
+      </mesh>
+      <mesh position={[35.2, 1.62, -54.6]}>
+        <sphereGeometry args={[0.072, 10, 10]} />
+        <meshBasicMaterial color={flags.includes('visited_north_courtyard_angklung') ? '#86efac' : '#fbbf24'} />
       </mesh>
       {mainStepId === 'ch2_2_hujan_jembatan' && (
         <mesh position={[-48, 0.32, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>

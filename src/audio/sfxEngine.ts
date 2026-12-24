@@ -1877,6 +1877,30 @@ class SfxEngine {
   }
 
   /**
+   * Getaran hangat 5 tabung Angklung Bambu Pentatonis (tremolo bambu berongga + oktaf harmonik).
+   */
+  public playAngklungChord() {
+    if (this.volume <= 0.01) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const v = this.volume;
+
+    // 5 nada pentatonis hangat (C5 - D5 - E5 - G5 - A5), masing-masing bergetar 3 ketukan cepat khas goyangan angklung
+    const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0];
+    pentatonic.forEach((freq, idx) => {
+      const baseStart = now + idx * 0.13;
+      [0, 0.082, 0.165, 0.25].forEach((shakeOff, sIdx) => {
+        const t = baseStart + shakeOff;
+        const gainScale = sIdx === 3 ? 0.85 : 0.62;
+        const dur = sIdx === 3 ? 0.42 : 0.095;
+        this.softTone(ctx, freq, t, dur, 0.046 * gainScale * v, 'triangle');
+        this.softTone(ctx, freq * 2, t + 0.004, dur * 0.85, 0.028 * gainScale * v, 'sine');
+      });
+    });
+  }
+
+  /**
    * Dentang lonceng perunggu peron tua Stasiun Senja 1928 ("TANG—TANG!").
    */
   public playBrassStationBell() {

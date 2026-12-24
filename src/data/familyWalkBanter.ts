@@ -196,6 +196,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_north_courtyard_angklung',
+    x: 33.5,
+    z: -53.5,
+    radius: 9.0,
+    lines: [
+      { speaker: 'kira', text: 'Klung-klung-klang!! Ayah! Bunda! Di belakang gedung kantor Ayah ternyata ada angklung bambu gantung sama kolam bunga teratai merah muda!!' },
+      { speaker: 'nadia', text: 'Ya ampun, Mas... selama ini kamu lembur di gedung depan, padahal di pelataran utaranya ada taman seteduh ini. Lain kali kalau kepalamu penat, turun sebentar ke sini ya.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

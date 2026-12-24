@@ -994,6 +994,28 @@ export const MapJournalModal: React.FC = () => {
                                 </g>
                               );
                             })()}
+                            {(() => {
+                              const np = toSvg(33.5, -56.5);
+                              return (
+                                <g
+                                  transform={`translate(${np.sx}, ${np.sy})`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    setCustomWaypoint({
+                                      label: 'Taman Harmoni & Angklung Pelataran Utara',
+                                      position: [33.5, 0.08, -51.6],
+                                    });
+                                  }}
+                                >
+                                  <rect x="-6" y="-4" width="12" height="8" rx="2" fill="#78492a" stroke="#fde68a" strokeWidth="1" />
+                                  <circle cx="-2.5" cy="0" r="1.4" fill="#f472b6" />
+                                  <text y="-7" fill="rgba(254,243,199,0.9)" fontSize="6.3" textAnchor="middle">
+                                    Pelataran Angklung
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </>
                         );
                       })()}

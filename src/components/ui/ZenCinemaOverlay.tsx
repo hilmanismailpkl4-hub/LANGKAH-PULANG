@@ -56,6 +56,8 @@ const NW_WIND_GAZEBO_ZEN_LINE =
   'Tujuh tabung bambu wulung di punggung bukit barat laut tidak pernah memaksa angin datang—ia hanya siap berdenting saat angin menyapa.';
 const SOUTH_MELATI_HYDRO_ZEN_LINE =
   'Di halaman belakang kompleks yang hening, gemericik kolam warga dan barisan sayur hijau mengingatkan bahwa ketenteraman dirawat sedikit demi sedikit setiap hari.';
+const NORTH_COURTYARD_ANGKLUNG_ZEN_LINE =
+  'Di belakang gedung kerja yang sibuk, lima tabung bambu angklung dan kolam teratai berbisik bahwa harmoni hanya lahir ketika ada ruang kosong di dalamnya.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -131,6 +133,7 @@ export const ZenCinemaOverlay: React.FC = () => {
   const inSwBougainvillea = px < -84 && pz > 24 && pz < 36;
   const inEastMelatiGazebo = px > 40 && px < 60 && pz > 70;
   const inSouthMelatiHydro = px > 21 && px <= 36 && pz > 77;
+  const inNorthCourtyardAngklung = px > 25 && px < 42 && pz < -48;
   const inSeTrainLookout = px > 72 && pz > 55;
   const inNeSundialGarden = px > 74 && pz < -34;
   const inHeritageSquare = !inSeTrainLookout && px > 73 && pz > 30;
@@ -141,7 +144,9 @@ export const ZenCinemaOverlay: React.FC = () => {
       ? 'Pendopo Pancuran Bambu Timur Melati'
       : inSouthMelatiHydro
         ? 'Kolam Nila & Kebun Hidroponik RT 04'
-        : inSeTrainLookout
+        : inNorthCourtyardAngklung
+          ? 'Taman Harmoni & Angklung Pelataran Utara'
+          : inSeTrainLookout
         ? 'Gardu Pandang Kereta & Anggrek Tenggara'
         : inSwBougainvillea
           ? 'Pergola Bougenville Taman Kota'
@@ -168,7 +173,9 @@ export const ZenCinemaOverlay: React.FC = () => {
       ? EAST_MELATI_GAZEBO_ZEN_LINE
       : inSouthMelatiHydro
         ? SOUTH_MELATI_HYDRO_ZEN_LINE
-        : inSeTrainLookout
+        : inNorthCourtyardAngklung
+          ? NORTH_COURTYARD_ANGKLUNG_ZEN_LINE
+          : inSeTrainLookout
         ? SE_TRAIN_LOOKOUT_ZEN_LINE
         : inSwBougainvillea
           ? SW_BOUGAINVILLEA_ZEN_LINE
