@@ -200,13 +200,21 @@ export function App() {
         <InventoryBagModal />
         <PhoneNotification />
       </SafeBoundary>
-      <SafeBoundary label="StoryAndMenus" mode="silent">
+      <SafeBoundary label="DialogueOverlay" mode="screen">
         <DialogueOverlay />
+      </SafeBoundary>
+      <SafeBoundary label="MapAndSettings" mode="silent">
         <MapJournalModal />
         <PauseSettingsModal />
         <GraphicsSettingsModal />
+      </SafeBoundary>
+      <SafeBoundary label="ChapterTransition" mode="screen">
         <ChapterTransition />
+      </SafeBoundary>
+      <SafeBoundary label="EndingScreen" mode="screen">
         <EndingScreen />
+      </SafeBoundary>
+      <SafeBoundary label="LoadingScreenOverlay" mode="silent">
         <LoadingScreenOverlay />
       </SafeBoundary>
     </main>

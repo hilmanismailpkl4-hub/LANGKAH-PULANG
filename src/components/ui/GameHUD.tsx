@@ -251,10 +251,26 @@ export const GameHUD: React.FC = () => {
 
   const compact = isMobile || isCompactLandscape;
 
+  // Respons instan multi-touch: tetap responsif meski ibu jari kiri sedang menahan Virtual Joystick!
+  const bindHudTap = (fn: () => void) => ({
+    onTouchEnd: (e: React.TouchEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastHudTapMsRef.current < 150) return;
+      lastHudTapMsRef.current = now;
+      fn();
+    },
+    onClick: () => {
+      if (performance.now() - lastHudTapMsRef.current < 420) return;
+      fn();
+    },
+  });
+
   const renderRadarButton = (sizeClass: string) => (
     <button
       type="button"
-      onClick={() => toggleMapJournal('map')}
+      {...bindHudTap(() => toggleMapJournal('map'))}
       title="Klik untuk membuka Peta Kota penuh [M]"
       className={`pointer-events-auto relative shrink-0 overflow-hidden rounded-full border-2 border-warm-200/30 bg-[#0e1522]/90 shadow-2xl backdrop-blur-md transition hover:border-warm-300/65 ${sizeClass}`}
     >
@@ -614,7 +630,7 @@ export const GameHUD: React.FC = () => {
             <div className="flex flex-wrap justify-end items-center gap-1">
               <button
                 type="button"
-                onClick={() => openPhone('home')}
+                {...bindHudTap(() => openPhone('home'))}
                 className={`relative flex items-center gap-1 rounded-xl border border-warm-300/35 bg-dusk-950/75 font-medium text-warm-100 backdrop-blur-md transition hover:border-warm-300/70 ${
                   compact ? 'px-2 py-1.5 text-[10px]' : 'px-3 py-1.5 text-[11px]'
                 }`}
@@ -631,7 +647,7 @@ export const GameHUD: React.FC = () => {
               {!isRidingScooter && !isRidingBicycle && (
                 <button
                   type="button"
-                  onClick={toggleFamilyWalk}
+                  {...bindHudTap(toggleFamilyWalk)}
                   className={`flex items-center gap-1 rounded-xl border font-medium backdrop-blur-md transition ${
                     compact ? 'px-2 py-1.5 text-[10px]' : 'px-3 py-1.5 text-[11px]'
                   } ${
@@ -681,7 +697,7 @@ export const GameHUD: React.FC = () => {
               )}
               <button
                 type="button"
-                onClick={() => setBagOpen(true)}
+                {...bindHudTap(() => setBagOpen(true))}
                 className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                   compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
                 }`}
@@ -692,7 +708,7 @@ export const GameHUD: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setPhotoMode(true)}
+                {...bindHudTap(() => setPhotoMode(true))}
                 className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                   compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
                 }`}
@@ -704,7 +720,7 @@ export const GameHUD: React.FC = () => {
               {compact && (
                 <button
                   type="button"
-                  onClick={() => setMoreToolsOpen((v) => !v)}
+                  {...bindHudTap(() => setMoreToolsOpen((v) => !v))}
                   className={`flex items-center justify-center rounded-xl border p-1.5 backdrop-blur-md transition ${
                     moreToolsOpen
                       ? 'border-warm-300/65 bg-warm-400/25 text-warm-100'
@@ -719,10 +735,10 @@ export const GameHUD: React.FC = () => {
                 <>
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindHudTap(() => {
                       setMoreToolsOpen(false);
                       toggleMapJournal('map');
-                    }}
+                    })}
                     className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                       compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
                     }`}
@@ -743,10 +759,10 @@ export const GameHUD: React.FC = () => {
                   )}
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindHudTap(() => {
                       setMoreToolsOpen(false);
                       setZenMode(true);
-                    }}
+                    })}
                     className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                       compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
                     }`}
@@ -757,10 +773,10 @@ export const GameHUD: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    {...bindHudTap(() => {
                       setMoreToolsOpen(false);
                       setQuickGraphicsOpen(true);
-                    }}
+                    })}
                     className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                       compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
                     }`}
@@ -772,10 +788,10 @@ export const GameHUD: React.FC = () => {
                   {isMobile && (
                     <button
                       type="button"
-                      onClick={() => {
+                      {...bindHudTap(() => {
                         setMoreToolsOpen(false);
                         void toggleFullscreenLandscape();
-                      }}
+                      })}
                       className="flex items-center justify-center rounded-xl border border-warm-100/15 bg-dusk-950/70 p-1.5 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45"
                       title={isFullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh Landscape'}
                     >
@@ -790,7 +806,7 @@ export const GameHUD: React.FC = () => {
               )}
               <button
                 type="button"
-                onClick={() => setPauseOpen(true)}
+                {...bindHudTap(() => setPauseOpen(true))}
                 className={`flex items-center gap-1 rounded-xl border border-warm-100/15 bg-dusk-950/70 text-warm-100 backdrop-blur-md transition hover:border-warm-300/45 ${
                   compact ? 'p-1.5' : 'px-3 py-1.5 text-[11px]'
                 }`}
@@ -933,11 +949,11 @@ export const GameHUD: React.FC = () => {
             {!isRidingScooter && !isRidingBicycle && !isFishing && !isFlyingKite && !isSitting && heldDrink && (
               <button
                 type="button"
-                onClick={() => {
+                {...bindHudTap(() => {
                   sfxEngine.play(heldDrink.isHot ? 'coffee' : 'chime');
                   showToast(`Menikmati tegukan hangat ${heldDrink.label} sambil melangkah.`);
                   clearHeldDrink();
-                }}
+                })}
                 className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-dusk-950/82 px-3 py-1 text-[10.5px] font-medium text-amber-100 shadow-lg backdrop-blur-md transition hover:border-amber-300/75 hover:bg-dusk-900 animate-fadeIn"
                 title="Ketuk untuk meneguk & menghabiskan minuman/jajanan di tangan"
               >

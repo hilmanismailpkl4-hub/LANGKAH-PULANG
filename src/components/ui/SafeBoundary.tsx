@@ -6,9 +6,10 @@ interface SafeBoundaryProps {
   label: string;
   /**
    * 'silent' = bila komponen UI gagal, sembunyikan saja komponen itu (game tetap jalan, TIDAK pernah layar hitam).
+   * 'screen' = bila layar transisi bab / ending gagal, tampilkan kartu pemulihan hangat agar pemain tidak pernah terkunci.
    * 'world'  = bila dunia 3D gagal, tampilkan panel pemulihan ramah dengan tombol Coba Lagi / Muat Ulang.
    */
-  mode?: 'silent' | 'world';
+  mode?: 'silent' | 'screen' | 'world';
   children: React.ReactNode;
 }
 
@@ -82,6 +83,42 @@ export class SafeBoundary extends React.Component<SafeBoundaryProps, SafeBoundar
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    if (this.props.mode === 'screen') {
+      return (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-dusk-950/92 p-6 text-warm-50 backdrop-blur-md">
+          <div className="w-full max-w-md rounded-2xl border border-warm-200/20 bg-dusk-900/95 p-5 text-center shadow-2xl">
+            <p className="font-serif text-lg text-warm-100">Menyiapkan halaman cerita...</p>
+            <p className="mt-2 text-xs leading-relaxed text-warm-200/75">
+              Tampilan sedang disegarkan otomatis. Kamu juga bisa langsung melanjutkan perjalanan dengan aman.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={this.handleRetry}
+                className="rounded-full bg-warm-400 px-4 py-2 text-xs font-semibold text-dusk-950 hover:bg-warm-300"
+              >
+                Segarkan Tampilan
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const st = useGameStore.getState();
+                  if (st.screen === 'chapter_transition') {
+                    st.finishChapterTransition();
+                  } else if (st.activeDialogue) {
+                    useGameStore.setState({ activeDialogue: null, activeNodeId: null });
+                  }
+                  this.setState({ hasError: false, retries: 0 });
+                }}
+                className="rounded-full border border-warm-200/30 px-4 py-2 text-xs text-warm-100 hover:border-warm-300"
+              >
+                Lanjutkan Perjalanan
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
     if (this.props.mode !== 'world') return null;
 
     const autoRetrying = this.state.retries < 3;

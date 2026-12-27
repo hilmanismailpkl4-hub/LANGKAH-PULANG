@@ -15,9 +15,9 @@ export const MobileLandscapeOverlay: React.FC = () => {
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-[10050] flex flex-col items-center justify-center bg-dusk-950/96 px-7 text-center text-warm-50 backdrop-blur-xl">
-        <div className="relative mb-6 flex h-24 w-24 items-center justify-center rounded-3xl border border-warm-300/35 bg-dusk-900/90 shadow-2xl">
-          <Smartphone className="h-11 w-11 text-warm-300 transition-transform duration-700 -rotate-90 animate-pulse" />
+      <div className="fixed inset-0 z-[10050] flex flex-col items-center justify-center overflow-y-auto bg-dusk-950/96 px-7 py-5 text-center text-warm-50 backdrop-blur-xl">
+        <div className="relative mb-5 flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border border-warm-300/35 bg-dusk-900/90 shadow-2xl">
+          <Smartphone className="h-10 w-10 text-warm-300 transition-transform duration-700 -rotate-90 animate-pulse" />
           <RotateCw className="absolute -right-2 -top-2 h-6 w-6 rounded-full bg-warm-400 p-1 text-dusk-950 shadow-lg" />
         </div>
 

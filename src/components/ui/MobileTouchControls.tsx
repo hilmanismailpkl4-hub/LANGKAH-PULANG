@@ -35,7 +35,10 @@ function resolveShortActionVerb(label?: string): string {
   if (low.includes('pesan') || low.includes('jajan') || low.includes('masak') || low.includes('seduh')) return 'Pesan';
   if (low.includes('baca') || low.includes('lihat surat')) return 'Baca';
   if (low.includes('buka') || low.includes('masuk')) return 'Buka';
-  if (low.includes('main') || low.includes('petik') || low.includes('pancing')) return 'Main';
+  if (low.includes('main') || low.includes('petik') || low.includes('pancing') || low.includes('goyang') || low.includes('angklung') || low.includes('saron')) return 'Main';
+  if (low.includes('tabur') || low.includes('pakan') || low.includes('beri ')) return 'Beri';
+  if (low.includes('siram') || low.includes('rawat') || low.includes('semai')) return 'Rawat';
+  if (low.includes('teropong') || low.includes('intip')) return 'Lihat';
   if (low.includes('ketuk') || low.includes('sentuh') || low.includes('bunyikan')) return 'Sentuh';
   return 'Periksa';
 }
@@ -156,6 +159,29 @@ export const MobileTouchControls: React.FC = () => {
     playerRuntime.touchInput.sprint = sprintLocked;
   }, [sprintLocked]);
 
+  // Sinkronkan tampilan visual joystick & pedal saat pindah aplikasi / panggilan masuk
+  useEffect(() => {
+    const resetVisualState = () => {
+      activeTouchIdRef.current = null;
+      setKnobOffset({ x: 0, y: 0 });
+      setRimSprinting(false);
+      setAutoWalkOn(false);
+      setGasPressed(false);
+      setBrakePressed(false);
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') resetVisualState();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', resetVisualState);
+    window.addEventListener('pagehide', resetVisualState);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', resetVisualState);
+      window.removeEventListener('pagehide', resetVisualState);
+    };
+  }, []);
+
   if (isBlocked) return null;
 
   const updateStickFromPoint = (clientX: number, clientY: number) => {
@@ -265,10 +291,10 @@ export const MobileTouchControls: React.FC = () => {
               <button
                 type="button"
                 onTouchStart={(e) => e.stopPropagation()}
-                onClick={() => {
+                {...bindFastTap(() => {
                   triggerHaptic(10, hapticsEnabled);
                   setSprintLocked((prev) => !prev);
-                }}
+                })}
                 className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition active:scale-95 ${
                   sprintLocked
                     ? 'border-warm-300 bg-warm-400 text-dusk-950 shadow-lg'
@@ -281,14 +307,14 @@ export const MobileTouchControls: React.FC = () => {
               <button
                 type="button"
                 onTouchStart={(e) => e.stopPropagation()}
-                onClick={() => {
+                {...bindFastTap(() => {
                   triggerHaptic(12, hapticsEnabled);
                   setAutoWalkOn((prev) => {
                     const next = !prev;
                     playerRuntime.touchInput.autoWalk = next;
                     return next;
                   });
-                }}
+                })}
                 className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md transition active:scale-95 ${
                   autoWalkOn
                     ? 'border-emerald-300 bg-emerald-400 text-dusk-950 shadow-lg'
