@@ -82,6 +82,85 @@ function resolveWaveGreeting(px: number, pz: number, timeOfDay: 'morning' | 'sun
   return 'Damar melambaikan tangan menyapa suasana sekitar.';
 }
 
+/**
+ * Raymarch nol-alokasi untuk menahan jarak kamera tepat di depan tembok tinggi (> 2.0m)
+ * baik saat berjalan kaki, mengendarai Skuter/Sepeda, maupun duduk memutar kamera 360° di dalam ruangan.
+ */
+function computeSafeCameraDistance(
+  originX: number,
+  originY: number,
+  originZ: number,
+  yaw: number,
+  pitch: number,
+  desiredDist: number,
+  minDist = 1.25,
+): number {
+  const dirX = Math.sin(yaw) * Math.cos(pitch);
+  const dirZ = Math.cos(yaw) * Math.cos(pitch);
+
+  if (originY < 14) {
+    const wallCount = CAMERA_WALL_COLLIDERS.length;
+    for (let step = 0.78; step <= desiredDist; step += 0.24) {
+      const tx = originX + dirX * step;
+      const tz = originZ + dirZ * step;
+      for (let wi = 0; wi < wallCount; wi++) {
+        const b = CAMERA_WALL_COLLIDERS[wi];
+        if (tx > b.minX - 0.18 && tx < b.maxX + 0.18 && tz > b.minZ - 0.18 && tz < b.maxZ + 0.18) {
+          return Math.max(minDist, step - 0.24);
+        }
+      }
+    }
+    return desiredDist;
+  }
+
+  for (let step = 1.4; step <= desiredDist; step += 0.4) {
+    const tx = originX + dirX * step;
+    const tz = originZ + dirZ * step;
+    for (let ri = 0; ri < ROOFTOP_COLLIDERS.length; ri++) {
+      const b = ROOFTOP_COLLIDERS[ri];
+      if (
+        (b.id === 'rooftop_elevator_cabin' ||
+          b.id === 'rooftop_hvac_unit' ||
+          b.id === 'rooftop_vending_machine') &&
+        tx > b.minX - 0.2 &&
+        tx < b.maxX + 0.2 &&
+        tz > b.minZ - 0.2 &&
+        tz < b.maxZ + 0.2
+      ) {
+        return Math.max(1.55, step - 0.35);
+      }
+    }
+  }
+  return desiredDist;
+}
+
+function isGameplayControlAllowed(store: ReturnType<typeof useGameStore.getState>): boolean {
+  return (
+    store.screen === 'playing' &&
+    !store.activeDialogue &&
+    !store.isMapJournalOpen &&
+    !store.isPauseOpen &&
+    !store.isQuickGraphicsOpen &&
+    !store.isPhotoMode &&
+    !store.isPhoneOpen &&
+    !store.isGuitarOpen &&
+    !store.isCongklakOpen &&
+    !store.isNadiaLetterOpen &&
+    !store.isBagOpen &&
+    !store.activeCulinarySpot &&
+    !store.isWardrobeOpen &&
+    !store.isLittleLibraryOpen &&
+    !store.isBookStallOpen &&
+    !store.isKitchenOpen &&
+    !store.isPhotoAlbumOpen &&
+    !store.isFridgeNotesOpen &&
+    !store.isNewsstandOpen &&
+    !store.isMailboxOpen &&
+    !store.isRtBoardOpen &&
+    !store.isTelescopeOpen
+  );
+}
+
 export const PlayerController: React.FC = () => {
   const { camera, gl } = useThree();
   const groupRef = useRef<THREE.Group>(null);
@@ -853,18 +932,11 @@ export const PlayerController: React.FC = () => {
     if (store.isRidingScooter && playerRuntime.scooter.isRiding) {
       const sc = playerRuntime.scooter;
       const keys = keysRef.current;
-      const canDrive =
-        store.screen === 'playing' &&
-        !store.activeDialogue &&
-        !store.isPhoneOpen &&
-        !store.isBagOpen &&
-        !store.isCongklakOpen &&
-        !store.isMapJournalOpen &&
-        !store.isPauseOpen &&
-        !store.isQuickGraphicsOpen &&
-        !store.isPhotoMode;
+      const canDrive = isGameplayControlAllowed(store);
 
       const touch = playerRuntime.touchInput;
+      const stickCornerCruise =
+        !touch.vehicleBrakeHeld && sc.speed > 1.4 && Math.abs(touch.moveX) > 0.52 && touch.moveZ <= 0.08;
       const gas =
         canDrive &&
         (keys['KeyW'] ||
@@ -872,7 +944,9 @@ export const PlayerController: React.FC = () => {
           touch.vehicleGasHeld ||
           (!touch.vehicleBrakeHeld && touch.moveZ < -0.18))
           ? 1
-          : 0;
+          : canDrive && stickCornerCruise
+            ? 0.72
+            : 0;
       const brake =
         canDrive &&
         (keys['KeyS'] ||
@@ -892,7 +966,7 @@ export const PlayerController: React.FC = () => {
       const maxForward = 12.2;
       const maxReverse = -3.2;
       if (gas > 0) {
-        sc.speed = Math.min(maxForward, sc.speed + 9.2 * dt);
+        sc.speed = Math.min(maxForward, sc.speed + 9.2 * gas * dt);
       } else if (brake > 0) {
         if (sc.speed > 0.2) {
           sc.speed = Math.max(0, sc.speed - 15.5 * dt);
@@ -970,9 +1044,17 @@ export const PlayerController: React.FC = () => {
         playerRuntime.cameraYaw += diff * Math.min(1, dt * 2.6);
       }
 
-      const dist = Math.max(5.8, zoomRef.current + 1.0);
+      const rawDist = Math.max(5.8, zoomRef.current + 1.0);
       const pitch = Math.max(0.18, playerRuntime.cameraPitch);
       const yaw = playerRuntime.cameraYaw;
+      const safeDist = computeSafeCameraDistance(nx, ny, nz, yaw, pitch, rawDist, 1.85);
+      const scDistRate = safeDist < smoothCamDistRef.current ? 16.0 : 5.5;
+      smoothCamDistRef.current = THREE.MathUtils.lerp(
+        smoothCamDistRef.current,
+        safeDist,
+        Math.min(1, dt * scDistRate),
+      );
+      const dist = smoothCamDistRef.current;
       camDesiredVec.current.set(
         nx + Math.sin(yaw) * Math.cos(pitch) * dist,
         ny + Math.sin(pitch) * dist + 2.15,
@@ -985,7 +1067,7 @@ export const PlayerController: React.FC = () => {
       locCheckTimerRef.current += dt;
       if (locCheckTimerRef.current > 0.25) {
         locCheckTimerRef.current = 0;
-        musicEngine.setSheltered(false);
+        musicEngine.setSheltered(isPositionSheltered(nx, ny, nz));
         const loc = getLocationAtPosition(playerRuntime.position);
         if (loc.id !== store.currentLocation) {
           store.setCurrentLocation(loc.id);
@@ -1017,18 +1099,11 @@ export const PlayerController: React.FC = () => {
     if (store.isRidingBicycle && playerRuntime.bicycle.isRiding) {
       const bk = playerRuntime.bicycle;
       const keys = keysRef.current;
-      const canRide =
-        store.screen === 'playing' &&
-        !store.activeDialogue &&
-        !store.isPhoneOpen &&
-        !store.isBagOpen &&
-        !store.isCongklakOpen &&
-        !store.isMapJournalOpen &&
-        !store.isPauseOpen &&
-        !store.isQuickGraphicsOpen &&
-        !store.isPhotoMode;
+      const canRide = isGameplayControlAllowed(store);
 
       const touch = playerRuntime.touchInput;
+      const bikeCornerCruise =
+        !touch.vehicleBrakeHeld && bk.speed > 1.2 && Math.abs(touch.moveX) > 0.52 && touch.moveZ <= 0.08;
       const pedalFwd =
         canRide &&
         (keys['KeyW'] ||
@@ -1036,7 +1111,9 @@ export const PlayerController: React.FC = () => {
           touch.vehicleGasHeld ||
           (!touch.vehicleBrakeHeld && touch.moveZ < -0.18))
           ? 1
-          : 0;
+          : canRide && bikeCornerCruise
+            ? 0.72
+            : 0;
       const brakeRev =
         canRide &&
         (keys['KeyS'] ||
@@ -1055,7 +1132,7 @@ export const PlayerController: React.FC = () => {
       const maxForward = 8.4;
       const maxReverse = -2.0;
       if (pedalFwd > 0) {
-        bk.speed = Math.min(maxForward, bk.speed + 6.8 * dt);
+        bk.speed = Math.min(maxForward, bk.speed + 6.8 * pedalFwd * dt);
       } else if (brakeRev > 0) {
         if (bk.speed > 0.2) {
           bk.speed = Math.max(0, bk.speed - 12.0 * dt);
@@ -1138,9 +1215,17 @@ export const PlayerController: React.FC = () => {
         playerRuntime.cameraYaw += diff * Math.min(1, dt * 2.8);
       }
 
-      const dist = Math.max(5.2, zoomRef.current + 0.6);
+      const rawBikeDist = Math.max(5.2, zoomRef.current + 0.6);
       const pitch = Math.max(0.18, playerRuntime.cameraPitch);
       const yaw = playerRuntime.cameraYaw;
+      const safeBikeDist = computeSafeCameraDistance(nx, ny, nz, yaw, pitch, rawBikeDist, 1.75);
+      const bkDistRate = safeBikeDist < smoothCamDistRef.current ? 16.0 : 5.5;
+      smoothCamDistRef.current = THREE.MathUtils.lerp(
+        smoothCamDistRef.current,
+        safeBikeDist,
+        Math.min(1, dt * bkDistRate),
+      );
+      const dist = smoothCamDistRef.current;
       camDesiredVec.current.set(
         nx + Math.sin(yaw) * Math.cos(pitch) * dist,
         ny + Math.sin(pitch) * dist + 2.05,
@@ -1153,7 +1238,7 @@ export const PlayerController: React.FC = () => {
       locCheckTimerRef.current += dt;
       if (locCheckTimerRef.current > 0.25) {
         locCheckTimerRef.current = 0;
-        musicEngine.setSheltered(false);
+        musicEngine.setSheltered(isPositionSheltered(nx, ny, nz));
         const loc = getLocationAtPosition(playerRuntime.position);
         if (loc.id !== store.currentLocation) {
           store.setCurrentLocation(loc.id);
@@ -1200,9 +1285,25 @@ export const PlayerController: React.FC = () => {
       if (leftArmRef.current) leftArmRef.current.rotation.x = -0.35;
       if (rightArmRef.current) rightArmRef.current.rotation.x = sit.holdingCoffee ? -0.82 : -0.35;
 
-      const sitDist = THREE.MathUtils.clamp(zoomRef.current * 0.72, 2.35, 6.2);
+      const rawSitDist = THREE.MathUtils.clamp(zoomRef.current * 0.72, 2.35, 6.2);
       const sitPitch = THREE.MathUtils.clamp(playerRuntime.cameraPitch, 0.12, 0.78);
       const sitYaw = playerRuntime.cameraYaw;
+      const safeSitDist = computeSafeCameraDistance(
+        sit.seatPos[0],
+        sit.seatPos[1],
+        sit.seatPos[2],
+        sitYaw,
+        sitPitch,
+        rawSitDist,
+        1.2,
+      );
+      const sitDistRate = safeSitDist < smoothCamDistRef.current ? 16.0 : 5.5;
+      smoothCamDistRef.current = THREE.MathUtils.lerp(
+        smoothCamDistRef.current,
+        safeSitDist,
+        Math.min(1, dt * sitDistRate),
+      );
+      const sitDist = smoothCamDistRef.current;
       camDesiredVec.current.set(
         sit.seatPos[0] + Math.sin(sitYaw) * Math.cos(sitPitch) * sitDist,
         sit.seatPos[1] + Math.sin(sitPitch) * sitDist + 1.35,
@@ -1335,28 +1436,7 @@ export const PlayerController: React.FC = () => {
     }
 
     // === 3. MODE JALAN KAKI NORMAL ===
-    const canControl =
-      store.screen === 'playing' &&
-      !store.activeDialogue &&
-      !store.isMapJournalOpen &&
-      !store.isPauseOpen &&
-      !store.isQuickGraphicsOpen &&
-      !store.isPhotoMode &&
-      !store.isPhoneOpen &&
-      !store.isGuitarOpen &&
-      !store.isNadiaLetterOpen &&
-      !store.isBagOpen &&
-      !store.activeCulinarySpot &&
-      !store.isWardrobeOpen &&
-      !store.isLittleLibraryOpen &&
-      !store.isBookStallOpen &&
-      !store.isKitchenOpen &&
-      !store.isPhotoAlbumOpen &&
-      !store.isFridgeNotesOpen &&
-      !store.isNewsstandOpen &&
-      !store.isMailboxOpen &&
-      !store.isRtBoardOpen &&
-      !store.isTelescopeOpen;
+    const canControl = isGameplayControlAllowed(store);
 
     let moveX = 0;
     let moveZ = 0;
@@ -1643,55 +1723,7 @@ export const PlayerController: React.FC = () => {
 
       const pitch = playerRuntime.cameraPitch;
       const yaw = playerRuntime.cameraYaw;
-
-      if (py < 14) {
-        const dirX = Math.sin(yaw) * Math.cos(pitch);
-        const dirZ = Math.cos(yaw) * Math.cos(pitch);
-        const wallCount = CAMERA_WALL_COLLIDERS.length;
-        for (let step = 0.78; step <= desiredDist; step += 0.24) {
-          const tx = px + dirX * step;
-          const tz = pz + dirZ * step;
-          let insideWall = false;
-          for (let wi = 0; wi < wallCount; wi++) {
-            const b = CAMERA_WALL_COLLIDERS[wi];
-            if (tx > b.minX - 0.18 && tx < b.maxX + 0.18 && tz > b.minZ - 0.18 && tz < b.maxZ + 0.18) {
-              insideWall = true;
-              break;
-            }
-          }
-          if (insideWall) {
-            desiredDist = Math.max(1.25, step - 0.24);
-            break;
-          }
-        }
-      } else {
-        const dirX = Math.sin(yaw) * Math.cos(pitch);
-        const dirZ = Math.cos(yaw) * Math.cos(pitch);
-        for (let step = 1.4; step <= desiredDist; step += 0.4) {
-          const tx = px + dirX * step;
-          const tz = pz + dirZ * step;
-          let hitsCabin = false;
-          for (let ri = 0; ri < ROOFTOP_COLLIDERS.length; ri++) {
-            const b = ROOFTOP_COLLIDERS[ri];
-            if (
-              (b.id === 'rooftop_elevator_cabin' ||
-                b.id === 'rooftop_hvac_unit' ||
-                b.id === 'rooftop_vending_machine') &&
-              tx > b.minX - 0.2 &&
-              tx < b.maxX + 0.2 &&
-              tz > b.minZ - 0.2 &&
-              tz < b.maxZ + 0.2
-            ) {
-              hitsCabin = true;
-              break;
-            }
-          }
-          if (hitsCabin) {
-            desiredDist = Math.max(1.55, step - 0.35);
-            break;
-          }
-        }
-      }
+      desiredDist = computeSafeCameraDistance(px, py, pz, yaw, pitch, desiredDist, 1.25);
 
       // Interpolasi mulus jarak kamera (cepat saat mendekat ke tembok, lembut saat kembali terbuka — bebas kaget!)
       const distRate = desiredDist < smoothCamDistRef.current ? 16.0 : 5.5;
