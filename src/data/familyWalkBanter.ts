@@ -216,6 +216,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_north_river_batik',
+    x: -61.2,
+    z: -53.0,
+    radius: 9.0,
+    lines: [
+      { speaker: 'kira', text: 'Ayah! Bunda! Lihat kain panjang warna biru tua sama oranye awannya terbang-terbang ditiup angin sungai!! Terus ada teko tembaga mungil buat gambar lilin!' },
+      { speaker: 'nadia', text: 'Itu canting batik sama motif Kawung dan Mega Mendung, Sayang. Harum lilin malam lebah di tepi Sungai Utara ini bikin hati adem banget ya, Mas.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

@@ -60,6 +60,8 @@ const NORTH_COURTYARD_ANGKLUNG_ZEN_LINE =
   'Di belakang gedung kerja yang sibuk, lima tabung bambu angklung dan kolam teratai berbisik bahwa harmoni hanya lahir ketika ada ruang kosong di dalamnya.';
 const SE_POTTERY_ZEN_LINE =
   'Di atas roda gerabah yang berputar tenang, tanah liat basah mengajarkan bahwa bentuk yang indah lahir dari kesabaran menjaga titik tengah—bukan dari tekanan yang tergesa.';
+const NORTH_RIVER_BATIK_ZEN_LINE =
+  'Dua helai batik indigo dan soga berkibar tenang di angin Sungai Utara—mengingatkan bahwa sehelai cerita hidup ditulis setetes demi setetes dengan napas yang sabar.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -130,7 +132,8 @@ export const ZenCinemaOverlay: React.FC = () => {
   const inSwPaddyGranary = px < -93 && pz > 57 && pz < 68;
   const inPaddyValley = !inSouthRiverDeck && !inSwPaddyGranary && px < -58 && pz > 45;
   const inNwWindGazebo = px < -94 && pz < -48;
-  const inNorthBamboo = !inNwWindGazebo && px < -68 && pz < -46;
+  const inNorthRiverBatik = px >= -67 && px < -56 && pz < -48;
+  const inNorthBamboo = !inNwWindGazebo && !inNorthRiverBatik && px < -68 && pz < -46;
   const inWestBoardwalk = px < -96 && pz > -38 && pz < -18;
   const inSwBougainvillea = px < -84 && pz > 24 && pz < 36;
   const inEastMelatiGazebo = px > 40 && px < 60 && pz > 70;
@@ -161,7 +164,9 @@ export const ZenCinemaOverlay: React.FC = () => {
               ? 'Bale Lumbung Padi Lembah Barat'
               : inNwWindGazebo
                 ? 'Pendopo Lonceng Angin Barat Laut'
-                : inPaddyValley
+                : inNorthRiverBatik
+                  ? 'Bale Batik Tulis & Indigo Sungai Utara'
+                  : inPaddyValley
               ? 'Lembah Sawah Senja'
               : inNorthBamboo
                 ? 'Paviliun Bambu Teduh Utara'
@@ -192,7 +197,9 @@ export const ZenCinemaOverlay: React.FC = () => {
               ? SW_PADDY_GRANARY_ZEN_LINE
               : inNwWindGazebo
                 ? NW_WIND_GAZEBO_ZEN_LINE
-                : inPaddyValley
+                : inNorthRiverBatik
+                  ? NORTH_RIVER_BATIK_ZEN_LINE
+                  : inPaddyValley
               ? SAWAH_ZEN_LINE
               : inNorthBamboo
                 ? BAMBOO_NORTH_ZEN_LINE

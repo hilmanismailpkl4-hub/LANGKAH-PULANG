@@ -6474,6 +6474,70 @@ export const WorldInteractables: React.FC = () => {
       2.35,
     );
 
+    // === BALE BATIK TULIS & JEMURAN KAIN INDIGO TEPI SUNGAI UTARA ===
+    consider(
+      {
+        id: 'sit_north_river_batik_deck',
+        kind: 'story_object',
+        label: 'Duduk Santai Menghadap Sungai di Bale Batik Utara',
+        sublabel: 'Bale Batik Tulis Tepi Sungai · Angin Sungai & Kain Indigo',
+        position: [-60.55, 0.12, -52.6],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bangku Bale Batik Sungai Utara',
+            seatPos: [-59.95, 0.28, -52.6],
+            lookAt: [-48.0, 1.15, -52.6],
+            standPos: [-60.75, 0.12, -52.6],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_bench, 'fw_north_batik_bench');
+          }
+          store.showToast(
+            'Duduk tenang memandang aliran Sungai Utara di bawah kibaran kain batik indigo... (WASD/E berdiri)',
+          );
+        },
+      },
+      2.35,
+    );
+
+    consider(
+      {
+        id: 'activity_north_river_batik',
+        kind: 'story_object',
+        label: 'Periksa Canting Malam & Kain Batik Indigo Tepi Sungai',
+        sublabel: 'Bale Batik Tulis · Motif Kawung & Mega Mendung Senja',
+        position: [-61.55, 0.12, -53.25],
+        onInteract: () => {
+          sfxEngine.playBatikClothFlutter();
+          playerRuntime.northBatikBreezeTimer = 4.2;
+          if (!store.flags.includes('visited_north_river_batik')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['visited_north_river_batik'],
+              journalEntry: {
+                id: 'je_north_river_batik',
+                title: 'Canting Malam & Kain Indigo di Bantaran Sungai Utara',
+                body: 'Di dek kayu tepi Sungai Utara tergantung dua helai batik tulis yang diangin-anginkan: satu bermotif Kawung biru indigo dan satu bermotif Mega Mendung cokelat soga. Aroma lilin malam hangat dari wajan kecil mengingatkan bahwa sehelai kain bermakna tidak pernah selesai dalam satu tarikan garis.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          const lines = [
+            'Wusss—ting! Dua helai kain batik Kawung Indigo & Mega Mendung berkibar anggun ditiup angin sejuk Sungai Utara.',
+            'Aroma lilin malam lebah yang hangat menguar lembut dari wajan kecil dan canting tembaga di samping gawangan.',
+            'Catatan Pembatik Tepi Sungai: "Membatik itu melatih napas—kalau hati terburu-buru, tetesan malamnya langsung melebar."',
+          ];
+          store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
+        },
+      },
+      2.35,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {
@@ -7860,6 +7924,10 @@ export const WorldInteractables: React.FC = () => {
       <mesh position={[63.95, 1.08, 76.8]}>
         <sphereGeometry args={[0.072, 10, 10]} />
         <meshBasicMaterial color={flags.includes('visited_se_pottery_pavilion') ? '#86efac' : '#fb923c'} />
+      </mesh>
+      <mesh position={[-62.12, 1.15, -52.6]}>
+        <sphereGeometry args={[0.072, 10, 10]} />
+        <meshBasicMaterial color={flags.includes('visited_north_river_batik') ? '#86efac' : '#60a5fa'} />
       </mesh>
       {mainStepId === 'ch2_2_hujan_jembatan' && (
         <mesh position={[-48, 0.32, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>

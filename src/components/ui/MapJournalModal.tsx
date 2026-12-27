@@ -1038,6 +1038,28 @@ export const MapJournalModal: React.FC = () => {
                                 </g>
                               );
                             })()}
+                            {(() => {
+                              const btp = toSvg(-61.2, -53.0);
+                              return (
+                                <g
+                                  transform={`translate(${btp.sx}, ${btp.sy})`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    setCustomWaypoint({
+                                      label: 'Bale Batik & Indigo Sungai Utara',
+                                      position: [-61.2, 0.12, -50.2],
+                                    });
+                                  }}
+                                >
+                                  <rect x="-5" y="-4" width="10" height="9" rx="2" fill="#1e3a8a" stroke="#fde68a" strokeWidth="1" />
+                                  <circle r="1.7" fill="#93c5fd" />
+                                  <text y="-7" fill="rgba(186,230,253,0.92)" fontSize="6.4" textAnchor="middle">
+                                    Bale Batik
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </>
                         );
                       })()}

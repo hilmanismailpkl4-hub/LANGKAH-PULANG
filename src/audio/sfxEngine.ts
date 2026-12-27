@@ -1931,6 +1931,35 @@ class SfxEngine {
   }
 
   /**
+   * Desir lembut kain mori batik tertiup angin sungai + denting halus canting tembaga.
+   */
+  public playBatikClothFlutter() {
+    if (this.volume <= 0.01) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const v = this.volume;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(620, now);
+    filter.frequency.linearRampToValueAtTime(980, now + 0.28);
+    filter.frequency.linearRampToValueAtTime(540, now + 0.75);
+    filter.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0008, now);
+    g.gain.linearRampToValueAtTime(0.048 * v, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.8);
+    src.connect(filter).connect(g).connect(ctx.destination);
+    src.start(now, 0.18, 0.85);
+
+    this.softTone(ctx, 1046.5, now + 0.16, 0.42, 0.038 * v, 'sine');
+    this.softTone(ctx, 1318.5, now + 0.3, 0.48, 0.032 * v, 'sine');
+  }
+
+  /**
    * Dentang lonceng perunggu peron tua Stasiun Senja 1928 ("TANG—TANG!").
    */
   public playBrassStationBell() {
