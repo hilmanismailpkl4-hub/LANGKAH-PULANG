@@ -684,6 +684,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setLittleLibraryOpen: (open) => {
       const s = get();
+      if (!open) voiceManager.stop();
       if (open && (s.screen !== 'playing' || s.activeDialogue)) return;
       if (open && document.pointerLockElement) document.exitPointerLock();
       if (open) sfxEngine.play('page');
@@ -703,6 +704,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setBookStallOpen: (open) => {
       const s = get();
+      if (!open) voiceManager.stop();
       if (open && (s.screen !== 'playing' || s.activeDialogue)) return;
       if (open && document.pointerLockElement) document.exitPointerLock();
       if (open) sfxEngine.play('page');
@@ -789,6 +791,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setNewsstandOpen: (open) => {
       const s = get();
+      if (!open) voiceManager.stop();
       if (open && (s.screen !== 'playing' || s.activeDialogue)) return;
       if (open && document.pointerLockElement) document.exitPointerLock();
       if (open) {
@@ -827,6 +830,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setMailboxOpen: (open) => {
       const s = get();
+      if (!open) voiceManager.stop();
       if (open && (s.screen !== 'playing' || s.activeDialogue)) return;
       if (open && document.pointerLockElement) document.exitPointerLock();
       if (open) {
@@ -1310,6 +1314,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     setNadiaLetterOpen: (open) => {
+      if (!open) voiceManager.stop();
       if (open && document.pointerLockElement) document.exitPointerLock();
       if (open) sfxEngine.play('page');
       set({
@@ -1367,6 +1372,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setBagOpen: (open) => {
       const s = get();
+      if (!open && !s.activeDialogue) voiceManager.stop();
       if (open && (s.screen !== 'playing' || s.activeDialogue)) return;
       if (open && document.pointerLockElement) document.exitPointerLock();
       if (open) sfxEngine.play('page');

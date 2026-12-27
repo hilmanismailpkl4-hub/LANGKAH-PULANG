@@ -34,6 +34,13 @@ export const TelescopeOverlay: React.FC = () => {
         e.preventDefault();
         sfxEngine.play('switch');
         setTargetIdx((targetIdx + 1) % total);
+      } else if (e.code.startsWith('Digit')) {
+        const num = Number(e.code.replace('Digit', ''));
+        if (num >= 1 && num <= total) {
+          e.preventDefault();
+          sfxEngine.play('switch');
+          setTargetIdx(num - 1);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -171,13 +178,17 @@ export const TelescopeOverlay: React.FC = () => {
               </button>
             </div>
 
-            {/* Pemilih Cepat 6 Arah (bisa geser horizontal di layar HP kompak) */}
+            {/* Pemilih Cepat 6 Arah (selalu satu baris geser horizontal di layar HP mendatar agar tidak menutupi reticle!) */}
             <div
-              className={`overflow-x-auto border-t border-warm-100/10 ${
+              className={`overflow-x-auto subtle-scroll border-t border-warm-100/10 ${
                 compact ? 'mt-1.5 pt-1.5' : 'mt-3 pt-3'
               }`}
             >
-              <div className="flex w-max items-center justify-center gap-1.5 sm:w-auto sm:flex-wrap">
+              <div
+                className={`flex items-center gap-1.5 ${
+                  compact ? 'w-max mx-auto px-1' : 'w-auto flex-wrap justify-center'
+                }`}
+              >
                 {ROOFTOP_TELESCOPE_TARGETS.map((item, idx) => (
                   <button
                     key={item.id}
@@ -187,7 +198,9 @@ export const TelescopeOverlay: React.FC = () => {
                       triggerHaptic(8, hapticsEnabled);
                       setTargetIdx(idx);
                     }}
-                    className={`rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10.5px] sm:text-[11px] font-medium transition ${
+                    className={`shrink-0 rounded-full font-medium transition ${
+                      compact ? 'px-2.5 py-0.5 text-[10px]' : 'px-3 py-1 text-[11px]'
+                    } ${
                       idx === targetIdx % total
                         ? 'bg-amber-400 text-dusk-950 shadow'
                         : 'border border-warm-200/20 bg-white/5 text-warm-200/80 hover:bg-white/15'

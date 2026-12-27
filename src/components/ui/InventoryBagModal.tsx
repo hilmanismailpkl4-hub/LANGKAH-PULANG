@@ -370,6 +370,8 @@ export const InventoryBagModal: React.FC = () => {
     }
     if (Math.hypot(px - -20, pz - 20.5) < 16) activeSoundTags.push('Uap Espresso Kedai Bima');
     if (Math.hypot(px - -77.5, pz - -51.5) < 20) activeSoundTags.push('Desir Rimba Bambu Utara');
+    if (Math.hypot(px - 33.5, pz - -53.5) < 18) activeSoundTags.push('Angklung & Kolam Pelataran Utara');
+    if (Math.hypot(px - 28.5, pz - 81.5) < 16) activeSoundTags.push('Kolam Nila & Hidroponik RT 04');
     if (Math.hypot(px - 79.5, pz - 35.5) < 18) activeSoundTags.push('Dekut Merpati Taman Lokomotif');
     if (Math.hypot(px - 94.3, pz - playerRuntime.trainZ) < 44) activeSoundTags.push('Dengung Kereta Komuter');
     if (px < -56 || (pz > 46 && px > -36 && px < 46)) activeSoundTags.push('Suasana Alam & Lingkungan');
@@ -478,6 +480,7 @@ export const InventoryBagModal: React.FC = () => {
                         key={item.id}
                         type="button"
                         onClick={() => {
+                          voiceManager.stop();
                           sfxEngine.play('interact');
                           setSelectedId(item.id);
                         }}
@@ -577,6 +580,7 @@ export const InventoryBagModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
+                            voiceManager.stop();
                             setBagOpen(false);
                             startDialogue('flashback_kaset_bapak_1997');
                           }}
@@ -591,6 +595,7 @@ export const InventoryBagModal: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
+                            voiceManager.stop();
                             setBagOpen(false);
                             startDialogue('flashback_kaset_bapak_1997');
                           }}

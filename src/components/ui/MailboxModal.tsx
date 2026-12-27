@@ -51,7 +51,10 @@ export const MailboxModal: React.FC = () => {
   }, [isOpen, selectedId, markMailRead]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      voiceManager.stop();
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         e.preventDefault();
@@ -236,7 +239,9 @@ export const MailboxModal: React.FC = () => {
                   {/* Prangko Pos Bergaya Indonesia */}
                   <div
                     style={{ borderColor: activeLetter.stampColor }}
-                    className="hidden shrink-0 flex-col items-center justify-center rounded border-2 border-dashed bg-white/85 px-2.5 py-2 text-center shadow-sm sm:flex"
+                    className={`shrink-0 flex-col items-center justify-center rounded border-2 border-dashed bg-white/85 text-center shadow-sm flex ${
+                      compact ? 'px-2 py-1' : 'px-2.5 py-2'
+                    }`}
                   >
                     <span
                       style={{ backgroundColor: activeLetter.stampColor }}
@@ -251,23 +256,35 @@ export const MailboxModal: React.FC = () => {
                 </div>
 
                 {/* Isi Surat */}
-                <p className="font-serif text-sm font-semibold text-[#2d241c]">
+                <p className={`font-serif font-semibold text-[#2d241c] ${compact ? 'text-xs' : 'text-sm'}`}>
                   {activeLetter.greeting}
                 </p>
 
-                <div className="mt-3 space-y-3 font-serif text-[14.5px] leading-relaxed text-[#322921]">
+                <div
+                  className={`font-serif leading-relaxed text-[#322921] ${
+                    compact ? 'mt-2 space-y-2 text-xs' : 'mt-3 space-y-3 text-[14.5px]'
+                  }`}
+                >
                   {activeLetter.paragraphs.map((para, idx) => (
                     <p key={idx}>{para}</p>
                   ))}
                 </div>
 
-                <p className="mt-5 whitespace-pre-line font-serif text-sm font-semibold italic text-[#3b2f24]">
+                <p
+                  className={`whitespace-pre-line font-serif font-semibold italic text-[#3b2f24] ${
+                    compact ? 'mt-3 text-xs' : 'mt-5 text-sm'
+                  }`}
+                >
                   {activeLetter.signOff}
                 </p>
               </div>
 
               {/* Catatan Batin Damar */}
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#cbbba0] bg-[#e6dbc7]/80 px-4 py-3 text-xs leading-relaxed text-[#463a2e]">
+              <div
+                className={`flex items-start gap-2.5 rounded-xl border border-[#cbbba0] bg-[#e6dbc7]/80 leading-relaxed text-[#463a2e] ${
+                  compact ? 'mt-2.5 px-3 py-2 text-[11px]' : 'mt-4 px-4 py-3 text-xs'
+                }`}
+              >
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#9c5a24]" />
                 <p className="italic">"{activeLetter.damarReflection}"</p>
               </div>

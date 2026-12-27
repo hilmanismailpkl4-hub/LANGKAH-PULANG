@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { BookmarkPlus, Newspaper, X } from 'lucide-react';
+import { BookmarkPlus, Newspaper, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
+import { voiceManager } from '../../audio/voiceManager';
 import { STATION_NEWS_ARTICLES, STATION_NEWS_EDITION } from '../../data/stationNewsData';
 import { useGameStore } from '../../store/useGameStore';
 import { useMobileViewport } from '../../utils/mobileUtils';
@@ -26,12 +27,18 @@ export const NewsstandModal: React.FC = () => {
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
   const [selectedId, setSelectedId] = useState(STATION_NEWS_ARTICLES[0].id);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return voiceManager.onSpeakingChange(setIsSpeaking);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         e.preventDefault();
+        voiceManager.stop();
         setOpen(false);
       }
     };
@@ -131,10 +138,11 @@ export const NewsstandModal: React.FC = () => {
                       key={art.id}
                       type="button"
                       onClick={() => {
+                        voiceManager.stop();
                         sfxEngine.play('page');
                         setSelectedId(art.id);
                       }}
-                      className={`w-full rounded-xl border p-3 text-left transition ${
+                      className={`w-full rounded-xl border text-left transition ${compact ? 'p-2.5' : 'p-3'} ${
                         selected
                           ? 'border-[#1b4332] bg-[#faf6ec] shadow-sm'
                           : 'border-[#c8bc9e]/60 bg-[#f6efe1]/60 hover:bg-[#faf6ec]'
@@ -158,14 +166,34 @@ export const NewsstandModal: React.FC = () => {
                 <span className="inline-block rounded bg-[#1b4332] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#fefae0]">
                   {activeArticle.section}
                 </span>
-                <button
-                  type="button"
-                  onClick={handleClipArticle}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#1b4332]/35 bg-[#1b4332]/10 px-3 py-1 text-[11px] font-semibold text-[#1b4332] transition hover:bg-[#1b4332] hover:text-[#fefae0]"
-                >
-                  <BookmarkPlus className="h-3.5 w-3.5" />
-                  <span>{isClipped ? 'Sudah Dikliping' : 'Simpan Kliping ke Jurnal'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isSpeaking) {
+                        voiceManager.stop();
+                      } else {
+                        voiceManager.speak(
+                          `news_${activeArticle.id}`,
+                          'narator',
+                          `${activeArticle.headline}. ${activeArticle.summary} ${activeArticle.paragraphs.join(' ')}`,
+                        );
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#1b4332]/35 bg-[#1b4332]/10 px-3 py-1 text-[11px] font-semibold text-[#1b4332] transition hover:bg-[#1b4332] hover:text-[#fefae0]"
+                  >
+                    {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                    <span>{isSpeaking ? 'Hentikan' : 'Dengarkan'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClipArticle}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#1b4332]/35 bg-[#1b4332]/10 px-3 py-1 text-[11px] font-semibold text-[#1b4332] transition hover:bg-[#1b4332] hover:text-[#fefae0]"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    <span>{isClipped ? 'Sudah Dikliping' : 'Simpan Kliping ke Jurnal'}</span>
+                  </button>
+                </div>
               </div>
               <h3 className={`mt-2 font-serif font-bold leading-snug text-[#1a1510] ${compact ? 'text-lg' : 'text-2xl'}`}>
                 {activeArticle.headline}

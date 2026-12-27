@@ -24,7 +24,10 @@ export const LittleLibraryModal: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      voiceManager.stop();
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         e.preventDefault();
@@ -133,7 +136,9 @@ export const LittleLibraryModal: React.FC = () => {
                       sfxEngine.play('page');
                       setSelectedId(item.id);
                     }}
-                    className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition ${
+                    className={`flex w-full items-start rounded-xl border text-left transition ${
+                      compact ? 'gap-2.5 p-2.5' : 'gap-3 p-3.5'
+                    } ${
                       active
                         ? 'border-warm-300/60 bg-warm-400/15'
                         : 'border-warm-100/10 bg-dusk-950/60 hover:border-warm-200/30'
