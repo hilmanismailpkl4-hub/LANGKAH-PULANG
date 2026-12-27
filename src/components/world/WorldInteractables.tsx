@@ -6410,6 +6410,70 @@ export const WorldInteractables: React.FC = () => {
       2.35,
     );
 
+    // === SAUNG GERABAH TERAKOTA & MEJA PUTAR TANAH LIAT UJUNG TENGGARA ===
+    consider(
+      {
+        id: 'sit_se_pottery_pavilion',
+        kind: 'story_object',
+        label: 'Duduk Santai di Bangku Jati Saung Gerabah',
+        sublabel: 'Saung Gerabah & Kendi Senja · Atap Terakota Teduh',
+        position: [61.65, 0.12, 76.8],
+        onInteract: () => {
+          sfxEngine.play('interact');
+          playerRuntime.sitState = {
+            active: true,
+            label: 'Bangku Saung Gerabah Tenggara',
+            seatPos: [61.08, 0.28, 76.8],
+            lookAt: [64.6, 1.25, 76.8],
+            standPos: [61.95, 0.12, 76.8],
+            seatYaw: Math.PI / 2,
+          };
+          store.setSitting(true);
+          if (store.isFamilyWalkActive) {
+            store.playFamilyBanter(EVENT_FAMILY_BANTERS.activity_bench, 'fw_se_pottery_bench');
+          }
+          store.showToast(
+            'Duduk berteduh di Saung Gerabah sambil mencium aroma tanah liat terakota... (WASD/E berdiri)',
+          );
+        },
+      },
+      2.35,
+    );
+
+    consider(
+      {
+        id: 'activity_se_pottery_wheel',
+        kind: 'story_object',
+        label: 'Putar Roda Gerabah Tanah Liat & Cek Kendi Terakota',
+        sublabel: 'Saung Gerabah & Kendi Senja · Kerajinan Warga Tenggara',
+        position: [63.25, 0.12, 76.6],
+        onInteract: () => {
+          sfxEngine.playPotteryWheelSpin();
+          playerRuntime.sePotterySpinTimer = 4.6;
+          if (!store.flags.includes('visited_se_pottery_pavilion')) {
+            store.applyEffect({
+              kejujuranDiri: 1,
+              kehadiranKeluarga: 1,
+              setFlags: ['visited_se_pottery_pavilion'],
+              journalEntry: {
+                id: 'je_se_pottery_pavilion',
+                title: 'Roda Tanah Liat & Kendi Air di Ujung Tenggara',
+                body: 'Di ujung selatan Jl. Stasiun Timur berdiri saung kayu kecil tempat warga membentuk kendi air dan pot terakota. Saat roda kayu diputar, tanah liat basah hanya mau tegak kalau dijaga lembut tepat di poros tengahnya—kalau ditekan tergesa, ia justru miring.',
+                chapter: store.chapter,
+              },
+            });
+          }
+          const lines = [
+            'Srrrt—ting! Roda kayu meja gerabah berputar halus membentuk leher guci tanah liat basah yang mengkilap.',
+            'Empat kendi air terakota tersusun rapi di rak jati—menjaga air minum tetap sejuk alami tanpa listrik.',
+            'Catatan Pengrajin Warga: "Tanah liat tidak bisa dibentuk dengan tergesa; cukup jaga kedua tangan tetap tenang di titik tengah."',
+          ];
+          store.showToast(lines[Math.floor(Date.now() / 1000) % lines.length]);
+        },
+      },
+      2.35,
+    );
+
     // === CERITA MENDALAM PAK DARMAN: JADWAL KERETA JUMAT 17.40 & JAM SAKU BU RATNA (1998) ===
     consider(
       {
@@ -7792,6 +7856,10 @@ export const WorldInteractables: React.FC = () => {
       <mesh position={[35.2, 1.62, -54.6]}>
         <sphereGeometry args={[0.072, 10, 10]} />
         <meshBasicMaterial color={flags.includes('visited_north_courtyard_angklung') ? '#86efac' : '#fbbf24'} />
+      </mesh>
+      <mesh position={[63.95, 1.08, 76.8]}>
+        <sphereGeometry args={[0.072, 10, 10]} />
+        <meshBasicMaterial color={flags.includes('visited_se_pottery_pavilion') ? '#86efac' : '#fb923c'} />
       </mesh>
       {mainStepId === 'ch2_2_hujan_jembatan' && (
         <mesh position={[-48, 0.32, 0.5]} rotation={[-Math.PI / 2, 0, 0]}>

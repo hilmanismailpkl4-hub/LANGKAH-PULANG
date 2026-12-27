@@ -1901,6 +1901,36 @@ class SfxEngine {
   }
 
   /**
+   * Desir roda kayu meja putar gerabah + denting lembut tanah liat terakota.
+   */
+  public playPotteryWheelSpin() {
+    if (this.volume <= 0.01) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const v = this.volume;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(340, now);
+    filter.frequency.linearRampToValueAtTime(520, now + 0.35);
+    filter.frequency.linearRampToValueAtTime(280, now + 1.05);
+    filter.Q.value = 2.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0008, now);
+    g.gain.linearRampToValueAtTime(0.055 * v, now + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 1.1);
+    src.connect(filter).connect(g).connect(ctx.destination);
+    src.start(now, 0.1, 1.15);
+
+    // Denting halus keramik terakota hangat
+    this.softTone(ctx, 698.46, now + 0.18, 0.36, 0.042 * v, 'sine');
+    this.softTone(ctx, 880.0, now + 0.34, 0.44, 0.036 * v, 'sine');
+  }
+
+  /**
    * Dentang lonceng perunggu peron tua Stasiun Senja 1928 ("TANG—TANG!").
    */
   public playBrassStationBell() {

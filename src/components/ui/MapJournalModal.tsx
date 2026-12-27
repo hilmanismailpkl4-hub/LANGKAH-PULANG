@@ -1016,6 +1016,28 @@ export const MapJournalModal: React.FC = () => {
                                 </g>
                               );
                             })()}
+                            {(() => {
+                              const pp = toSvg(62.5, 77.0);
+                              return (
+                                <g
+                                  transform={`translate(${pp.sx}, ${pp.sy})`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    sfxEngine.play('interact');
+                                    setCustomWaypoint({
+                                      label: 'Saung Gerabah & Kendi Tenggara',
+                                      position: [62.5, 0.12, 75.4],
+                                    });
+                                  }}
+                                >
+                                  <rect x="-5" y="-5" width="10" height="10" rx="2" fill="#b45338" stroke="#fed7aa" strokeWidth="1" />
+                                  <circle r="2" fill="#fde68a" />
+                                  <text y="13" fill="rgba(254,215,170,0.9)" fontSize="6.5" textAnchor="middle">
+                                    Saung Gerabah
+                                  </text>
+                                </g>
+                              );
+                            })()}
                           </>
                         );
                       })()}

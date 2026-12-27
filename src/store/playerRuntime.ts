@@ -172,6 +172,7 @@ export const playerRuntime = {
   koiFeedTimer: 0,
   melatiFishFeedTimer: 0,
   northAngklungTimer: 0,
+  sePotterySpinTimer: 0,
   koiFeedPoint: [-73.2, -24.6] as [number, number],
   pigeonFeedTimer: 0,
   pigeonFeedPoint: [-81.5, 12.2] as [number, number],

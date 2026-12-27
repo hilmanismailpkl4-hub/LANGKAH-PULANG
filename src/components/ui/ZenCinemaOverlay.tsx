@@ -58,6 +58,8 @@ const SOUTH_MELATI_HYDRO_ZEN_LINE =
   'Di halaman belakang kompleks yang hening, gemericik kolam warga dan barisan sayur hijau mengingatkan bahwa ketenteraman dirawat sedikit demi sedikit setiap hari.';
 const NORTH_COURTYARD_ANGKLUNG_ZEN_LINE =
   'Di belakang gedung kerja yang sibuk, lima tabung bambu angklung dan kolam teratai berbisik bahwa harmoni hanya lahir ketika ada ruang kosong di dalamnya.';
+const SE_POTTERY_ZEN_LINE =
+  'Di atas roda gerabah yang berputar tenang, tanah liat basah mengajarkan bahwa bentuk yang indah lahir dari kesabaran menjaga titik tengah—bukan dari tekanan yang tergesa.';
 
 const NEXT_AUTO_TIME: Record<TimeOfDay, TimeOfDay> = {
   morning: 'rain_dusk',
@@ -134,6 +136,7 @@ export const ZenCinemaOverlay: React.FC = () => {
   const inEastMelatiGazebo = px > 40 && px < 60 && pz > 70;
   const inSouthMelatiHydro = px > 21 && px <= 36 && pz > 77;
   const inNorthCourtyardAngklung = px > 25 && px < 42 && pz < -48;
+  const inSePotteryPavilion = px > 56 && px <= 71 && pz > 71;
   const inSeTrainLookout = px > 72 && pz > 55;
   const inNeSundialGarden = px > 74 && pz < -34;
   const inHeritageSquare = !inSeTrainLookout && px > 73 && pz > 30;
@@ -146,7 +149,9 @@ export const ZenCinemaOverlay: React.FC = () => {
         ? 'Kolam Nila & Kebun Hidroponik RT 04'
         : inNorthCourtyardAngklung
           ? 'Taman Harmoni & Angklung Pelataran Utara'
-          : inSeTrainLookout
+          : inSePotteryPavilion
+            ? 'Saung Gerabah & Kendi Tenggara'
+            : inSeTrainLookout
         ? 'Gardu Pandang Kereta & Anggrek Tenggara'
         : inSwBougainvillea
           ? 'Pergola Bougenville Taman Kota'
@@ -175,7 +180,9 @@ export const ZenCinemaOverlay: React.FC = () => {
         ? SOUTH_MELATI_HYDRO_ZEN_LINE
         : inNorthCourtyardAngklung
           ? NORTH_COURTYARD_ANGKLUNG_ZEN_LINE
-          : inSeTrainLookout
+          : inSePotteryPavilion
+            ? SE_POTTERY_ZEN_LINE
+            : inSeTrainLookout
         ? SE_TRAIN_LOOKOUT_ZEN_LINE
         : inSwBougainvillea
           ? SW_BOUGAINVILLEA_ZEN_LINE

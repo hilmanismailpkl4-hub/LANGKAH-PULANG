@@ -206,6 +206,16 @@ export const SPOT_FAMILY_BANTERS: SpotBanterEntry[] = [
     ],
   },
   {
+    id: 'fw_spot_se_pottery_pavilion',
+    x: 62.5,
+    z: 77.0,
+    radius: 9.0,
+    lines: [
+      { speaker: 'kira', text: 'Waaah!! Ayah! Bunda! Di saung genteng merah ini ada meja bulat buat muter tanah liat basah sama teko kendi cokelat yang lucu-lucu!!' },
+      { speaker: 'nadia', text: 'Wangi tanah liat terakotanya nenangin banget ya, Mas... jadi ingat air minum dari kendi tanah liat di meja makan almarhumah Nenek yang selalu adem tanpa es.' },
+    ],
+  },
+  {
     id: 'fw_spot_coconut_stall',
     x: -83.5,
     z: -9.8,

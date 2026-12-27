@@ -35,7 +35,7 @@ function resolveShortActionVerb(label?: string): string {
   if (low.includes('pesan') || low.includes('jajan') || low.includes('masak') || low.includes('seduh')) return 'Pesan';
   if (low.includes('baca') || low.includes('lihat surat')) return 'Baca';
   if (low.includes('buka') || low.includes('masuk')) return 'Buka';
-  if (low.includes('main') || low.includes('petik') || low.includes('pancing') || low.includes('goyang') || low.includes('angklung') || low.includes('saron')) return 'Main';
+  if (low.includes('main') || low.includes('petik') || low.includes('pancing') || low.includes('goyang') || low.includes('angklung') || low.includes('saron') || low.includes('putar roda')) return 'Main';
   if (low.includes('tabur') || low.includes('pakan') || low.includes('beri ')) return 'Beri';
   if (low.includes('siram') || low.includes('rawat') || low.includes('semai')) return 'Rawat';
   if (low.includes('teropong') || low.includes('intip')) return 'Lihat';

@@ -62,6 +62,7 @@ import { RooftopLakeAndRtBoard } from './RooftopLakeAndRtBoard';
 import { ScooterEntity } from './ScooterEntity';
 import { SerabiHistoryAndButterflyGarden } from './SerabiHistoryAndButterflyGarden';
 import { SoutheastHeritageSquareAndRuko } from './SoutheastHeritageSquareAndRuko';
+import { SoutheastPotteryPavilion } from './SoutheastPotteryPavilion';
 import { SoutheastTrainLookoutGarden } from './SoutheastTrainLookoutGarden';
 import { SouthMelatiHydroponicPond } from './SouthMelatiHydroponicPond';
 import { SouthRiverbankDeck } from './SouthRiverbankDeck';
@@ -142,6 +143,7 @@ const DISTRICT_DETAIL_COMPONENTS: React.ComponentType<DistrictDetailProps>[] = [
   NorthwestWindChimeGazebo,
   SouthMelatiHydroponicPond,
   NorthCourtyardAngklungPark,
+  SoutheastPotteryPavilion,
 ];
 
 const INITIAL_DETAIL_COUNT = 8;

@@ -326,6 +326,7 @@ export function isPositionSheltered(x: number, y: number, z: number): boolean {
   if (x >= -102.3 && x <= -98.7 && z >= -56.3 && z <= -52.7) return true;
   if (x >= 25.4 && x <= 28.4 && z >= 78.8 && z <= 80.8) return true;
   if (x >= 30.2 && x <= 36.8 && z >= -56.1 && z <= -51.1) return true;
+  if (x >= 59.7 && x <= 65.3 && z >= 74.7 && z <= 79.3) return true;
   return false;
 }
 
@@ -348,6 +349,7 @@ export function getSurfaceAtPosition(x: number, y: number, z: number): SurfaceTy
   if (x >= 76.7 && x <= 80.3 && z >= 60.4 && z <= 63.6) return 'wood';
   if (x >= -99.3 && x <= -95.7 && z >= 60.9 && z <= 64.1) return 'wood';
   if (x >= -102.2 && x <= -98.8 && z >= -56.2 && z <= -52.8) return 'wood';
+  if (x >= 59.9 && x <= 65.1 && z >= 74.9 && z <= 79.1) return 'wood';
   if (x < -58 && !(z > -7 && z < 7)) return 'grass';
   if (z > 53 && x > -34 && x < 48 && !(x >= -27 && x <= -13 && z >= 62 && z <= 74)) {
     if (Math.abs(x - -20) > 2.2) return 'grass';
@@ -749,6 +751,9 @@ export const GROUND_COLLIDERS: ColliderBox[] = [
   { id: 'north_courtyard_bench', minX: 31.05, maxX: 33.15, minZ: -55.45, maxZ: -54.75 },
   { id: 'north_courtyard_angklung', minX: 34.45, maxX: 35.95, minZ: -54.95, maxZ: -54.25 },
   { id: 'north_courtyard_lotus_pool', minX: 27.38, maxX: 29.82, minZ: -54.82, maxZ: -52.18 },
+  { id: 'se_pottery_shelf', minX: 60.95, maxX: 64.05, minZ: 78.22, maxZ: 78.88 },
+  { id: 'se_pottery_wheel', minX: 63.38, maxX: 64.52, minZ: 76.25, maxZ: 77.35 },
+  { id: 'se_pottery_bench', minX: 60.72, maxX: 61.38, minZ: 75.85, maxZ: 77.75 },
 ];
 
 /**
@@ -994,6 +999,12 @@ export const STATIC_CIRCLE_COLLIDERS: { x: number; z: number; r: number }[] = [
   { x: 36.5, z: -55.8, r: 0.2 },
   { x: 30.5, z: -51.4, r: 0.2 },
   { x: 36.5, z: -51.4, r: 0.2 },
+  { x: 60.2, z: 75.2, r: 0.2 },
+  { x: 64.8, z: 75.2, r: 0.2 },
+  { x: 60.2, z: 78.8, r: 0.2 },
+  { x: 64.8, z: 78.8, r: 0.2 },
+  { x: 59.65, z: 74.55, r: 0.34 },
+  { x: 65.35, z: 74.55, r: 0.34 },
   ...([
     [-39.75, 9.5], [-39.75, 19.5], [-39.75, 29.5], [-39.75, 39.5],
     [-39.75, -9.5], [-39.75, -19.5], [-39.75, -29.5],
@@ -1202,6 +1213,8 @@ export function resolvePlayerMovement(
     ry = 0.16;
   } else if (rx >= 29.6 && rx <= 37.4 && rz >= -56.4 && rz <= -50.6) {
     ry = 0.08;
+  } else if (rx >= 59.9 && rx <= 65.1 && rz >= 74.9 && rz <= 79.1) {
+    ry = 0.12;
   }
 
   return [rx, ry, rz];
@@ -1299,6 +1312,8 @@ export function resolveCompanionMovement(
     ry = 0.16;
   } else if (rx >= 29.6 && rx <= 37.4 && rz >= -56.4 && rz <= -50.6) {
     ry = 0.08;
+  } else if (rx >= 59.9 && rx <= 65.1 && rz >= 74.9 && rz <= 79.1) {
+    ry = 0.12;
   }
 
   return [rx, ry, rz];
