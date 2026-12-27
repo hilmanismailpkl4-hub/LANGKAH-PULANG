@@ -345,6 +345,7 @@
         function closeLoaderNow() {
           if (finished || !loaderEl) return;
           finished = true;
+          window.__lpBootPct = 100;
           if (fillEl) fillEl.style.width = '100%';
           if (pctEl) pctEl.textContent = '100%';
           if (sizeEl) sizeEl.textContent = fmtSize(buildTotalBytes) + ' / ' + fmtSize(buildTotalBytes);
@@ -390,6 +391,7 @@
           var rounded = Math.round(cur);
           if (rounded !== lastInt) {
             lastInt = rounded;
+            window.__lpBootPct = rounded;
             var loadedB = rounded >= 100 ? buildTotalBytes : Math.round((rounded / 100) * buildTotalBytes);
             if (fillEl) fillEl.style.width = rounded + '%';
             if (pctEl) pctEl.textContent = rounded + '%';

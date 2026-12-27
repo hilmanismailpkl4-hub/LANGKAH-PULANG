@@ -13,7 +13,7 @@
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
-    touch-action: none;
+    touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
@@ -32,7 +32,8 @@
 }
 
 .subtle-scroll {
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 

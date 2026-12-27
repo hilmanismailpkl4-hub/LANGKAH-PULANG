@@ -91,14 +91,24 @@ export function App() {
         void st.saveCurrentGame(true);
       }
     };
+    // Cegah menu konteks bawaan browser Android muncul saat jempol menahan pedal GAS/REM atau Joystick > 500ms
+    const handleContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+      e.preventDefault();
+    };
 
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('blur', handleBlur);
     window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('contextmenu', handleContextMenu);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('blur', handleBlur);
       window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('contextmenu', handleContextMenu);
     };
   }, []);
 

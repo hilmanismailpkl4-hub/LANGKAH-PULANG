@@ -222,7 +222,7 @@ export const GameCanvas: React.FC = () => {
   const detailCount = useProgressiveDetailCount(isMobile);
 
   return (
-    <div className="fixed inset-0 w-full h-full select-none">
+    <div className="fixed inset-0 w-full h-full select-none touch-none">
       <div
         className="w-full h-full transition-[filter] duration-200"
         style={activeFilter && activeFilter.cssFilter !== 'none' ? { filter: activeFilter.cssFilter } : undefined}

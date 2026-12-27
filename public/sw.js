@@ -4,7 +4,7 @@
  * - index.html selalu Network-First agar update terbaru langsung aktif otomatis, namun tetap bisa dibuka offline.
  * - Aset ter-hash (/assets/*) & ikon manifest disimpan cepat dengan batas otomatis (maks 42 entri) agar hemat memori HP.
  */
-const RUNTIME_CACHE = 'langkah-pulang-live-v2';
+const RUNTIME_CACHE = 'langkah-pulang-live-v3';
 const STATIC_SHELL = ['/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -70,19 +70,24 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
-        return fetch(req).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches
-              .open(RUNTIME_CACHE)
-              .then(async (c) => {
-                await c.put(req, copy);
-                await trimCache(c, 42);
-              })
-              .catch(() => {});
-          }
-          return res;
-        });
+        return fetch(req)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches
+                .open(RUNTIME_CACHE)
+                .then(async (c) => {
+                  await c.put(req, copy);
+                  await trimCache(c, 56);
+                })
+                .catch(() => {});
+            }
+            return res;
+          })
+          .catch(async () => {
+            const fallback = await caches.match(req);
+            return fallback || new Response('', { status: 504, statusText: 'Offline' });
+          });
       }),
     );
   }
