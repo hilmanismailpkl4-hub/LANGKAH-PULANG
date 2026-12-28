@@ -995,6 +995,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set((s) => ({
         readMailIds: s.readMailIds.includes(mailId) ? s.readMailIds : [...s.readMailIds, mailId],
       }));
+      void get().saveCurrentGame(true);
     },
 
     waterHomeGarden: () => {
@@ -1644,6 +1645,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({ damarOutfitId: outfitId });
       get().showToast(`Damar berganti mengenakan: ${outfit.name}`);
       get().playFamilyBanter([{ speaker: 'nadia', text: outfit.nadiaComment }], `fw_outfit_${outfitId}`);
+      void get().saveCurrentGame(true);
     },
 
     setNadiaOutfit: (outfitId) => {
@@ -1653,6 +1655,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({ nadiaOutfitId: outfitId });
       get().showToast(`Nadia berganti mengenakan: ${outfit.name}`);
       get().playFamilyBanter([{ speaker: 'nadia', text: outfit.reactionLine }], `fw_nadia_outfit_${outfitId}`);
+      void get().saveCurrentGame(true);
     },
 
     setKiraOutfit: (outfitId) => {
@@ -1662,6 +1665,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({ kiraOutfitId: outfitId });
       get().showToast(`Kira berganti mengenakan: ${outfit.name}`);
       get().playFamilyBanter([{ speaker: 'kira', text: outfit.reactionLine }], `fw_kira_outfit_${outfitId}`);
+      void get().saveCurrentGame(true);
     },
 
     cycleLivingRoomTv: () => {
@@ -1774,6 +1778,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({ paperBoatsLaunched: prev + 1 });
       if (prev === 0) {
         get().applyEffect({ kehadiranKeluarga: 1, setFlags: ['launched_paper_boat'] });
+      } else {
+        void get().saveCurrentGame(true);
       }
     },
 
@@ -1937,9 +1943,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         isTelescopeOpen: false,
         telescopeTargetIdx: 0,
         isRtBoardOpen: false,
+        damarOutfitId: 'office',
+        nadiaOutfitId: 'terracotta',
+        kiraOutfitId: 'sunshine',
         melatiProjectorReel: 1,
         melatiProjectorManualOn: false,
         kiraBalloonColor: null,
+        catFed: false,
+        paperBoatsLaunched: 0,
         readMailIds: [],
         gardenWatered: false,
         vinylPlaying: false,
@@ -2058,10 +2069,29 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         isTelescopeOpen: false,
         telescopeTargetIdx: 0,
         isRtBoardOpen: false,
+        damarOutfitId:
+          slot.damarOutfitId && slot.damarOutfitId in DAMAR_OUTFIT_BY_ID
+            ? (slot.damarOutfitId as DamarOutfitId)
+            : 'office',
+        nadiaOutfitId:
+          slot.nadiaOutfitId && slot.nadiaOutfitId in NADIA_OUTFIT_BY_ID
+            ? (slot.nadiaOutfitId as NadiaOutfitId)
+            : 'terracotta',
+        kiraOutfitId:
+          slot.kiraOutfitId && slot.kiraOutfitId in KIRA_OUTFIT_BY_ID
+            ? (slot.kiraOutfitId as KiraOutfitId)
+            : 'sunshine',
         melatiProjectorReel: 1,
         melatiProjectorManualOn: false,
         kiraBalloonColor: safeFlags.includes('bought_balloon_kira') ? '#f43f5e' : null,
-        readMailIds: safeFlags.includes('checked_home_mailbox') ? ['mail_ibu_bandung'] : [],
+        catFed: typeof slot.catFed === 'boolean' ? slot.catFed : safeFlags.includes('fed_cat_sore'),
+        paperBoatsLaunched: Number(slot.paperBoatsLaunched) || 0,
+        readMailIds:
+          Array.isArray(slot.readMailIds) && slot.readMailIds.length > 0
+            ? [...slot.readMailIds]
+            : safeFlags.includes('checked_home_mailbox')
+              ? ['mail_ibu_bandung']
+              : [],
         gardenWatered: safeFlags.includes('watered_nadia_garden'),
         vinylPlaying: false,
         vinylTrackIdx: 0,
@@ -2109,15 +2139,42 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         playerPhotos: s.playerPhotos.slice(0, 10),
         fridgeNotes: [...s.fridgeNotes],
         stepCount: s.stepCount,
+        damarOutfitId: s.damarOutfitId,
+        nadiaOutfitId: s.nadiaOutfitId,
+        kiraOutfitId: s.kiraOutfitId,
+        readMailIds: [...s.readMailIds],
+        catFed: s.catFed,
+        paperBoatsLaunched: s.paperBoatsLaunched,
       };
 
       const res = await saveSlotData(payload);
+      const statusLabel = res.cloudSynced && res.localOk
+        ? 'Tersimpan ke perangkat & awan'
+        : res.cloudSynced
+          ? 'Tersimpan ke awan (memori lokal penuh)'
+          : res.localOk
+            ? res.trimmedPhotos
+              ? 'Tersimpan di perangkat (galeri lama dirapikan)'
+              : 'Tersimpan di perangkat'
+            : 'Penyimpanan penuh — unduh cadangan .JSON';
+
       set((state) => ({
-        slots: { ...state.slots, [payload.slotId]: payload },
-        lastSaveStatus: res.cloudSynced ? 'Tersimpan ke perangkat & awan' : 'Tersimpan di perangkat',
+        slots: { ...state.slots, [payload.slotId]: res.persistedSlot },
+        ...(res.trimmedPhotos && Array.isArray(res.persistedSlot.playerPhotos)
+          ? { playerPhotos: res.persistedSlot.playerPhotos }
+          : {}),
+        lastSaveStatus: statusLabel,
       }));
-      if (!silent) {
-        get().showToast(res.cloudSynced ? 'Progres tersimpan (Lokal & Cloud).' : 'Progres tersimpan di perangkat.');
+      if (!res.localOk && !res.cloudSynced) {
+        get().showToast('Memori browser penuh — buka Pengaturan lalu Unduh Cadangan (.JSON) agar progres aman!');
+      } else if (!silent) {
+        get().showToast(
+          res.cloudSynced && res.localOk
+            ? 'Progres tersimpan (Lokal & Cloud).'
+            : res.cloudSynced
+              ? 'Progres tersimpan ke Cloud.'
+              : 'Progres tersimpan di perangkat.',
+        );
       }
     },
 

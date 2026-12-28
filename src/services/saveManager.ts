@@ -152,11 +152,112 @@ export function loadLocalSettings(): GameSettings {
   }
 }
 
-export function saveLocalSettings(settings: GameSettings): void {
+export function loadLocalSlots(): Record<string, SaveSlotData> {
   try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    const raw = localStorage.getItem(SLOTS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? parsed : {};
   } catch {
-    // Abaikan kuota storage penuh
+    return {};
+  }
+}
+
+/**
+ * Menulis seluruh slot ke `localStorage` dengan pengaman kuota otomatis (`QuotaExceededError`).
+ * Bila total base64 `playerPhotos` lintas 3 slot melebihi batas ~5 MB browser / Android WebView,
+ * foto tertua dirampingkan bertahap (slot tidak aktif lebih dulu, baru slot aktif) agar progres cerita,
+ * jurnal, pilihan dialog, dan misi sampingan TIDAK PERNAH gagal tersimpan!
+ */
+function writeSlotsWithQuotaFallback(
+  slotsMap: Record<string, SaveSlotData>,
+  prioritySlotId?: string,
+): {
+  ok: boolean;
+  trimmedPhotos: boolean;
+  slots: Record<string, SaveSlotData>;
+} {
+  try {
+    localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(slotsMap));
+    return { ok: true, trimmedPhotos: false, slots: slotsMap };
+  } catch {
+    // Lanjut ke pemangkasan foto bertahap
+  }
+
+  const working: Record<string, SaveSlotData> = {};
+  for (const [sid, data] of Object.entries(slotsMap)) {
+    if (data && typeof data === 'object') {
+      working[sid] = {
+        ...data,
+        playerPhotos: Array.isArray(data.playerPhotos) ? [...data.playerPhotos] : undefined,
+      };
+    }
+  }
+
+  // Tahap 1: Rampingkan foto pada slot lain (non-aktif) terlebih dahulu: 4 -> 2 -> 0
+  const inactiveCaps = [4, 2, 0];
+  for (const cap of inactiveCaps) {
+    let changed = false;
+    for (const [sid, data] of Object.entries(working)) {
+      if (prioritySlotId && sid === prioritySlotId) continue;
+      if (data.playerPhotos && data.playerPhotos.length > cap) {
+        data.playerPhotos = cap > 0 ? data.playerPhotos.slice(0, cap) : [];
+        changed = true;
+      }
+    }
+    if (changed) {
+      try {
+        localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(working));
+        return { ok: true, trimmedPhotos: true, slots: working };
+      } catch {
+        // Coba batas berikutnya
+      }
+    }
+  }
+
+  // Tahap 2: Bila masih penuh, rampingkan foto tertua pada slot aktif secara bertahap: 6 -> 4 -> 2 -> 0
+  if (prioritySlotId && working[prioritySlotId]) {
+    const activeCaps = [6, 4, 2, 0];
+    for (const cap of activeCaps) {
+      const cur = working[prioritySlotId];
+      if (cur.playerPhotos && cur.playerPhotos.length > cap) {
+        cur.playerPhotos = cap > 0 ? cur.playerPhotos.slice(0, cap) : [];
+        try {
+          localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(working));
+          return { ok: true, trimmedPhotos: true, slots: working };
+        } catch {
+          // Coba batas berikutnya
+        }
+      }
+    }
+  }
+
+  // Tahap 3: Cadangan terakhir tanpa foto base64 sama sekali demi menyelamatkan 100% progres cerita
+  for (const data of Object.values(working)) {
+    if (data.playerPhotos && data.playerPhotos.length > 0) {
+      data.playerPhotos = [];
+    }
+  }
+  try {
+    localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(working));
+    return { ok: true, trimmedPhotos: true, slots: working };
+  } catch {
+    return { ok: false, trimmedPhotos: false, slots: slotsMap };
+  }
+}
+
+export function saveLocalSettings(settings: GameSettings): void {
+  const payload = JSON.stringify(settings);
+  try {
+    localStorage.setItem(SETTINGS_STORAGE_KEY, payload);
+  } catch {
+    // Bila kuota penuh karena galeri foto, rapikan foto lama lalu simpan ulang pengaturan
+    writeSlotsWithQuotaFallback(loadLocalSlots());
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, payload);
+    } catch {
+      // Abaikan bila mode privat mengunci penuh storage
+    }
   }
 }
 
@@ -175,41 +276,46 @@ export function recordGlobalUnlockedEnding(endingId: EndingId): EndingId[] {
   const existing = loadGlobalUnlockedEndings();
   if (!existing.includes(endingId)) {
     existing.push(endingId);
+    const payload = JSON.stringify(existing);
     try {
-      localStorage.setItem(ENDINGS_STORAGE_KEY, JSON.stringify(existing));
+      localStorage.setItem(ENDINGS_STORAGE_KEY, payload);
     } catch {
-      // Abaikan
+      writeSlotsWithQuotaFallback(loadLocalSlots());
+      try {
+        localStorage.setItem(ENDINGS_STORAGE_KEY, payload);
+      } catch {
+        // Abaikan
+      }
     }
   }
   return existing;
 }
 
-export function loadLocalSlots(): Record<string, SaveSlotData> {
-  try {
-    const raw = localStorage.getItem(SLOTS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-export async function saveSlotData(slot: SaveSlotData): Promise<{ localOk: boolean; cloudSynced: boolean }> {
+export async function saveSlotData(slot: SaveSlotData): Promise<{
+  localOk: boolean;
+  cloudSynced: boolean;
+  trimmedPhotos: boolean;
+  persistedSlot: SaveSlotData;
+}> {
   let localOk = false;
+  let trimmedPhotos = false;
+  let persistedSlot: SaveSlotData = slot;
+
   try {
     const all = loadLocalSlots();
     all[slot.slotId] = slot;
-    localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(all));
-    localOk = true;
+    const writeRes = writeSlotsWithQuotaFallback(all, slot.slotId);
+    localOk = writeRes.ok;
+    trimmedPhotos = writeRes.trimmedPhotos;
+    persistedSlot = writeRes.slots[slot.slotId] ?? slot;
   } catch {
     localOk = false;
   }
 
   // Kirim payload ringkas ke Cloud (tanpa base64 foto lokal agar sinkronisasi awan super-cepat & hemat kuota)
-  const cloudPayload: SaveSlotData = { ...slot, playerPhotos: undefined };
+  const cloudPayload: SaveSlotData = { ...persistedSlot, playerPhotos: undefined };
   const cloudSynced = await pushCloudSave(cloudPayload);
-  return { localOk, cloudSynced };
+  return { localOk, cloudSynced, trimmedPhotos, persistedSlot };
 }
 
 export async function deleteSlotData(slotId: string): Promise<void> {
@@ -245,13 +351,8 @@ export async function syncAndLoadAllSlots(): Promise<Record<string, SaveSlotData
     cloudSlot.unlockedEndings?.forEach((e) => recordGlobalUnlockedEnding(e));
   }
 
-  try {
-    localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(merged));
-  } catch {
-    // Abaikan
-  }
-
-  return merged;
+  const writeRes = writeSlotsWithQuotaFallback(merged);
+  return writeRes.ok ? writeRes.slots : merged;
 }
 
 export function createFreshSaveSlot(slotId: string, journalName: string): SaveSlotData {
@@ -371,7 +472,14 @@ export function importLocalBackupJson(rawText: string): {
       }
     }
 
-    localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(mergedSlots));
+    const writeRes = writeSlotsWithQuotaFallback(mergedSlots);
+    if (!writeRes.ok) {
+      return {
+        ok: false,
+        importedCount: 0,
+        message: 'Penyimpanan lokal penuh—kosongkan sebagian ruang browser lalu coba lagi.',
+      };
+    }
 
     const validEndings: EndingId[] = ['good', 'true', 'bad', 'secret'];
     if (Array.isArray(parsed.unlockedEndings)) {

@@ -254,11 +254,11 @@ export const PhotoModeOverlay: React.FC = () => {
       setShutterFlash(true);
       window.setTimeout(() => setShutterFlash(false), 180);
 
-      // 1. Thumbnail JPEG ringan untuk Galeri HP Damar (sudah menyatu dengan filter & bingkai!)
+      // 1. Thumbnail JPEG ringan & hemat kuota storage untuk Galeri HP Damar (sudah menyatu dengan filter & bingkai!)
       const thumbCanvas = composeFramedPhoto(
         canvas,
-        720,
-        photoFrame === 'polaroid' ? 540 : 405,
+        640,
+        photoFrame === 'polaroid' ? 480 : 360,
         activeFilter,
         photoFrame,
         loc.name,
@@ -269,7 +269,7 @@ export const PhotoModeOverlay: React.FC = () => {
       const filterSuffix = photoFilter !== 'natural' ? ` · ${activeFilter.label}` : '';
       addPlayerPhoto({
         id: `photo_${Date.now()}`,
-        dataUrl: thumbCanvas.toDataURL('image/jpeg', 0.86),
+        dataUrl: thumbCanvas.toDataURL('image/jpeg', 0.76),
         locationName: loc.name,
         timeLabel: `${timeLabel}${filterSuffix}`,
         caption: isFamilyWalkActive

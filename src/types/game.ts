@@ -302,6 +302,12 @@ export interface SaveSlotData {
   playerPhotos?: PlayerPhoto[];
   fridgeNotes?: FridgeNote[];
   stepCount?: number;
+  damarOutfitId?: string;
+  nadiaOutfitId?: string;
+  kiraOutfitId?: string;
+  readMailIds?: string[];
+  catFed?: boolean;
+  paperBoatsLaunched?: number;
 }
 
 export interface GameSettings {
