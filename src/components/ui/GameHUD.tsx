@@ -118,6 +118,7 @@ export const GameHUD: React.FC = () => {
   const rideOjekToLocation = useGameStore((s) => s.rideOjekToLocation);
   const showWaypoint = useGameStore((s) => s.settings.showWaypoint);
   const showMinimap = useGameStore((s) => s.settings.showMinimap);
+  const largeText = useGameStore((s) => s.settings.largeText);
   const sideQuests = useGameStore((s) => s.sideQuests);
   const stepCount = useGameStore((s) => s.stepCount);
   const toggleMapJournal = useGameStore((s) => s.toggleMapJournal);
@@ -821,8 +822,12 @@ export const GameHUD: React.FC = () => {
 
         {/* Notifikasi Toast */}
         {toast && (
-          <div className={`fixed left-1/2 -translate-x-1/2 animate-fadeIn ${compact ? 'top-14 max-w-[72vw]' : 'top-20'}`}>
-            <div className="rounded-full border border-warm-300/35 bg-dusk-950/88 px-4 py-1.5 text-center text-[11px] text-warm-100 shadow-xl backdrop-blur-md">
+          <div className={`fixed left-1/2 -translate-x-1/2 animate-fadeIn ${compact ? 'top-14 max-w-[76vw]' : 'top-20'}`}>
+            <div
+              className={`rounded-full border border-warm-300/35 bg-dusk-950/88 px-4 py-1.5 text-center text-warm-100 shadow-xl backdrop-blur-md ${
+                largeText ? 'text-[13px]' : 'text-[11px]'
+              }`}
+            >
               {toast.text}
             </div>
           </div>
@@ -854,7 +859,11 @@ export const GameHUD: React.FC = () => {
                     {CHARACTERS[familyBanter.speaker].name}
                   </span>
                 </div>
-                <p className={`mt-0.5 font-serif italic leading-snug text-warm-50 ${compact ? 'text-xs' : 'text-sm'}`}>
+                <p
+                  className={`mt-0.5 font-serif italic leading-snug text-warm-50 ${
+                    largeText ? (compact ? 'text-sm' : 'text-base') : compact ? 'text-xs' : 'text-sm'
+                  }`}
+                >
                   "{familyBanter.text}"
                 </p>
               </div>
@@ -985,7 +994,11 @@ export const GameHUD: React.FC = () => {
                     {compact ? '✦' : 'E'}
                   </span>
                   <div className="text-left">
-                    <p className={`font-medium text-warm-50 ${compact ? 'text-xs' : 'text-sm'}`}>
+                    <p
+                      className={`font-medium text-warm-50 ${
+                        largeText ? (compact ? 'text-sm' : 'text-base') : compact ? 'text-xs' : 'text-sm'
+                      }`}
+                    >
                       {interactPrompt.label}
                     </p>
                     {interactPrompt.sublabel && (

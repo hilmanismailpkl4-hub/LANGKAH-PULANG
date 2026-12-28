@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Feather, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { ChevronRight, Feather, Sparkles, Type, Volume2, VolumeX } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { buildChapterLiteraryCard, ChapterLiteraryCardData } from '../../data/prologueAndChapters';
@@ -169,23 +169,38 @@ export const ChapterTransition: React.FC = () => {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              const nextVoice = !settings.voiceEnabled;
-              updateSettings({ voiceEnabled: nextVoice });
-              if (!nextVoice) {
-                voiceManager.stop();
-              } else {
-                const fullSpeech = `${card.numberLabel}. ${card.title}. ${card.monologueParagraphs[0]} ${card.monologueParagraphs[1]}`;
-                voiceManager.speak(`chapter_card_${card.chapter}`, 'damar_batin', fullSpeech);
-              }
-            }}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] text-warm-200/80 transition hover:border-warm-300/50 hover:text-warm-50"
-          >
-            {settings.voiceEnabled ? <Volume2 className="h-3.5 w-3.5 text-amber-300" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span>{settings.voiceEnabled ? 'Suara Batin Aktif' : 'Suara Batin Mati'}</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              title={settings.largeText ? 'Ukuran teks normal' : 'Perbesar teks bab (nyaman di HP)'}
+              onClick={() => updateSettings({ largeText: !settings.largeText })}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
+                settings.largeText
+                  ? 'border-amber-300/65 bg-amber-400/20 text-amber-200'
+                  : 'border-white/15 bg-white/5 text-warm-200/80 hover:border-warm-300/50 hover:text-warm-50'
+              }`}
+            >
+              <Type className="h-3.5 w-3.5" />
+              <span>Aa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nextVoice = !settings.voiceEnabled;
+                updateSettings({ voiceEnabled: nextVoice });
+                if (!nextVoice) {
+                  voiceManager.stop();
+                } else {
+                  const fullSpeech = `${card.numberLabel}. ${card.title}. ${card.monologueParagraphs[0]} ${card.monologueParagraphs[1]}`;
+                  voiceManager.speak(`chapter_card_${card.chapter}`, 'damar_batin', fullSpeech);
+                }
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] text-warm-200/80 transition hover:border-warm-300/50 hover:text-warm-50"
+            >
+              {settings.voiceEnabled ? <Volume2 className="h-3.5 w-3.5 text-amber-300" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span>{settings.voiceEnabled ? 'Suara Batin Aktif' : 'Suara Batin Mati'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Konten Tengah: Tata Letak Buku 2-Kolom di Layar HP Mendatar agar Utuh Tanpa Terpotong */}
@@ -217,7 +232,17 @@ export const ChapterTransition: React.FC = () => {
 
             {/* Kutipan Epigraf Sastra */}
             <blockquote className="mx-auto max-w-xl border-y border-white/10 py-2 px-2.5">
-              <p className={`font-serif italic leading-relaxed text-amber-100/85 ${compact ? 'text-[11px]' : 'text-sm md:text-[15px]'}`}>
+              <p
+                className={`font-serif italic leading-relaxed text-amber-100/85 ${
+                  settings.largeText
+                    ? compact
+                      ? 'text-xs'
+                      : 'text-base md:text-lg'
+                    : compact
+                      ? 'text-[11px]'
+                      : 'text-sm md:text-[15px]'
+                }`}
+              >
                 “{card.epigraph}”
               </p>
               {!compact && (
@@ -250,13 +275,29 @@ export const ChapterTransition: React.FC = () => {
               </div>
             </div>
 
-            <p className={`font-serif leading-relaxed text-warm-100/92 ${compact ? 'text-xs' : 'text-sm md:text-[15px]'}`}>
+            <p
+              className={`font-serif leading-relaxed text-warm-100/92 ${
+                settings.largeText
+                  ? compact
+                    ? 'text-sm'
+                    : 'text-base md:text-lg'
+                  : compact
+                    ? 'text-xs'
+                    : 'text-sm md:text-[15px]'
+              }`}
+            >
               {card.monologueParagraphs[0]}
             </p>
 
             <p
               className={`font-serif leading-relaxed text-warm-100/88 transition-all duration-700 ${
-                compact ? 'text-xs' : 'text-sm md:text-[15px]'
+                settings.largeText
+                  ? compact
+                    ? 'text-sm'
+                    : 'text-base md:text-lg'
+                  : compact
+                    ? 'text-xs'
+                    : 'text-sm md:text-[15px]'
               } ${revealedAll ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'}`}
             >
               {card.monologueParagraphs[1]}

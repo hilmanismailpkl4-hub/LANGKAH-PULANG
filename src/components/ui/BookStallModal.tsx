@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookMarked, BookmarkPlus, Volume2, VolumeX, X } from 'lucide-react';
+import { BookMarked, BookmarkPlus, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { DARMAN_STALL_BOOKS } from '../../data/lakeAndBooks';
@@ -15,6 +15,8 @@ export const BookStallModal: React.FC = () => {
   const applyEffect = useGameStore((s) => s.applyEffect);
   const playFamilyBanter = useGameStore((s) => s.playFamilyBanter);
   const showToast = useGameStore((s) => s.showToast);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
 
@@ -115,16 +117,31 @@ export const BookStallModal: React.FC = () => {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                voiceManager.stop();
-                setOpen(false);
-              }}
-              className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks bacaan (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                  largeText
+                    ? 'border-amber-300/60 bg-amber-400/20 text-amber-200'
+                    : 'border-warm-100/15 bg-dusk-900/65 text-warm-200/80 hover:border-warm-200/35 hover:text-warm-50'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  voiceManager.stop();
+                  setOpen(false);
+                }}
+                className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {/* Rak Kiri & Detail Buku Kanan */}
@@ -201,14 +218,24 @@ export const BookStallModal: React.FC = () => {
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
                     Kata Pak Darman
                   </p>
-                  <p className="mt-1 font-serif italic text-xs leading-relaxed text-warm-100/90">
+                  <p className={`mt-1 font-serif italic leading-relaxed text-warm-100/90 ${largeText ? 'text-sm' : 'text-xs'}`}>
                     "{book.darmanNote}"
                   </p>
                 </div>
 
                 {/* Kutipan Halaman Buku */}
                 <div className={`rounded-2xl border border-warm-200/15 bg-[#1c1916]/85 shadow-inner ${compact ? 'p-3.5' : 'p-5'}`}>
-                  <p className={`font-serif leading-[1.8] text-warm-100/95 ${compact ? 'text-xs' : 'text-sm md:text-base'}`}>
+                  <p
+                    className={`font-serif leading-[1.8] text-warm-100/95 ${
+                      largeText
+                        ? compact
+                          ? 'text-sm sm:text-base'
+                          : 'text-base md:text-lg'
+                        : compact
+                          ? 'text-xs'
+                          : 'text-sm md:text-base'
+                    }`}
+                  >
                     "{book.passage}"
                   </p>
                 </div>

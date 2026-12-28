@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookmarkPlus, BookOpen, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { BookmarkPlus, BookOpen, Sparkles, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { LITTLE_LIBRARY_BOOKS } from '../../data/lakeAndBooks';
@@ -13,6 +13,8 @@ export const LittleLibraryModal: React.FC = () => {
   const flags = useGameStore((s) => s.flags);
   const applyEffect = useGameStore((s) => s.applyEffect);
   const showToast = useGameStore((s) => s.showToast);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
 
@@ -109,16 +111,31 @@ export const LittleLibraryModal: React.FC = () => {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                voiceManager.stop();
-                setOpen(false);
-              }}
-              className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks bacaan (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                  largeText
+                    ? 'border-emerald-300/60 bg-emerald-400/20 text-emerald-200'
+                    : 'border-warm-100/15 bg-dusk-900/65 text-warm-200/80 hover:border-warm-200/35 hover:text-warm-50'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  voiceManager.stop();
+                  setOpen(false);
+                }}
+                className="rounded-lg p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {/* 2 Kolom: Rak Buku Kiri + Halaman Baca Kanan */}
@@ -197,7 +214,17 @@ export const LittleLibraryModal: React.FC = () => {
 
                 {/* Lembar Kertas Baca Hangat */}
                 <div className={`rounded-2xl border border-warm-200/15 bg-[#1b1917]/80 shadow-inner ${compact ? 'p-3.5' : 'p-5'}`}>
-                  <p className={`font-serif leading-[1.8] text-warm-100/95 ${compact ? 'text-xs' : 'text-sm md:text-base'}`}>
+                  <p
+                    className={`font-serif leading-[1.8] text-warm-100/95 ${
+                      largeText
+                        ? compact
+                          ? 'text-sm sm:text-base'
+                          : 'text-base md:text-lg'
+                        : compact
+                          ? 'text-xs'
+                          : 'text-sm md:text-base'
+                    }`}
+                  >
                     "{book.body}"
                   </p>
                 </div>
@@ -207,7 +234,11 @@ export const LittleLibraryModal: React.FC = () => {
                   <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
                     <Sparkles className="h-3.5 w-3.5" /> Batin Damar
                   </span>
-                  <p className={`mt-1 font-serif italic text-warm-100/90 ${compact ? 'text-xs' : 'text-sm'}`}>
+                  <p
+                    className={`mt-1 font-serif italic text-warm-100/90 ${
+                      largeText ? (compact ? 'text-sm' : 'text-base') : compact ? 'text-xs' : 'text-sm'
+                    }`}
+                  >
                     "{book.damarReflection}"
                   </p>
                 </div>

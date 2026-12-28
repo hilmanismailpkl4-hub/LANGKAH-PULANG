@@ -1,5 +1,5 @@
 import React from 'react';
-import { ClipboardList, MapPin, Pin, X } from 'lucide-react';
+import { ClipboardList, MapPin, Pin, Type, X } from 'lucide-react';
 import { RT_BOARD_NOTICES } from '../../data/rooftopAndRtData';
 import { useGameStore } from '../../store/useGameStore';
 import { useMobileViewport } from '../../utils/mobileUtils';
@@ -12,6 +12,8 @@ import { Portal } from './Portal';
 export const RtBoardModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isRtBoardOpen);
   const setOpen = useGameStore((s) => s.setRtBoardOpen);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
   const { isMobile, isCompactLandscape } = useMobileViewport();
 
   if (!isOpen) return null;
@@ -57,13 +59,28 @@ export const RtBoardModal: React.FC = () => {
                 </h2>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-lg p-1.5 text-emerald-100 hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks pengumuman (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  largeText
+                    ? 'border-amber-300 bg-amber-300/20 text-[#fffbeb]'
+                    : 'border-emerald-200/35 bg-[#0d381e]/70 text-emerald-100 hover:bg-[#0d381e]'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded-lg p-1.5 text-emerald-100 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {/* Permukaan Papan Gabus Berisi 5 Selebaran Tertempel (selalu 2 kolom rapi di layar HP mendatar!) */}
@@ -108,7 +125,13 @@ export const RtBoardModal: React.FC = () => {
                     </h3>
                     <p
                       className={`whitespace-pre-line leading-relaxed text-slate-800 ${
-                        compact ? 'mt-1.5 text-[11px]' : 'mt-2.5 text-xs'
+                        largeText
+                          ? compact
+                            ? 'mt-1.5 text-xs'
+                            : 'mt-2.5 text-sm'
+                          : compact
+                            ? 'mt-1.5 text-[11px]'
+                            : 'mt-2.5 text-xs'
                       }`}
                     >
                       {notice.body}

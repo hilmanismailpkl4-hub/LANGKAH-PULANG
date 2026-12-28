@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Feather, Heart, MailOpen, Music, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { Feather, Heart, MailOpen, Music, Sparkles, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { buildNadiaFinalLetter } from '../../data/pulangSongAndLetter';
@@ -45,6 +45,8 @@ export const NadiaLetterModal: React.FC = () => {
   const discoveredEasterEggs = useGameStore((s) => s.discoveredEasterEggs);
   const applyEffect = useGameStore((s) => s.applyEffect);
   const showToast = useGameStore((s) => s.showToast);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
 
   const [unfolded, setUnfolded] = useState(false);
   const [chosenWhisper, setChosenWhisper] = useState<string | null>(null);
@@ -157,6 +159,19 @@ export const NadiaLetterModal: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks surat (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  largeText
+                    ? 'border-amber-300 bg-amber-400/25 text-amber-100'
+                    : 'border-amber-300/30 bg-amber-400/10 text-amber-100/85 hover:bg-amber-400/20'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
+              </button>
               {unfolded && (
                 <button
                   type="button"
@@ -252,17 +267,21 @@ export const NadiaLetterModal: React.FC = () => {
                   {letter.salutation}
                 </h3>
 
-                <div className={`mt-4 space-y-3.5 font-serif leading-relaxed text-[#3a2c22] ${compact ? 'text-[13px]' : 'text-[15px]'}`}>
+                <div
+                  className={`mt-4 space-y-3.5 font-serif leading-relaxed text-[#3a2c22] ${
+                    largeText ? (compact ? 'text-[15px]' : 'text-[17px]') : compact ? 'text-[13px]' : 'text-[15px]'
+                  }`}
+                >
                   {letter.paragraphs.map((p, idx) => (
                     <p key={idx}>{p}</p>
                   ))}
                 </div>
 
                 <div className="mt-5 border-t border-[#d8c7ab] pt-3.5">
-                  <p className="font-serif text-sm font-medium italic text-[#6d3929]">
+                  <p className={`font-serif font-medium italic text-[#6d3929] ${largeText ? 'text-base' : 'text-sm'}`}>
                     {letter.signature}
                   </p>
-                  <p className="mt-1.5 font-serif text-xs italic text-[#7a624c]">
+                  <p className={`mt-1.5 font-serif italic text-[#7a624c] ${largeText ? 'text-sm' : 'text-xs'}`}>
                     {letter.postscript}
                   </p>
                 </div>
@@ -274,7 +293,7 @@ export const NadiaLetterModal: React.FC = () => {
                       <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#7c3d2b]">
                         <Sparkles className="h-3.5 w-3.5" /> Bisikan Hati Damar
                       </p>
-                      <p className="font-serif text-xs italic leading-relaxed text-[#3a2a1e]">
+                      <p className={`font-serif italic leading-relaxed text-[#3a2a1e] ${largeText ? 'text-sm' : 'text-xs'}`}>
                         “{chosenWhisper}”
                       </p>
                     </div>
@@ -289,7 +308,9 @@ export const NadiaLetterModal: React.FC = () => {
                             key={resp.id}
                             type="button"
                             onClick={() => handleChooseResponse(resp)}
-                            className="w-full rounded-lg border border-[#cfb895] bg-[#faf4e8] px-3 py-2 text-left font-serif text-xs text-[#3b2b20] transition hover:border-[#8e4631] hover:bg-[#fffaf0]"
+                            className={`w-full rounded-lg border border-[#cfb895] bg-[#faf4e8] px-3 py-2 text-left font-serif text-[#3b2b20] transition hover:border-[#8e4631] hover:bg-[#fffaf0] ${
+                              largeText ? 'text-sm' : 'text-xs'
+                            }`}
                           >
                             {resp.label}
                           </button>

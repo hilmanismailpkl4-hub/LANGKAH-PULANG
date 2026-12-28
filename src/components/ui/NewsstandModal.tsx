@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookmarkPlus, Newspaper, Volume2, VolumeX, X } from 'lucide-react';
+import { BookmarkPlus, Newspaper, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { STATION_NEWS_ARTICLES, STATION_NEWS_EDITION } from '../../data/stationNewsData';
@@ -24,6 +24,8 @@ export const NewsstandModal: React.FC = () => {
   const flags = useGameStore((s) => s.flags);
   const applyEffect = useGameStore((s) => s.applyEffect);
   const showToast = useGameStore((s) => s.showToast);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
   const [selectedId, setSelectedId] = useState(STATION_NEWS_ARTICLES[0].id);
@@ -187,6 +189,19 @@ export const NewsstandModal: React.FC = () => {
                   </button>
                   <button
                     type="button"
+                    title={largeText ? 'Ukuran teks normal' : 'Perbesar teks koran (nyaman di HP)'}
+                    onClick={() => updateSettings({ largeText: !largeText })}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      largeText
+                        ? 'border-[#1b4332] bg-[#1b4332] text-[#fefae0]'
+                        : 'border-[#1b4332]/35 bg-[#1b4332]/10 text-[#1b4332] hover:bg-[#1b4332] hover:text-[#fefae0]'
+                    }`}
+                  >
+                    <Type className="h-3.5 w-3.5" />
+                    <span>Aa</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleClipArticle}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#1b4332]/35 bg-[#1b4332]/10 px-3 py-1 text-[11px] font-semibold text-[#1b4332] transition hover:bg-[#1b4332] hover:text-[#fefae0]"
                   >
@@ -200,17 +215,41 @@ export const NewsstandModal: React.FC = () => {
               </h3>
               <p className="mt-1 text-xs font-medium text-[#6b5d4d]">{activeArticle.byline}</p>
 
-              <p className={`border-y border-[#2b241d]/20 font-serif italic text-[#3d3328] ${compact ? 'mt-2.5 py-2 text-xs' : 'mt-4 py-3 text-sm'}`}>
+              <p
+                className={`border-y border-[#2b241d]/20 font-serif italic text-[#3d3328] ${
+                  largeText
+                    ? compact
+                      ? 'mt-2.5 py-2 text-sm'
+                      : 'mt-4 py-3 text-base'
+                    : compact
+                      ? 'mt-2.5 py-2 text-xs'
+                      : 'mt-4 py-3 text-sm'
+                }`}
+              >
                 {activeArticle.summary}
               </p>
 
-              <div className={`leading-relaxed text-[#2c251e] ${compact ? 'mt-2.5 space-y-2.5 text-xs' : 'mt-4 space-y-3.5 text-sm'}`}>
+              <div
+                className={`leading-relaxed text-[#2c251e] ${
+                  largeText
+                    ? compact
+                      ? 'mt-2.5 space-y-2.5 text-sm'
+                      : 'mt-4 space-y-3.5 text-base'
+                    : compact
+                      ? 'mt-2.5 space-y-2.5 text-xs'
+                      : 'mt-4 space-y-3.5 text-sm'
+                }`}
+              >
                 {activeArticle.paragraphs.map((para, idx) => (
                   <p key={idx}>{para}</p>
                 ))}
               </div>
 
-              <div className="mt-6 rounded-xl border border-[#c8bc9e] bg-[#ebe2ce]/75 px-4 py-3 text-xs italic text-[#4d4134]">
+              <div
+                className={`mt-6 rounded-xl border border-[#c8bc9e] bg-[#ebe2ce]/75 px-4 py-3 italic text-[#4d4134] ${
+                  largeText ? 'text-sm' : 'text-xs'
+                }`}
+              >
                 {activeArticle.closingNote}
               </div>
             </div>

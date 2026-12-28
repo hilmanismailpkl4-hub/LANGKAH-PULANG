@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Compass, Film, Heart, Home, MailOpen, MessageCircle, Music, Sparkles, Sunrise, Volume2, VolumeX } from 'lucide-react';
+import { BookOpen, Compass, Film, Heart, Home, MailOpen, MessageCircle, Music, Sparkles, Sunrise, Type, Volume2, VolumeX } from 'lucide-react';
 import { voiceManager } from '../../audio/voiceManager';
 import { buildEndingJourneyRecap } from '../../data/characterEchoes';
 import { EASTER_EGGS } from '../../data/easterEggs';
@@ -239,6 +239,8 @@ export const EndingScreen: React.FC = () => {
   const setGuitarOpen = useGameStore((s) => s.setGuitarOpen);
   const setNadiaLetterOpen = useGameStore((s) => s.setNadiaLetterOpen);
   const startPlayableEpilogue = useGameStore((s) => s.startPlayableEpilogue);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
 
   const playerPhotos = useGameStore((s) => s.playerPhotos);
   const stepCount = useGameStore((s) => s.stepCount);
@@ -365,6 +367,19 @@ export const EndingScreen: React.FC = () => {
                 {isNarrating ? <VolumeX className="h-3.5 w-3.5 text-amber-300" /> : <Volume2 className="h-3.5 w-3.5 text-amber-300" />}
                 <span>{isNarrating ? 'Hentikan Suara Narasi' : 'Dengarkan Suara Narasi Epilog'}</span>
               </button>
+              <button
+                type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks epilog (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  largeText
+                    ? 'border-amber-300/70 bg-amber-400/20 text-amber-100'
+                    : 'border-warm-200/25 bg-black/30 text-warm-100 hover:border-warm-300/60 hover:bg-black/45'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5 text-amber-300" />
+                <span>Aa</span>
+              </button>
             </div>
           </div>
 
@@ -376,7 +391,11 @@ export const EndingScreen: React.FC = () => {
           </div>
 
           {/* Paragraf Epilog Sinematik */}
-          <div className="mx-auto max-w-2xl space-y-5 font-serif text-base leading-relaxed text-warm-100/92 md:text-lg">
+          <div
+            className={`mx-auto max-w-2xl space-y-5 font-serif leading-relaxed text-warm-100/92 ${
+              largeText ? 'text-lg md:text-xl' : 'text-base md:text-lg'
+            }`}
+          >
             {def.epilogueParagraphs.slice(0, revealedCount).map((p, idx) => (
               <p key={idx} className="animate-fadeIn">
                 {p}
@@ -400,7 +419,9 @@ export const EndingScreen: React.FC = () => {
           {revealedCount >= def.epilogueParagraphs.length && (
             <div className="space-y-6 pt-2 animate-fadeIn">
               <blockquote
-                className="rounded-2xl border border-warm-200/20 bg-black/30 p-6 text-center font-serif text-base italic shadow-lg md:text-lg"
+                className={`rounded-2xl border border-warm-200/20 bg-black/30 p-6 text-center font-serif italic shadow-lg ${
+                  largeText ? 'text-lg md:text-xl' : 'text-base md:text-lg'
+                }`}
                 style={{ color: def.accentColor }}
               >
                 {def.finalQuote}

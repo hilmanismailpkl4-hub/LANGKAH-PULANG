@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Mail, MailOpen, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { CheckCircle2, Mail, MailOpen, Sparkles, Type, Volume2, VolumeX, X } from 'lucide-react';
 import { sfxEngine } from '../../audio/sfxEngine';
 import { voiceManager } from '../../audio/voiceManager';
 import { HOME_MAILBOX_LETTERS } from '../../data/homeMailboxData';
@@ -33,6 +33,8 @@ export const MailboxModal: React.FC = () => {
   const isOpen = useGameStore((s) => s.isMailboxOpen);
   const setOpen = useGameStore((s) => s.setMailboxOpen);
   const readMailIds = useGameStore((s) => s.readMailIds);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
   const markMailRead = useGameStore((s) => s.markMailRead);
   const { isMobile, isCompactLandscape } = useMobileViewport();
   const compact = isMobile || isCompactLandscape;
@@ -137,6 +139,21 @@ export const MailboxModal: React.FC = () => {
               >
                 {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                 <span>{isSpeaking ? 'Hentikan' : 'Dengarkan Surat'}</span>
+              </button>
+              <button
+                type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks surat (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`inline-flex items-center gap-1 rounded-full border font-semibold transition ${
+                  compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-2.5 py-1.5 text-[11px]'
+                } ${
+                  largeText
+                    ? 'border-[#f4dea8] bg-[#f4dea8]/20 text-[#fff8e1]'
+                    : 'border-[#e8c97e]/45 bg-[#153628]/85 text-[#f4dea8] hover:bg-[#102b20]'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
               </button>
               <span className="hidden rounded-full border border-[#e8c97e]/35 bg-[#153628]/80 px-3 py-1 text-[11px] font-medium text-[#f4dea8] md:inline-flex">
                 {unreadCount > 0 ? `${unreadCount} surat belum dibaca` : 'Semua surat sudah dibaca'}
@@ -256,13 +273,23 @@ export const MailboxModal: React.FC = () => {
                 </div>
 
                 {/* Isi Surat */}
-                <p className={`font-serif font-semibold text-[#2d241c] ${compact ? 'text-xs' : 'text-sm'}`}>
+                <p
+                  className={`font-serif font-semibold text-[#2d241c] ${
+                    largeText ? (compact ? 'text-sm' : 'text-base') : compact ? 'text-xs' : 'text-sm'
+                  }`}
+                >
                   {activeLetter.greeting}
                 </p>
 
                 <div
                   className={`font-serif leading-relaxed text-[#322921] ${
-                    compact ? 'mt-2 space-y-2 text-xs' : 'mt-3 space-y-3 text-[14.5px]'
+                    largeText
+                      ? compact
+                        ? 'mt-2 space-y-2.5 text-sm'
+                        : 'mt-3 space-y-3 text-base'
+                      : compact
+                        ? 'mt-2 space-y-2 text-xs'
+                        : 'mt-3 space-y-3 text-[14.5px]'
                   }`}
                 >
                   {activeLetter.paragraphs.map((para, idx) => (
@@ -272,7 +299,7 @@ export const MailboxModal: React.FC = () => {
 
                 <p
                   className={`whitespace-pre-line font-serif font-semibold italic text-[#3b2f24] ${
-                    compact ? 'mt-3 text-xs' : 'mt-5 text-sm'
+                    largeText ? (compact ? 'mt-3 text-sm' : 'mt-5 text-base') : compact ? 'mt-3 text-xs' : 'mt-5 text-sm'
                   }`}
                 >
                   {activeLetter.signOff}
@@ -282,7 +309,13 @@ export const MailboxModal: React.FC = () => {
               {/* Catatan Batin Damar */}
               <div
                 className={`flex items-start gap-2.5 rounded-xl border border-[#cbbba0] bg-[#e6dbc7]/80 leading-relaxed text-[#463a2e] ${
-                  compact ? 'mt-2.5 px-3 py-2 text-[11px]' : 'mt-4 px-4 py-3 text-xs'
+                  largeText
+                    ? compact
+                      ? 'mt-2.5 px-3 py-2 text-xs'
+                      : 'mt-4 px-4 py-3 text-sm'
+                    : compact
+                      ? 'mt-2.5 px-3 py-2 text-[11px]'
+                      : 'mt-4 px-4 py-3 text-xs'
                 }`}
               >
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#9c5a24]" />

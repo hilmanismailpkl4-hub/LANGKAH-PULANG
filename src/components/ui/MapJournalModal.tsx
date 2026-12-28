@@ -11,6 +11,7 @@ import {
   Navigation,
   Play,
   Sparkles,
+  Type,
   X,
   ZoomIn,
   ZoomOut,
@@ -145,6 +146,8 @@ export const MapJournalModal: React.FC = () => {
   const summonScooterNearby = useGameStore((s) => s.summonScooterNearby);
   const startDialogue = useGameStore((s) => s.startDialogue);
   const openChapterCardPreview = useGameStore((s) => s.openChapterCardPreview);
+  const largeText = useGameStore((s) => s.settings.largeText);
+  const updateSettings = useGameStore((s) => s.updateSettings);
 
   const [selectedLocId, setSelectedLocId] = useState<LocationId>(currentLocation);
   const [zoom, setZoom] = useState(1);
@@ -294,8 +297,24 @@ export const MapJournalModal: React.FC = () => {
 
               <button
                 type="button"
+                title={largeText ? 'Ukuran teks normal' : 'Perbesar teks catatan & misi (nyaman di HP)'}
+                onClick={() => updateSettings({ largeText: !largeText })}
+                className={`flex items-center gap-1 rounded-xl border font-semibold transition ${
+                  compact ? 'px-2 py-1.5 text-[11px]' : 'px-2.5 py-2 text-xs'
+                } ${
+                  largeText
+                    ? 'border-amber-300/70 bg-amber-400/20 text-amber-200'
+                    : 'border-warm-100/15 bg-dusk-950/60 text-warm-200/80 hover:border-warm-300/40 hover:text-warm-50'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span>Aa</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={closeMapJournal}
-                className="ml-1 rounded-xl p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
+                className="ml-0.5 rounded-xl p-1.5 text-warm-200/70 hover:bg-warm-100/10 hover:text-warm-50"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1567,14 +1586,14 @@ export const MapJournalModal: React.FC = () => {
                             )}
                           </div>
 
-                          <p className="mt-2.5 text-xs leading-relaxed text-warm-100/75">
+                          <p className={`mt-2.5 leading-relaxed text-warm-100/75 ${largeText ? 'text-sm' : 'text-xs'}`}>
                             {status === 'undiscovered'
                               ? `Temui ${sq.npcName} di sekitar ${locName} untuk mendengarkan ceritanya.`
                               : sq.summary}
                           </p>
 
                           {stageInfo && (
-                            <p className="mt-2 rounded-lg bg-warm-400/10 px-3 py-1.5 text-xs text-warm-200">
+                            <p className={`mt-2 rounded-lg bg-warm-400/10 px-3 py-1.5 text-warm-200 ${largeText ? 'text-sm' : 'text-xs'}`}>
                               Langkah berikutnya: {stageInfo.objective}
                             </p>
                           )}
@@ -1608,7 +1627,7 @@ export const MapJournalModal: React.FC = () => {
                           )}
 
                           {status === 'completed' && (
-                            <p className="mt-2.5 border-l-2 border-emerald-400/40 pl-3 font-serif text-xs italic text-emerald-200/85">
+                            <p className={`mt-2.5 border-l-2 border-emerald-400/40 pl-3 font-serif italic text-emerald-200/85 ${largeText ? 'text-sm' : 'text-xs'}`}>
                               "{sq.reflectionNote}"
                             </p>
                           )}
@@ -1675,7 +1694,7 @@ export const MapJournalModal: React.FC = () => {
                         <h3 className="mt-1 font-serif text-lg text-amber-50">
                           {heartMoodNote.headline}
                         </h3>
-                        <p className="mt-2 font-serif text-xs italic leading-relaxed text-warm-100/85">
+                        <p className={`mt-2 font-serif italic leading-relaxed text-warm-100/85 ${largeText ? 'text-sm' : 'text-xs'}`}>
                           “{heartMoodNote.body}”
                         </p>
 
@@ -1758,14 +1777,14 @@ export const MapJournalModal: React.FC = () => {
                               <JournalInkSketch kind={sketchKind} />
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <h4 className="font-serif text-base font-medium text-amber-100">
+                                  <h4 className={`font-serif font-medium text-amber-100 ${largeText ? 'text-lg' : 'text-base'}`}>
                                     {entry.title}
                                   </h4>
                                   <span className="rounded-full border border-warm-200/15 bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-wider text-warm-200/65">
                                     Bab {entry.chapter}
                                   </span>
                                 </div>
-                                <p className="mt-1.5 font-serif text-[13px] leading-relaxed text-warm-100/85">
+                                <p className={`mt-1.5 font-serif leading-relaxed text-warm-100/85 ${largeText ? 'text-[15px]' : 'text-[13px]'}`}>
                                   {entry.body}
                                 </p>
                               </div>
@@ -3049,7 +3068,7 @@ export const MapJournalModal: React.FC = () => {
                                 </button>
                               </div>
                             </div>
-                            <p className="mt-1.5 text-xs leading-relaxed text-warm-200/75">
+                            <p className={`mt-1.5 leading-relaxed text-warm-200/75 ${largeText ? 'text-sm' : 'text-xs'}`}>
                               {found
                                 ? ee.memorySummary
                                 : `Telusuri sudut-sudut di sekitar ${locInfo.name} untuk menemukan kenangan kecil yang tertinggal.`}

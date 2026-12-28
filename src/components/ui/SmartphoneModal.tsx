@@ -883,7 +883,12 @@ export const SmartphoneModal: React.FC = () => {
                       </button>
                     </div>
 
-                    <div ref={chatScrollRef} className="flex-1 space-y-2 overflow-y-auto subtle-scroll p-2.5 text-[11px]">
+                    <div
+                      ref={chatScrollRef}
+                      className={`flex-1 space-y-2 overflow-y-auto subtle-scroll p-2.5 ${
+                        settings.largeText ? 'text-[13px]' : 'text-[11px]'
+                      }`}
+                    >
                       {effectiveChatThread.messages
                         .filter((m) => isPromptUnlocked(m))
                         .map((m) => (
@@ -961,7 +966,9 @@ export const SmartphoneModal: React.FC = () => {
                                 key={opt.id}
                                 type="button"
                                 onClick={() => handleSendReply(nextPrompt.id, opt, effectiveChatThread)}
-                                className="group flex items-start justify-between gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-950/35 px-2.5 py-1.5 text-left text-[10px] text-warm-50 transition hover:border-emerald-300/60 hover:bg-emerald-900/50"
+                                className={`group flex items-start justify-between gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-950/35 px-2.5 py-1.5 text-left text-warm-50 transition hover:border-emerald-300/60 hover:bg-emerald-900/50 ${
+                                  settings.largeText ? 'text-xs' : 'text-[10px]'
+                                }`}
                               >
                                 <div className="space-y-0.5">
                                   <span
@@ -1074,7 +1081,12 @@ export const SmartphoneModal: React.FC = () => {
                 </div>
 
                 {/* Daftar Balon Pesan */}
-                <div ref={chatScrollRef} className="flex-1 space-y-2.5 overflow-y-auto subtle-scroll p-3.5 text-xs">
+                <div
+                  ref={chatScrollRef}
+                  className={`flex-1 space-y-2.5 overflow-y-auto subtle-scroll p-3.5 ${
+                    settings.largeText ? 'text-sm' : 'text-xs'
+                  }`}
+                >
                   {activeThread.messages
                     .filter((m) => isPromptUnlocked(m))
                     .map((m) => (
@@ -1158,7 +1170,9 @@ export const SmartphoneModal: React.FC = () => {
                           key={opt.id}
                           type="button"
                           onClick={() => handleSendReply(nextPrompt.id, opt, activeThread)}
-                          className="group flex w-full items-start justify-between gap-2 rounded-xl border border-emerald-400/25 bg-emerald-950/35 px-3 py-2 text-left text-[11px] text-warm-50 transition hover:border-emerald-300/60 hover:bg-emerald-900/50"
+                          className={`group flex w-full items-start justify-between gap-2 rounded-xl border border-emerald-400/25 bg-emerald-950/35 px-3 py-2 text-left text-warm-50 transition hover:border-emerald-300/60 hover:bg-emerald-900/50 ${
+                            settings.largeText ? 'text-[13px]' : 'text-[11px]'
+                          }`}
                         >
                           <div className="space-y-1">
                             <span
@@ -1240,7 +1254,11 @@ export const SmartphoneModal: React.FC = () => {
                             <Mic className={`h-3.5 w-3.5 ${playing ? 'text-warm-300 animate-pulse' : 'text-warm-200/40'}`} />
                           </div>
                           {playing && (
-                            <p className="mt-2 border-t border-white/10 pt-2 font-serif text-[11px] italic leading-relaxed text-warm-100/90 animate-fadeIn">
+                            <p
+                              className={`mt-2 border-t border-white/10 pt-2 font-serif italic leading-relaxed text-warm-100/90 animate-fadeIn ${
+                                settings.largeText ? 'text-[13px]' : 'text-[11px]'
+                              }`}
+                            >
                               "{vn.transcript}"
                             </p>
                           )}
@@ -1620,8 +1638,8 @@ export const SmartphoneModal: React.FC = () => {
                 <div
                   className={
                     isCompactLandscape
-                      ? 'grid flex-1 grid-cols-12 gap-3 overflow-hidden p-3 text-xs'
-                      : 'flex-1 space-y-4 overflow-y-auto subtle-scroll p-4 text-xs'
+                      ? `grid flex-1 grid-cols-12 gap-3 overflow-hidden p-3 ${settings.largeText ? 'text-sm' : 'text-xs'}`
+                      : `flex-1 space-y-4 overflow-y-auto subtle-scroll p-4 ${settings.largeText ? 'text-sm' : 'text-xs'}`
                   }
                 >
                   {/* Daftar Janji Otomatis */}
